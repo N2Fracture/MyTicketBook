@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,19 +17,32 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil, Upload, CalendarIcon } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload } from 'lucide-react';
 import { extractTextFromImage } from '@/ai/flows/summarize-certificate-content';
 import { summarizeCertificateContent } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
-  expiryDate: z.date().optional().nullable(),
+  expiryDate: z.string().optional().nullable().refine((val) => {
+      if (!val || val === '') return true;
+      const regex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
+      if(!regex.test(val)) return false;
+      const [day, month, year] = val.split('/').map(Number);
+      try {
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+          return false;
+        }
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        return date >= today;
+      } catch {
+        return false;
+      }
+    }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
   category: z.enum(['Orientation', 'Certification'], {
     required_error: 'You must select a category.',
   }),
@@ -57,7 +69,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { title: '', expiryDate: null },
+    defaultValues: { title: '', expiryDate: '' },
   });
 
   useEffect(() => {
@@ -136,12 +148,9 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       }
       if (expiry) {
         try {
-            const dateParts = expiry.split('-').map(part => parseInt(part, 10));
-            if (dateParts.length === 3 && !isNaN(dateParts[0]) && !isNaN(dateParts[1]) && !isNaN(dateParts[2])) {
-                const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-                if (!isNaN(date.getTime())) {
-                    form.setValue('expiryDate', date);
-                }
+            const [year, month, day] = expiry.split('-');
+            if (year && month && day) {
+                form.setValue('expiryDate', `${day}/${month}/${year}`);
             }
         } catch (e) {
             console.error("Error parsing date from AI:", e);
@@ -183,7 +192,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       imageHint: 'scanned certificate',
       extractedText,
       category: values.category,
-      expiryDate: values.expiryDate ? format(values.expiryDate, 'yyyy-MM-dd') : null,
+      expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
     };
     addCertificate(newCertificate);
     toast({ title: 'Success!', description: 'Your certificate has been added.' });
@@ -336,43 +345,38 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                             </FormItem>
                           )}
                         />
-                        <FormField
-                          control={form.control}
-                          name="expiryDate"
-                          render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                              <FormLabel>Expiry Date (Optional)</FormLabel>
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <FormControl>
-                                    <Button
-                                      variant={"outline"}
-                                      className={cn(
-                                        "w-[240px] pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                      )}
-                                    >
-                                      {field.value ? (
-                                        format(field.value, "PPP")
-                                      ) : (
-                                        <span>Pick a date</span>
-                                      )}
-                                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                  </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                  <Calendar
-                                    mode="single"
-                                    selected={field.value ?? undefined}
-                                    onSelect={field.onChange}
-                                    initialFocus
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                              <FormMessage />
-                            </FormItem>
-                          )}
+                         <FormField
+                            control={form.control}
+                            name="expiryDate"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Expiry Date (Optional)</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        placeholder="DD / MM / YYYY"
+                                        inputMode="numeric"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        onChange={(e) => {
+                                            const inputVal = e.target.value;
+                                            const digitsOnly = inputVal.replace(/\D/g, '');
+                                            let formatted = '';
+                                            if (digitsOnly.length > 0) {
+                                                formatted = digitsOnly.slice(0, 2);
+                                            }
+                                            if (digitsOnly.length > 2) {
+                                                formatted += '/' + digitsOnly.slice(2, 4);
+                                            }
+                                            if (digitsOnly.length > 4) {
+                                                formatted += '/' + digitsOnly.slice(4, 8);
+                                            }
+                                            field.onChange(formatted);
+                                        }}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
                         />
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleRetake}>
@@ -382,10 +386,6 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         </DialogFooter>
                     </form>
                 </Form>
-                 <div className="space-y-2">
-                    <h3 className="text-sm font-medium flex items-center text-muted-foreground"><FileText className="mr-2"/> Full Extracted Text</h3>
-                    <p className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-secondary/50 p-3 rounded-md border max-h-32 overflow-y-auto">{extractedText}</p>
-                 </div>
                 </>
             )}
            </div>

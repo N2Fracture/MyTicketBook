@@ -4,21 +4,32 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import type { Certificate } from '@/lib/types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { DialogFooter } from './ui/dialog';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
-  expiryDate: z.date().optional().nullable(),
+  expiryDate: z.string().optional().nullable().refine((val) => {
+    if (!val || val === '') return true;
+    const regex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
+    if(!regex.test(val)) return false;
+    const [day, month, year] = val.split('/').map(Number);
+    try {
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return false;
+      }
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      return date >= today;
+    } catch {
+      return false;
+    }
+  }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
   category: z.enum(['Orientation', 'Certification']),
 });
 
@@ -33,20 +44,22 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     resolver: zodResolver(formSchema),
     defaultValues: {
         title: '',
-        expiryDate: null,
+        expiryDate: '',
         category: 'Certification',
     }
   });
 
   useEffect(() => {
-    let expiryDate = null;
-    if (certificate.expiryDate) {
-      const parts = certificate.expiryDate.split('-').map(p => parseInt(p, 10));
-      expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    let formattedExpiryDate = '';
+    if (certificate.expiryDate) { // YYYY-MM-DD
+        const [year, month, day] = certificate.expiryDate.split('-');
+        if (year && month && day) {
+            formattedExpiryDate = `${day}/${month}/${year}`;
+        }
     }
     form.reset({
       title: certificate.title,
-      expiryDate: expiryDate,
+      expiryDate: formattedExpiryDate,
       category: certificate.category,
     });
   }, [certificate, form.reset]);
@@ -56,7 +69,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
       ...certificate,
       title: values.title,
       category: values.category,
-      expiryDate: values.expiryDate ? format(values.expiryDate, 'yyyy-MM-dd') : null,
+      expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
     };
     onUpdate(updatedCertificate);
   };
@@ -115,42 +128,37 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
               )}
             />
             <FormField
-              control={form.control}
-              name="expiryDate"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-base">Expiry Date (Optional)</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-[240px] pl-3 text-left font-normal text-base",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value ?? undefined}
-                        onSelect={(date) => field.onChange(date ?? null)}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
+                control={form.control}
+                name="expiryDate"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel className="text-base">Expiry Date (Optional)</FormLabel>
+                    <FormControl>
+                        <Input
+                            placeholder="DD / MM / YYYY"
+                            inputMode="numeric"
+                            {...field}
+                            value={field.value ?? ''}
+                            onChange={(e) => {
+                                const inputVal = e.target.value;
+                                const digitsOnly = inputVal.replace(/\D/g, '');
+                                let formatted = '';
+                                if (digitsOnly.length > 0) {
+                                    formatted = digitsOnly.slice(0, 2);
+                                }
+                                if (digitsOnly.length > 2) {
+                                    formatted += '/' + digitsOnly.slice(2, 4);
+                                }
+                                if (digitsOnly.length > 4) {
+                                    formatted += '/' + digitsOnly.slice(4, 8);
+                                }
+                                field.onChange(formatted);
+                            }}
+                        />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
             />
         </div>
         <DialogFooter className="p-6 pt-0 bg-card sticky bottom-0 border-t">
