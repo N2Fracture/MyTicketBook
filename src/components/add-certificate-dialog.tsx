@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,11 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, FilePlus, Upload } from 'lucide-react';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil } from 'lucide-react';
+import { extractTextFromImage } from '@/ai/flows/summarize-certificate-content';
 import { summarizeCertificateContent } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -24,158 +25,215 @@ import Image from 'next/image';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
-  file: z.any().refine(files => files?.length === 1, 'Certificate image is required.'),
 });
 
 interface AddCertificateDialogProps {
   addCertificate: (newCertificate: Certificate) => void;
+  children: React.ReactNode;
 }
 
-export function AddCertificateDialog({ addCertificate }: AddCertificateDialogProps) {
+export function AddCertificateDialog({ addCertificate, children }: AddCertificateDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [step, setStep] = useState<'scan' | 'confirm' | 'finalize'>('scan');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [extractedText, setExtractedText] = useState<string | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      title: '',
-      file: undefined,
-    },
+    defaultValues: { title: '' },
   });
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setPreviewUrl(URL.createObjectURL(file));
-      form.setValue('file', event.target.files as FileList);
-    } else {
-        setPreviewUrl(null);
+  useEffect(() => {
+    if (isOpen && step === 'scan') {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+        }
+      };
+      getCameraPermission();
+    } else if (!isOpen) {
+      // Cleanup when dialog closes
+      const stream = videoRef.current?.srcObject as MediaStream;
+      stream?.getTracks().forEach(track => track.stop());
+    }
+  }, [isOpen, step]);
+
+  const handleCapture = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (video && canvas) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+      const dataUri = canvas.toDataURL('image/jpeg');
+      setCapturedImage(dataUri);
+      setStep('confirm');
     }
   };
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const handleProcessImage = async () => {
+    if (!capturedImage) return;
     setIsProcessing(true);
+    setStep('finalize');
     try {
-      // Simulate text extraction
-      const extractedText = `This is a sample extracted text for the certificate titled "${values.title}". It includes details about the recipient, the issuing authority, and the date of issue. This text would normally be extracted from the uploaded document image using OCR technology.`;
+      const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
+      setExtractedText(text);
 
-      // Call GenAI flow to summarize
-      const result = await summarizeCertificateContent({ text: extractedText });
-      
-      const newCertificate: Certificate = {
-        id: new Date().toISOString(),
-        title: values.title,
-        dateAdded: new Date().toISOString().split('T')[0],
-        imageUrl: previewUrl!,
-        imageHint: 'custom upload',
-        extractedText,
-        summary: result.summary,
-      };
-
-      addCertificate(newCertificate);
-      toast({
-        title: 'Success!',
-        description: 'Your certificate has been added to the vault.',
-      });
-      setIsOpen(false);
+      const { summary } = await summarizeCertificateContent({ text });
+      setSummary(summary);
     } catch (error) {
-      console.error('Error processing certificate:', error);
+      console.error('Error processing certificate image:', error);
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: 'There was a problem processing your certificate. Please try again.',
+        title: 'Processing Failed',
+        description: 'Could not extract text from the image. Please try again with a clearer picture.',
       });
+      handleRetake(); // Go back to scanning
     } finally {
       setIsProcessing(false);
     }
-  }
-
-  const resetForm = () => {
-    form.reset();
-    setPreviewUrl(null);
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={isOpen => {
-        setIsOpen(isOpen);
-        if(!isOpen) resetForm();
-    }}>
-      <DialogTrigger asChild>
-        <Button>
-          <FilePlus className="mr-2" />
-          Add Certificate
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[480px]">
-        <DialogHeader>
-          <DialogTitle>Add a New Certificate</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Certificate Title</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., B.S. in Computer Science" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="file"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Certificate Image</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center justify-center w-full">
-                        <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted">
-                            {previewUrl ? (
-                                <div className="relative w-full h-full">
-                                    <Image src={previewUrl} alt="Certificate preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                    <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
-                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                                    <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (MAX. 800x400px)</p>
-                                </div>
-                            )}
-                            <Input id="dropzone-file" type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
-                        </label>
-                    </div> 
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+  const handleRetake = () => {
+    setCapturedImage(null);
+    setExtractedText(null);
+    setSummary(null);
+    form.reset();
+    setStep('scan');
+  };
 
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={isProcessing}>
-                  Cancel
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={isProcessing}>
-                {isProcessing ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
-                  </>
-                ) : (
-                  'Save Certificate'
-                )}
+  const onSubmit = (values: z.infer<typeof formSchema>) => {
+    if (!capturedImage || !extractedText || !summary) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Missing certificate data.' });
+        return;
+    }
+    const newCertificate: Certificate = {
+      id: new Date().toISOString(),
+      title: values.title,
+      dateAdded: new Date().toISOString().split('T')[0],
+      imageUrl: capturedImage,
+      imageHint: 'scanned certificate',
+      extractedText,
+      summary,
+    };
+    addCertificate(newCertificate);
+    toast({ title: 'Success!', description: 'Your certificate has been added.' });
+    setIsOpen(false);
+  };
+  
+  const resetAll = () => {
+    handleRetake();
+    setIsProcessing(false);
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={open => {
+        setIsOpen(open);
+        if (!open) resetAll();
+    }}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-[640px]">
+        <DialogHeader>
+          <DialogTitle>Scan a New Certificate</DialogTitle>
+        </DialogHeader>
+
+        {step === 'scan' && (
+          <div className="space-y-4">
+            <div className="relative w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
+              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+              {hasCameraPermission === false && (
+                <Alert variant="destructive" className="w-auto m-4">
+                  <Camera className="h-4 w-4" />
+                  <AlertTitle>Camera Access Denied</AlertTitle>
+                  <AlertDescription>Please allow camera access in your browser settings.</AlertDescription>
+                </Alert>
+              )}
+              {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
+            </div>
+            <Button onClick={handleCapture} disabled={!hasCameraPermission} className="w-full">
+              <Camera className="mr-2" /> Capture
+            </Button>
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+        )}
+
+        {step === 'confirm' && capturedImage && (
+          <div className="space-y-4">
+            <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={handleRetake}>
+                <RefreshCcw className="mr-2" /> Retake
               </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+              <Button onClick={handleProcessImage}>
+                <Check className="mr-2" /> Use Photo
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === 'finalize' && (
+           <div className="space-y-6">
+            {capturedImage && <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />}
+            
+            {isProcessing && (
+                <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Analyzing your document...</span>
+                </div>
+            )}
+
+            {!isProcessing && summary && extractedText && (
+                <>
+                 <div className="space-y-2">
+                    <h3 className="text-sm font-medium flex items-center text-muted-foreground"><Sparkles className="mr-2 text-yellow-500"/> AI Summary</h3>
+                    <p className="text-sm text-foreground bg-secondary/50 p-3 rounded-md border">{summary}</p>
+                 </div>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="e.g., B.S. in Computer Science" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={handleRetake}>
+                                Scan Another
+                            </Button>
+                            <Button type="submit">Save Certificate</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+                 <div className="space-y-2">
+                    <h3 className="text-sm font-medium flex items-center text-muted-foreground"><FileText className="mr-2"/> Full Extracted Text</h3>
+                    <p className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-secondary/50 p-3 rounded-md border max-h-32 overflow-y-auto">{extractedText}</p>
+                 </div>
+                </>
+            )}
+           </div>
+        )}
       </DialogContent>
     </Dialog>
   );

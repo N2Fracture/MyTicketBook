@@ -3,6 +3,8 @@
 import { Logo } from '@/components/icons';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import type { Certificate } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Camera } from 'lucide-react';
 
 interface HeaderProps {
   addCertificate: (newCertificate: Certificate) => void;
@@ -19,7 +21,12 @@ export default function Header({ addCertificate }: HeaderProps) {
               Certificate Vault
             </h1>
           </div>
-          <AddCertificateDialog addCertificate={addCertificate} />
+          <AddCertificateDialog addCertificate={addCertificate}>
+            <Button>
+              <Camera className="mr-2" />
+              Scan Certificate
+            </Button>
+          </AddCertificateDialog>
         </div>
       </div>
     </header>
