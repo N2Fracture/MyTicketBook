@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,14 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Certificate Vault',
   description: 'Your secure and simple certificate manager.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    apple: '/icon-180x180.png',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0a192f',
 };
 
 export default function RootLayout({
@@ -17,8 +25,15 @@ export default function RootLayout({
     <html lang="en" className="h-full">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body className={cn('font-body antialiased', 'h-full bg-background')}>
         {children}
