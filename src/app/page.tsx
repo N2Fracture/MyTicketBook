@@ -6,16 +6,27 @@ import { initialCertificates } from '@/lib/data';
 import Header from '@/components/header';
 import { Input } from '@/components/ui/input';
 import CertificateCard from '@/components/certificate-card';
-import { Search } from 'lucide-react';
+import { Search, ArrowUpDown } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 
 export default function Home() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'dateAdded' | 'title' | 'expiryDate'>('dateAdded');
 
   useEffect(() => {
     try {
@@ -69,13 +80,29 @@ export default function Home() {
   };
 
   const filteredCertificates = useMemo(() => {
+    const sorted = [...certificates].sort((a, b) => {
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title);
+      }
+      if (sortBy === 'expiryDate') {
+        // Certificates without an expiry date go to the end.
+        if (!a.expiryDate) return 1;
+        if (!b.expiryDate) return -1;
+        // Certificates that expire sooner should come first.
+        return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
+      }
+      // Default to 'dateAdded' (newest first)
+      return new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime();
+    });
+
     if (!searchQuery) {
-      return certificates;
+      return sorted;
     }
-    return certificates.filter(cert =>
+    
+    return sorted.filter(cert =>
       cert.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [certificates, searchQuery]);
+  }, [certificates, searchQuery, sortBy]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -83,16 +110,35 @@ export default function Home() {
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           <ExpiringCertificates certificates={certificates} />
-          <div className="relative mb-8">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Search certificates by name..."
-              className="pl-10 h-12 text-base"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              aria-label="Search certificates"
-            />
+          <div className="flex items-center gap-4 mb-8">
+            <div className="relative flex-grow">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search certificates by name..."
+                className="pl-10 h-12 text-base"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                aria-label="Search certificates"
+              />
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-12 shrink-0">
+                  <ArrowUpDown className="mr-2 h-4 w-4" />
+                  Sort
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end">
+                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'dateAdded' | 'title' | 'expiryDate')}>
+                  <DropdownMenuRadioItem value="dateAdded">Date Added (Newest)</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {filteredCertificates.length > 0 ? (
