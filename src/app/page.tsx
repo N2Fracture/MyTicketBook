@@ -69,11 +69,6 @@ export default function Home() {
 
   const filteredCertificates = useMemo(() => {
     const sorted = [...certificates].sort((a, b) => {
-      // 1. Pinned items always come first.
-      if (a.pinned && !b.pinned) return -1;
-      if (!a.pinned && b.pinned) return 1;
-
-      // After pinning, apply the selected sort order.
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
       }
@@ -85,7 +80,11 @@ export default function Home() {
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
 
-      // Default sort order (applies within pinned/unpinned groups)
+      // Default sort order
+      // 1. Pinned items always come first.
+      if (a.pinned && !b.pinned) return -1;
+      if (!a.pinned && b.pinned) return 1;
+
       // 2. Category ('Certification' before 'Orientation')
       if (a.category !== b.category) {
         return a.category === 'Certification' ? -1 : 1;
@@ -136,7 +135,7 @@ export default function Home() {
                     transition={{ duration: 0.3, delay: index * 0.05 }}
                     className="w-full h-full"
                   >
-                    <Link href={`/certificate/${cert.id}`} className="h-full block">
+                    <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="h-full block">
                       <CertificateCard certificate={cert} />
                     </Link>
                   </motion.div>
