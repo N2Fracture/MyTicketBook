@@ -26,6 +26,7 @@ export type SummarizeCertificateContentInput = z.infer<
 
 const SummarizeCertificateContentOutputSchema = z.object({
   summary: z.string().describe('A concise summary of the certificate content.'),
+  organizationName: z.string().describe('The name of the organization that issued the certificate. If not present, use the certificate title.'),
 });
 export type SummarizeCertificateContentOutput = z.infer<
   typeof SummarizeCertificateContentOutputSchema
@@ -43,7 +44,8 @@ const summarizePrompt = ai.definePrompt({
   output: {schema: SummarizeCertificateContentOutputSchema},
   prompt: `You are an AI expert in understanding documents and certificates.
 
-  Summarize the following text from the certificate in a concise manner:
+  Summarize the following text from the certificate in a concise manner.
+  From the text, also identify the name of the organization that issued the certificate. If no organization name is found, use the title of the certificate.
 
   {{{text}}}`,
 });

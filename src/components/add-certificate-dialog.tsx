@@ -122,8 +122,11 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
       setExtractedText(text);
 
-      const { summary } = await summarizeCertificateContent({ text });
+      const { summary, organizationName } = await summarizeCertificateContent({ text });
       setSummary(summary);
+      if (organizationName) {
+        form.setValue('title', organizationName, { shouldValidate: true });
+      }
     } catch (error) {
       console.error('Error processing certificate image:', error);
       console.log('Image data URI that failed processing:', capturedImage);
