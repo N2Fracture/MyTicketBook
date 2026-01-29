@@ -187,7 +187,6 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     const newCertificate: Certificate = {
       id: crypto.randomUUID(),
       title: values.title,
-      dateAdded: new Date().toISOString().split('T')[0],
       imageUrl: capturedImage,
       imageHint: 'scanned certificate',
       extractedText,

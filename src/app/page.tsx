@@ -26,7 +26,7 @@ const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 export default function Home() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'dateAdded' | 'title' | 'expiryDate'>('dateAdded');
+  const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
 
   useEffect(() => {
     try {
@@ -91,8 +91,21 @@ export default function Home() {
         // Certificates that expire sooner should come first.
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
-      // Default to 'dateAdded' (newest first)
-      return new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime();
+
+      // Default sort
+      // 1. Category ('Certification' before 'Orientation')
+      if (a.category !== b.category) {
+        return a.category === 'Certification' ? -1 : 1;
+      }
+      // 2. Name (A-Z)
+      const titleComparison = a.title.localeCompare(b.title);
+      if (titleComparison !== 0) {
+        return titleComparison;
+      }
+      // 3. Expiry Date (soonest first)
+      if (!a.expiryDate) return 1; // No expiry date goes to the end
+      if (!b.expiryDate) return -1; // No expiry date goes to the end
+      return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
     });
 
     if (!searchQuery) {
@@ -132,8 +145,8 @@ export default function Home() {
               <DropdownMenuContent className="w-56" align="end">
                 <DropdownMenuLabel>Sort by</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'dateAdded' | 'title' | 'expiryDate')}>
-                  <DropdownMenuRadioItem value="dateAdded">Date Added (Newest)</DropdownMenuRadioItem>
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
+                  <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
