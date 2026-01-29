@@ -227,7 +227,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
             </div>
         )}
 
