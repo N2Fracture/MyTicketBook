@@ -30,27 +30,31 @@ export default function CertificateDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const { toast } = useToast();
-    const id = params.id;
+    const id = params.id as string;
 
     useEffect(() => {
         if (id) {
             try {
+                const decodedId = decodeURIComponent(id);
                 const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
                 if (storedCerts) {
                     const certs: Certificate[] = JSON.parse(storedCerts);
-                    const foundCert = certs.find(c => c.id === id);
+                    const foundCert = certs.find(c => c.id === decodedId);
                     if (foundCert) {
                         setCertificate(foundCert);
                     } else {
+                        toast({ variant: 'destructive', title: 'Error', description: 'Certificate not found.' });
                         router.push('/'); // not found, redirect
                     }
+                } else {
+                    router.push('/');
                 }
             } catch (error) {
                 console.error("Failed to read from localStorage", error);
                 router.push('/');
             }
         }
-    }, [id, router]);
+    }, [id, router, toast]);
 
     const updateCertificateInStorage = (updatedCerts: Certificate[]) => {
         try {
