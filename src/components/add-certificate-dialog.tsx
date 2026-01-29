@@ -192,6 +192,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       extractedText,
       category: values.category,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
+      pinned: false,
     };
     addCertificate(newCertificate);
     toast({ title: 'Success!', description: 'Your certificate has been added.' });
@@ -227,7 +228,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
             </div>
         )}
 

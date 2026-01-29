@@ -6,4 +6,5 @@ export type Certificate = {
   extractedText: string;
   category: 'Orientation' | 'Certification';
   expiryDate?: string | null;
+  pinned?: boolean;
 };

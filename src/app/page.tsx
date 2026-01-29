@@ -69,6 +69,11 @@ export default function Home() {
 
   const filteredCertificates = useMemo(() => {
     const sorted = [...certificates].sort((a, b) => {
+      // 1. Pinned items always come first.
+      if (a.pinned && !b.pinned) return -1;
+      if (!a.pinned && b.pinned) return 1;
+
+      // After pinning, apply the selected sort order.
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
       }
@@ -80,17 +85,17 @@ export default function Home() {
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
 
-      // Default sort
-      // 1. Category ('Certification' before 'Orientation')
+      // Default sort order (applies within pinned/unpinned groups)
+      // 2. Category ('Certification' before 'Orientation')
       if (a.category !== b.category) {
         return a.category === 'Certification' ? -1 : 1;
       }
-      // 2. Name (A-Z)
+      // 3. Name (A-Z)
       const titleComparison = a.title.localeCompare(b.title);
       if (titleComparison !== 0) {
         return titleComparison;
       }
-      // 3. Expiry Date (soonest first)
+      // 4. Expiry Date (soonest first)
       if (!a.expiryDate) return 1; // No expiry date goes to the end
       if (!b.expiryDate) return -1; // No expiry date goes to the end
       return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();

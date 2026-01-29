@@ -14,6 +14,7 @@ export const initialCertificates: Certificate[] = [
     extractedText: 'This certificate confirms that John Doe has successfully completed the Bachelor of Science program in Computer Science at the University of Technology, graduating with honors on May 15, 2023. The program covered a comprehensive curriculum including data structures, algorithms, software engineering, and artificial intelligence.',
     category: 'Certification',
     expiryDate: null,
+    pinned: false,
   },
   {
     id: '2',
@@ -23,6 +24,7 @@ export const initialCertificates: Certificate[] = [
     extractedText: 'The Project Management Institute hereby grants to Jane Smith the designation of Project Management Professional (PMP)®. This certification is awarded for demonstrating knowledge and competence in project management principles and practices. Certification valid until September 14, 2026.',
     category: 'Certification',
     expiryDate: '2026-09-14',
+    pinned: true,
   },
   {
     id: '3',
@@ -32,6 +34,7 @@ export const initialCertificates: Certificate[] = [
     extractedText: 'Certificate of Completion awarded to Alex Ray for successfully finishing the Full-Stack Web Development Bootcamp. The 12-week intensive course covered HTML, CSS, JavaScript, React, Node.js, and database management. Completed on January 20, 2024.',
     category: 'Certification',
     expiryDate: '2025-01-20',
+    pinned: false,
   },
    {
     id: '4',
@@ -41,6 +44,7 @@ export const initialCertificates: Certificate[] = [
     extractedText: 'This Award of Excellence is presented to Emily White for outstanding contributions to the field of software engineering during the annual Tech Innovators Conference 2022. Her work on scalable distributed systems has been recognized as groundbreaking by the judging committee.',
     category: 'Orientation',
     expiryDate: '2023-12-01',
+    pinned: false,
   },
   {
     id: '5',
@@ -50,5 +54,6 @@ export const initialCertificates: Certificate[] = [
     extractedText: 'This certifies that Michael Brown has achieved a C1 level of proficiency in the Spanish language, according to the Common European Framework of Reference for Languages (CEFR). Assessment conducted by the Cervantes Institute on June 1, 2023.',
     category: 'Certification',
     expiryDate: '2024-06-01',
+    pinned: false,
   },
 ];

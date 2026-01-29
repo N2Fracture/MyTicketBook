@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Certificate } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import EditCertificateForm from '@/components/edit-certificate-form';
 import {
@@ -90,6 +90,23 @@ export default function CertificateDetailsPage() {
         router.push('/');
     };
 
+    const handleTogglePin = () => {
+        if (!certificate) return;
+        const updatedCert = { ...certificate, pinned: !certificate.pinned };
+
+        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
+        if (storedCerts) {
+            const certs: Certificate[] = JSON.parse(storedCerts);
+            const newCerts = certs.map(c => c.id === updatedCert.id ? updatedCert : c);
+            updateCertificateInStorage(newCerts);
+            setCertificate(updatedCert); // update state on this page
+            toast({
+                title: updatedCert.pinned ? 'Certificate Pinned' : 'Certificate Unpinned',
+                description: `"${updatedCert.title}" is now ${updatedCert.pinned ? 'pinned to the top' : 'unpinned'}.`,
+            });
+        }
+    };
+
     if (!certificate) {
         return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
     }
@@ -112,6 +129,10 @@ export default function CertificateDetailsPage() {
                             </Link>
                         </Button>
                         <div className="flex gap-2">
+                             <Button variant="outline" onClick={handleTogglePin}>
+                                {certificate.pinned ? <PinOff className="mr-2 h-4 w-4" /> : <Pin className="mr-2 h-4 w-4" />}
+                                {certificate.pinned ? 'Unpin' : 'Pin'}
+                            </Button>
                              <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button variant="destructive">

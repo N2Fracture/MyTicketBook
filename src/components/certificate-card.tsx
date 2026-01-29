@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar, Clock, Pin } from 'lucide-react';
 import { Badge } from './ui/badge';
 
 interface CertificateCardProps {
@@ -54,6 +54,11 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
             fill
             className="object-cover"
           />
+           {certificate.pinned && (
+             <div className="absolute top-2 left-2 bg-primary/80 backdrop-blur-sm p-1.5 rounded-full shadow-lg">
+                <Pin className="h-4 w-4 text-primary-foreground" />
+             </div>
+           )}
            {expiryInfo && (
             <Badge variant={expiryInfo.variant} className="absolute top-3 right-3">
               <Clock className="h-3 w-3 mr-1" />
