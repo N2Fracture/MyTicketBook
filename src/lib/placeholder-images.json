@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "cert-1",
+      "description": "A university diploma for a degree in Computer Science.",
+      "imageUrl": "https://images.unsplash.com/photo-1658235081614-c47102fdd7a5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxkaXBsb21hJTIwY2VydGlmaWNhdGV8ZW58MHx8fHwxNzY5NzEyODA1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "diploma certificate"
+    },
+    {
+      "id": "cert-2",
+      "description": "A professional certification for project management.",
+      "imageUrl": "https://images.unsplash.com/photo-1638636241638-aef5120c5153?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwcm9mZXNzaW9uYWwlMjBjZXJ0aWZpY2F0ZXxlbnwwfHx8fDE3Njk3MTI4MDV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "professional certificate"
+    },
+    {
+      "id": "cert-3",
+      "description": "A certificate of completion for a web development bootcamp.",
+      "imageUrl": "https://images.unsplash.com/photo-1616861771635-49063a4636ed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxib290Y2FtcCUyMGNlcnRpZmljYXRlfGVufDB8fHx8MTc2OTcxMjgwNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "bootcamp certificate"
+    },
+    {
+      "id": "cert-4",
+      "description": "An award for excellence in software engineering.",
+      "imageUrl": "https://images.unsplash.com/photo-1766722906733-609eebf3b63a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxhd2FyZCUyMGFjaGlldmVtZW50fGVufDB8fHx8MTc2OTcxMjgwNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "award achievement"
+    },
+    {
+      "id": "cert-5",
+      "description": "A language proficiency certificate for Spanish.",
+      "imageUrl": "https://images.unsplash.com/photo-1696402627658-43f79d8ed156?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxsYW5ndWFnZSUyMGNlcnRpZmljYXRlfGVufDB8fHx8MTc2OTcxMjgwNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "language certificate"
+    }
+  ]
 }
