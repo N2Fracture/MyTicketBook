@@ -11,6 +11,12 @@ interface CertificateCardProps {
 }
 
 export default function CertificateCard({ certificate }: CertificateCardProps) {
+  const getFormattedExpiryDate = (expiryDate: string) => {
+    const parts = expiryDate.split('-').map(p => parseInt(p, 10));
+    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+    return expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  };
+
   const getExpiryInfo = (expiryDate: string | null | undefined) => {
     if (!expiryDate) return null;
 
@@ -30,15 +36,9 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     if (diffDays <= 30) {
       return { text: `Expires in ${diffDays}d`, variant: 'destructive' as const };
     }
-    return null;
+    return { text: `Expires on ${getFormattedExpiryDate(expiryDate)}`, variant: 'default' as const };
   };
   
-  const getFormattedExpiryDate = (expiryDate: string) => {
-      const parts = expiryDate.split('-').map(p => parseInt(p, 10));
-      const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-      return expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  };
-
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   return (
@@ -64,18 +64,12 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">
         <div>
+            <Badge variant="outline" className="mb-2 font-normal">{certificate.category}</Badge>
             <CardTitle className="text-lg font-semibold leading-tight mb-2 truncate" title={certificate.title}>
                 {certificate.title}
             </CardTitle>
         </div>
-        {certificate.expiryDate ? (
-            <CardDescription className="flex items-center text-sm text-muted-foreground mt-3">
-                <Calendar className="h-4 w-4 mr-1.5" />
-                Expires on {getFormattedExpiryDate(certificate.expiryDate)}
-            </CardDescription>
-        ) : (
-            <div className="mt-3 h-5" />
-        )}
+        <div className="h-5" />
       </CardContent>
     </Card>
   );

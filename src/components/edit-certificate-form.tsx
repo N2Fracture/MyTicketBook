@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import type { Certificate } from '@/lib/types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
@@ -18,6 +19,7 @@ import { DialogFooter } from './ui/dialog';
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
   expiryDate: z.date().optional().nullable(),
+  category: z.enum(['Orientation', 'Certification']),
 });
 
 interface EditCertificateFormProps {
@@ -31,7 +33,8 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     resolver: zodResolver(formSchema),
     defaultValues: {
         title: '',
-        expiryDate: null
+        expiryDate: null,
+        category: 'Certification',
     }
   });
 
@@ -44,6 +47,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     form.reset({
       title: certificate.title,
       expiryDate: expiryDate,
+      category: certificate.category,
     });
   }, [certificate, form]);
 
@@ -51,6 +55,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     const updatedCertificate: Certificate = {
       ...certificate,
       title: values.title,
+      category: values.category,
       expiryDate: values.expiryDate ? format(values.expiryDate, 'yyyy-MM-dd') : null,
     };
     onUpdate(updatedCertificate);
@@ -73,6 +78,40 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
                       </FormControl>
                       <FormMessage />
                   </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex space-x-4"
+                    >
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Certification" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Certification
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Orientation" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Orientation
+                        </FormLabel>
+                      </FormItem>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
             <FormField

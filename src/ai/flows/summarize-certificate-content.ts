@@ -25,8 +25,7 @@ export type SummarizeCertificateContentInput = z.infer<
 >;
 
 const SummarizeCertificateContentOutputSchema = z.object({
-  summary: z.string().describe('A concise summary of the certificate content.'),
-  organizationName: z.string().describe('The name of the organization that issued the certificate. If not present, use the certificate title.'),
+  name: z.string().describe('The name of the certificate or the name of the organization that issued the certificate. If not present, use the certificate title.'),
   expiryDate: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
 });
 export type SummarizeCertificateContentOutput = z.infer<
@@ -43,13 +42,11 @@ const summarizePrompt = ai.definePrompt({
   name: 'summarizeCertificateContentPrompt',
   input: {schema: SummarizeCertificateContentInputSchema},
   output: {schema: SummarizeCertificateContentOutputSchema},
-  prompt: `You are an AI expert in understanding documents and certificates.
+  prompt: `From the text provided, find the Certificate Name (this could be the title of the certificate or the name of the issuing organization) and the Expiry Date. Return ONLY a JSON object.
 
-  Summarize the following text from the certificate in a concise manner.
-  From the text, also identify the name of the organization that issued the certificate. If no organization name is found, use the title of the certificate.
-  Also extract the expiration date of the certificate. If an expiration date is found, format it strictly as YYYY-MM-DD. If no expiration date is mentioned, return null for the expiryDate field.
+  The date should be in YYYY-MM-DD format. If no date is found, the expiryDate field should be null.
 
-  {{{text}}}`,
+  Text: {{{text}}}`,
 });
 
 const summarizeCertificateContentFlow = ai.defineFlow(

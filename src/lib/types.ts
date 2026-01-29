@@ -5,6 +5,6 @@ export type Certificate = {
   imageUrl: string;
   imageHint: string;
   extractedText: string;
-  summary: string;
+  category: 'Orientation' | 'Certification';
   expiryDate?: string | null;
 };

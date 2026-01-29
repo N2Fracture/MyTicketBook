@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil, Upload, CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -30,6 +31,9 @@ import { cn } from '@/lib/utils';
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
   expiryDate: z.date().optional().nullable(),
+  category: z.enum(['Orientation', 'Certification'], {
+    required_error: 'You must select a category.',
+  }),
 });
 
 interface AddCertificateDialogProps {
@@ -44,7 +48,6 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
   const [processingError, setProcessingError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -127,10 +130,9 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
       setExtractedText(text);
 
-      const { summary, organizationName, expiryDate } = await summarizeCertificateContent({ text });
-      setSummary(summary);
-      if (organizationName) {
-        form.setValue('title', organizationName, { shouldValidate: true });
+      const { name, expiryDate } = await summarizeCertificateContent({ text });
+      if (name) {
+        form.setValue('title', name, { shouldValidate: true });
       }
       if (expiryDate) {
         const dateParts = expiryDate.split('-').map(part => parseInt(part, 10));
@@ -155,14 +157,13 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
   const handleRetake = () => {
     setCapturedImage(null);
     setExtractedText(null);
-    setSummary(null);
     setProcessingError(null);
     form.reset();
     setStep('method');
   };
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    if (!capturedImage || !extractedText || !summary) {
+    if (!capturedImage || !extractedText) {
         toast({ variant: 'destructive', title: 'Error', description: 'Missing certificate data.' });
         return;
     }
@@ -173,7 +174,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       imageUrl: capturedImage,
       imageHint: 'scanned certificate',
       extractedText,
-      summary,
+      category: values.category,
       expiryDate: values.expiryDate ? format(values.expiryDate, 'yyyy-MM-dd') : null,
     };
     addCertificate(newCertificate);
@@ -276,12 +277,8 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
               </>
             )}
 
-            {!isProcessing && !processingError && summary && extractedText && (
+            {!isProcessing && !processingError && extractedText && (
                 <>
-                 <div className="space-y-2">
-                    <h3 className="text-sm font-medium flex items-center text-muted-foreground"><Sparkles className="mr-2 text-yellow-500"/> AI Summary</h3>
-                    <p className="text-sm text-foreground bg-secondary/50 p-3 rounded-md border">{summary}</p>
-                 </div>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                         <FormField
@@ -295,6 +292,40 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                                   </FormControl>
                                   <FormMessage />
                               </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="category"
+                          render={({ field }) => (
+                            <FormItem className="space-y-3">
+                              <FormLabel>Category</FormLabel>
+                              <FormControl>
+                                <RadioGroup
+                                  onValueChange={field.onChange}
+                                  defaultValue={field.value}
+                                  className="flex flex-col space-y-1"
+                                >
+                                  <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="Certification" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      Certification
+                                    </FormLabel>
+                                  </FormItem>
+                                  <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="Orientation" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      Orientation
+                                    </FormLabel>
+                                  </FormItem>
+                                </RadioGroup>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
                           )}
                         />
                         <FormField
