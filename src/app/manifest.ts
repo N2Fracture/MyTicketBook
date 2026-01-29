@@ -11,13 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#0a192f',
     icons: [
       {
-        src: '/icon-192x192.png',
+        src: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
         sizes: '192x192',
         type: 'image/png',
-        purpose: 'maskable',
+        purpose: 'any maskable',
       },
       {
-        src: '/icon-512x512.png',
+        src: 'https://placehold.co/512x512/0a192f/ffffff?text=V',
         sizes: '512x512',
         type: 'image/png',
       },

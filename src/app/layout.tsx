@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Your secure and simple certificate manager.',
   manifest: '/manifest.webmanifest',
   icons: {
-    apple: '/icon-180x180.png',
+    apple: 'https://placehold.co/180x180/0a192f/ffffff?text=V',
   },
 };
 
