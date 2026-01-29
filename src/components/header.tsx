@@ -4,13 +4,35 @@ import { Logo } from '@/components/icons';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import type { Certificate } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from '@/components/ui/dropdown-menu';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover"
+import { Plus, MoreVertical, Search, ArrowUpDown } from 'lucide-react';
 
 interface HeaderProps {
   addCertificate: (newCertificate: Certificate) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  sortBy: 'default' | 'title' | 'expiryDate';
+  setSortBy: (value: 'default' | 'title' | 'expiryDate') => void;
 }
 
-export default function Header({ addCertificate }: HeaderProps) {
+export default function Header({ addCertificate, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40">
       <div className="container mx-auto px-4">
@@ -21,12 +43,63 @@ export default function Header({ addCertificate }: HeaderProps) {
               Certificate Vault
             </h1>
           </div>
-          <AddCertificateDialog addCertificate={addCertificate}>
-            <Button className="hidden md:flex">
-              <Plus className="mr-2" />
-              Add Certificate
-            </Button>
-          </AddCertificateDialog>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <MoreVertical />
+                    <span className="sr-only">Open menu</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                            <Search className="mr-2" />
+                            Search
+                        </DropdownMenuItem>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80" align="end">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                placeholder="Search certificates..."
+                                className="pl-10 h-10"
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                aria-label="Search certificates"
+                                autoFocus
+                            />
+                        </div>
+                    </PopoverContent>
+                </Popover>
+
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                        <ArrowUpDown className="mr-2" />
+                        <span>Sort by</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                            <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
+                                <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+                
+                <AddCertificateDialog addCertificate={addCertificate}>
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Plus className="mr-2" />
+                        Add Certificate
+                    </DropdownMenuItem>
+                </AddCertificateDialog>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
         </div>
       </div>
     </header>

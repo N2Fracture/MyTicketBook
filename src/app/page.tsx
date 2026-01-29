@@ -4,23 +4,10 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Certificate } from '@/lib/types';
 import { initialCertificates } from '@/lib/data';
 import Header from '@/components/header';
-import { Input } from '@/components/ui/input';
 import CertificateCard from '@/components/certificate-card';
-import { Search, ArrowUpDown, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 
 const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 
@@ -120,40 +107,16 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header addCertificate={addCertificate} />
+      <Header 
+        addCertificate={addCertificate}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+      />
       <main className="flex-1 px-4 py-8">
         <div className="max-w-4xl mx-auto">
           <ExpiringCertificates certificates={certificates} />
-          <div className="flex items-center gap-4 mb-8">
-            <div className="relative flex-grow">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search certificates by name..."
-                className="pl-10 h-12 text-base"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                aria-label="Search certificates"
-              />
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-12 shrink-0">
-                  <ArrowUpDown className="mr-2 h-4 w-4" />
-                  Sort
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
-                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
-                  <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
 
           {filteredCertificates.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -179,20 +142,12 @@ export default function Home() {
             <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
               <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
               <p className="text-muted-foreground mt-2">
-                {searchQuery ? 'Try a different search term.' : 'Click "Add Certificate" to get started.'}
+                {searchQuery ? 'Try a different search term.' : 'Click the menu and select "Add Certificate" to get started.'}
               </p>
             </div>
           )}
         </div>
       </main>
-      <AddCertificateDialog addCertificate={addCertificate}>
-        <Button
-            className="md:hidden fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 flex items-center justify-center"
-            aria-label="Add Certificate"
-        >
-            <Plus className="h-8 w-8" />
-        </Button>
-      </AddCertificateDialog>
     </div>
   );
 }
