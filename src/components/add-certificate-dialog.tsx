@@ -40,6 +40,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [processingError, setProcessingError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -55,7 +56,13 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     if (isOpen && step === 'scan') {
       const getCameraPermission = async () => {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: 'environment',
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            },
+          });
           setHasCameraPermission(true);
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
@@ -109,6 +116,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
   const handleProcessImage = async () => {
     if (!capturedImage) return;
     setIsProcessing(true);
+    setProcessingError(null);
     setStep('finalize');
     try {
       const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
@@ -118,12 +126,14 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       setSummary(summary);
     } catch (error) {
       console.error('Error processing certificate image:', error);
+      console.log('Image data URI that failed processing:', capturedImage);
+      const errorMessage = 'Could not extract text from the image. Please try again with a clearer picture.';
+      setProcessingError(errorMessage);
       toast({
         variant: 'destructive',
         title: 'Processing Failed',
-        description: 'Could not extract text from the image. Please try again with a clearer picture.',
+        description: errorMessage,
       });
-      handleRetake(); // Go back to scanning
     } finally {
       setIsProcessing(false);
     }
@@ -133,6 +143,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     setCapturedImage(null);
     setExtractedText(null);
     setSummary(null);
+    setProcessingError(null);
     form.reset();
     setStep('method');
   };
@@ -237,7 +248,21 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                 </div>
             )}
 
-            {!isProcessing && summary && extractedText && (
+            {processingError && !isProcessing && (
+              <>
+                <Alert variant="destructive">
+                    <AlertTitle>Processing Failed</AlertTitle>
+                    <AlertDescription>{processingError}</AlertDescription>
+                </Alert>
+                <div className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={handleRetake}>
+                        <RefreshCcw className="mr-2" /> Try Again
+                    </Button>
+                </div>
+              </>
+            )}
+
+            {!isProcessing && !processingError && summary && extractedText && (
                 <>
                  <div className="space-y-2">
                     <h3 className="text-sm font-medium flex items-center text-muted-foreground"><Sparkles className="mr-2 text-yellow-500"/> AI Summary</h3>
