@@ -49,7 +49,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
       expiryDate: expiryDate,
       category: certificate.category,
     });
-  }, [certificate, form]);
+  }, [certificate, form.reset]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     const updatedCertificate: Certificate = {
@@ -143,7 +143,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
                       <Calendar
                         mode="single"
                         selected={field.value ?? undefined}
-                        onSelect={field.onChange}
+                        onSelect={(date) => field.onChange(date ?? null)}
                         initialFocus
                       />
                     </PopoverContent>

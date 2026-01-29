@@ -357,7 +357,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                                   <Calendar
                                     mode="single"
                                     selected={field.value ?? undefined}
-                                    onSelect={field.onChange}
+                                    onSelect={(date) => field.onChange(date ?? null)}
                                     initialFocus
                                   />
                                 </PopoverContent>
