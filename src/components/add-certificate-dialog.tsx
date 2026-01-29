@@ -235,6 +235,17 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
           <div className="space-y-4">
             <div className="relative w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
               <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+              
+              {hasCameraPermission && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 pointer-events-none">
+                      <div className="w-[95%] h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center">
+                          <div className="text-white bg-black/50 px-4 py-2 rounded-lg">
+                              <p>Align certificate within the frame</p>
+                          </div>
+                      </div>
+                  </div>
+              )}
+
               {hasCameraPermission === false && (
                 <Alert variant="destructive" className="w-auto m-4">
                   <Camera className="h-4 w-4" />
