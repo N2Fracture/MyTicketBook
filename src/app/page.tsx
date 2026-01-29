@@ -6,7 +6,7 @@ import { initialCertificates } from '@/lib/data';
 import Header from '@/components/header';
 import { Input } from '@/components/ui/input';
 import CertificateCard from '@/components/certificate-card';
-import { Search, ArrowUpDown } from 'lucide-react';
+import { Search, ArrowUpDown, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 
 const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 
@@ -120,7 +121,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header addCertificate={addCertificate} />
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className="flex-1 px-4 py-8">
         <div className="max-w-4xl mx-auto">
           <ExpiringCertificates certificates={certificates} />
           <div className="flex items-center gap-4 mb-8">
@@ -184,6 +185,14 @@ export default function Home() {
           )}
         </div>
       </main>
+      <AddCertificateDialog addCertificate={addCertificate}>
+        <Button
+            className="md:hidden fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-50 flex items-center justify-center"
+            aria-label="Add Certificate"
+        >
+            <Plus className="h-8 w-8" />
+        </Button>
+      </AddCertificateDialog>
     </div>
   );
 }

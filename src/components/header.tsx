@@ -22,7 +22,7 @@ export default function Header({ addCertificate }: HeaderProps) {
             </h1>
           </div>
           <AddCertificateDialog addCertificate={addCertificate}>
-            <Button>
+            <Button className="hidden md:flex">
               <Plus className="mr-2" />
               Add Certificate
             </Button>
