@@ -24,7 +24,7 @@ import Image from 'next/image';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
-  file: z.instanceof(FileList).refine(files => files?.length === 1, 'Certificate image is required.'),
+  file: z.any().refine(files => files?.length === 1, 'Certificate image is required.'),
 });
 
 interface AddCertificateDialogProps {
