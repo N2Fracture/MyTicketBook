@@ -25,8 +25,8 @@ export type SummarizeCertificateContentInput = z.infer<
 >;
 
 const SummarizeCertificateContentOutputSchema = z.object({
-  name: z.string().describe('The name of the certificate or the name of the organization that issued the certificate. If not present, use the certificate title.'),
-  expiryDate: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
+  name: z.string().describe('The name of the certificate.'),
+  expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
 });
 export type SummarizeCertificateContentOutput = z.infer<
   typeof SummarizeCertificateContentOutputSchema
@@ -42,11 +42,11 @@ const summarizePrompt = ai.definePrompt({
   name: 'summarizeCertificateContentPrompt',
   input: {schema: SummarizeCertificateContentInputSchema},
   output: {schema: SummarizeCertificateContentOutputSchema},
-  prompt: `From the text provided, find the Certificate Name (this could be the title of the certificate or the name of the issuing organization) and the Expiry Date. Return ONLY a JSON object.
+  prompt: `Find the Certificate Name and the Expiry Date from the text below.
+Return ONLY a JSON object with the structure {"name": "string", "expiry": "string"}.
+The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
 
-  The date should be in YYYY-MM-DD format. If no date is found, the expiryDate field should be null.
-
-  Text: {{{text}}}`,
+Text: {{{text}}}`,
 });
 
 const summarizeCertificateContentFlow = ai.defineFlow(

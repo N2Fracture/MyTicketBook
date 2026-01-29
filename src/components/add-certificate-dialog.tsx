@@ -130,14 +130,22 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
       setExtractedText(text);
 
-      const { name, expiryDate } = await summarizeCertificateContent({ text });
+      const { name, expiry } = await summarizeCertificateContent({ text });
       if (name) {
         form.setValue('title', name, { shouldValidate: true });
       }
-      if (expiryDate) {
-        const dateParts = expiryDate.split('-').map(part => parseInt(part, 10));
-        const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-        form.setValue('expiryDate', date);
+      if (expiry) {
+        try {
+            const dateParts = expiry.split('-').map(part => parseInt(part, 10));
+            if (dateParts.length === 3 && !isNaN(dateParts[0]) && !isNaN(dateParts[1]) && !isNaN(dateParts[2])) {
+                const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+                if (!isNaN(date.getTime())) {
+                    form.setValue('expiryDate', date);
+                }
+            }
+        } catch (e) {
+            console.error("Error parsing date from AI:", e);
+        }
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
@@ -357,7 +365,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                                   <Calendar
                                     mode="single"
                                     selected={field.value ?? undefined}
-                                    onSelect={(date) => field.onChange(date ?? null)}
+                                    onSelect={field.onChange}
                                     initialFocus
                                   />
                                 </PopoverContent>
