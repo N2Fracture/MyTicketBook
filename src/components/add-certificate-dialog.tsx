@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,15 +17,19 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil, Upload } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil, Upload, CalendarIcon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import { extractTextFromImage } from '@/ai/flows/summarize-certificate-content';
 import { summarizeCertificateContent } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
+  expiryDate: z.date().optional().nullable(),
 });
 
 interface AddCertificateDialogProps {
@@ -49,7 +54,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { title: '' },
+    defaultValues: { title: '', expiryDate: null },
   });
 
   useEffect(() => {
@@ -122,10 +127,15 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
       setExtractedText(text);
 
-      const { summary, organizationName } = await summarizeCertificateContent({ text });
+      const { summary, organizationName, expiryDate } = await summarizeCertificateContent({ text });
       setSummary(summary);
       if (organizationName) {
         form.setValue('title', organizationName, { shouldValidate: true });
+      }
+      if (expiryDate) {
+        const dateParts = expiryDate.split('-').map(part => parseInt(part, 10));
+        const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+        form.setValue('expiryDate', date);
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
@@ -164,6 +174,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       imageHint: 'scanned certificate',
       extractedText,
       summary,
+      expiryDate: values.expiryDate ? values.expiryDate.toISOString().split('T')[0] : null,
     };
     addCertificate(newCertificate);
     toast({ title: 'Success!', description: 'Your certificate has been added.' });
@@ -274,17 +285,55 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                         <FormField
-                        control={form.control}
-                        name="title"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="e.g., B.S. in Computer Science" {...field} />
-                                </FormControl>
-                                <FormMessage />
+                          control={form.control}
+                          name="title"
+                          render={({ field }) => (
+                              <FormItem>
+                                  <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
+                                  <FormControl>
+                                      <Input placeholder="e.g., B.S. in Computer Science" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                              </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="expiryDate"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                              <FormLabel>Expiry Date (Optional)</FormLabel>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                        "w-[240px] pl-3 text-left font-normal",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {field.value ? (
+                                        format(field.value, "PPP")
+                                      ) : (
+                                        <span>Pick a date</span>
+                                      )}
+                                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <Calendar
+                                    mode="single"
+                                    selected={field.value ?? undefined}
+                                    onSelect={field.onChange}
+                                    initialFocus
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                              <FormMessage />
                             </FormItem>
-                        )}
+                          )}
                         />
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleRetake}>

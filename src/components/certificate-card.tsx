@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Calendar } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
+import { Badge } from './ui/badge';
 
 interface CertificateCardProps {
   certificate: Certificate;
@@ -11,6 +12,30 @@ interface CertificateCardProps {
 }
 
 export default function CertificateCard({ certificate, onView }: CertificateCardProps) {
+  const getExpiryInfo = (expiryDate: string | null | undefined) => {
+    if (!expiryDate) return null;
+
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const parts = expiryDate.split('-').map(p => parseInt(p, 10));
+    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+    expiry.setHours(0, 0, 0, 0);
+
+    const diffTime = expiry.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      return { text: 'Expired', variant: 'secondary' as const };
+    }
+    if (diffDays <= 30) {
+      return { text: `Expires in ${diffDays}d`, variant: 'destructive' as const };
+    }
+    return null;
+  };
+
+  const expiryInfo = getExpiryInfo(certificate.expiryDate);
+
   return (
     <Card 
         className="overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col"
@@ -28,6 +53,12 @@ export default function CertificateCard({ certificate, onView }: CertificateCard
             fill
             className="object-cover"
           />
+           {expiryInfo && (
+            <Badge variant={expiryInfo.variant} className="absolute top-3 right-3">
+              <Clock className="h-3 w-3 mr-1" />
+              {expiryInfo.text}
+            </Badge>
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">

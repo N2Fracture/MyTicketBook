@@ -48,6 +48,35 @@ export default function CertificateDetailsDialog({ certificate, open, onOpenChan
       });
   }
 
+  const getExpiryInfoText = (expiryDateString: string | null | undefined) => {
+    if (!expiryDateString) return "No expiration date";
+
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const parts = expiryDateString.split('-').map(p => parseInt(p, 10));
+    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+    
+    const formattedExpiry = expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    
+    expiry.setHours(0, 0, 0, 0);
+
+    if (expiry < now) {
+      return `Expired on ${formattedExpiry}`;
+    }
+
+    const diffTime = expiry.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) {
+      return `Expires today`;
+    }
+    if (diffDays === 1) {
+      return `Expires tomorrow`;
+    }
+    return `Expires in ${diffDays} days (${formattedExpiry})`;
+};
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl p-0">
@@ -60,6 +89,17 @@ export default function CertificateDetailsDialog({ certificate, open, onOpenChan
               </DialogDescription>
             </DialogHeader>
             <div className="mt-6 space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="bg-secondary/50 p-4 rounded-lg border">
+                    <p className="font-semibold text-foreground">Date Added</p>
+                    <p className="text-muted-foreground">{new Date(certificate.dateAdded).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                </div>
+                <div className="bg-secondary/50 p-4 rounded-lg border">
+                    <p className="font-semibold text-foreground">Expiry Status</p>
+                    <p className="text-muted-foreground">{getExpiryInfoText(certificate.expiryDate)}</p>
+                </div>
+              </div>
+
               <div className="aspect-[3/2] w-full relative rounded-lg overflow-hidden border">
                 <Image
                   src={certificate.imageUrl}

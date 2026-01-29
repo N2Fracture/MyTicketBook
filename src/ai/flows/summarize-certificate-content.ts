@@ -27,6 +27,7 @@ export type SummarizeCertificateContentInput = z.infer<
 const SummarizeCertificateContentOutputSchema = z.object({
   summary: z.string().describe('A concise summary of the certificate content.'),
   organizationName: z.string().describe('The name of the organization that issued the certificate. If not present, use the certificate title.'),
+  expiryDate: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
 });
 export type SummarizeCertificateContentOutput = z.infer<
   typeof SummarizeCertificateContentOutputSchema
@@ -46,6 +47,7 @@ const summarizePrompt = ai.definePrompt({
 
   Summarize the following text from the certificate in a concise manner.
   From the text, also identify the name of the organization that issued the certificate. If no organization name is found, use the title of the certificate.
+  Also extract the expiration date of the certificate. If an expiration date is found, format it strictly as YYYY-MM-DD. If no expiration date is mentioned, return null for the expiryDate field.
 
   {{{text}}}`,
 });

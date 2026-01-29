@@ -6,4 +6,5 @@ export type Certificate = {
   imageHint: string;
   extractedText: string;
   summary: string;
+  expiryDate?: string | null;
 };
