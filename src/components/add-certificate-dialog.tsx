@@ -16,7 +16,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Sparkles, FileText, Pencil, Upload } from 'lucide-react';
 import { extractTextFromImage } from '@/ai/flows/summarize-certificate-content';
 import { summarizeCertificateContent } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
@@ -34,7 +34,7 @@ interface AddCertificateDialogProps {
 
 export function AddCertificateDialog({ addCertificate, children }: AddCertificateDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [step, setStep] = useState<'scan' | 'confirm' | 'finalize'>('scan');
+  const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -43,6 +43,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -62,6 +63,12 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
         } catch (error) {
           console.error('Error accessing camera:', error);
           setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera not available',
+            description: 'Please use Gallery Import',
+          });
+          setStep('method'); // Go back to method selection
         }
       };
       getCameraPermission();
@@ -70,7 +77,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const stream = videoRef.current?.srcObject as MediaStream;
       stream?.getTracks().forEach(track => track.stop());
     }
-  }, [isOpen, step]);
+  }, [isOpen, step, toast]);
 
   const handleCapture = () => {
     const video = videoRef.current;
@@ -83,6 +90,19 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       const dataUri = canvas.toDataURL('image/jpeg');
       setCapturedImage(dataUri);
       setStep('confirm');
+    }
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUri = e.target?.result as string;
+        setCapturedImage(dataUri);
+        setStep('confirm');
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -114,7 +134,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     setExtractedText(null);
     setSummary(null);
     form.reset();
-    setStep('scan');
+    setStep('method');
   };
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
@@ -149,8 +169,25 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Scan a New Certificate</DialogTitle>
+          <DialogTitle>Add a New Certificate</DialogTitle>
         </DialogHeader>
+
+        {step === 'method' && (
+            <div className="p-8 text-center space-y-4">
+                <h3 className="text-lg font-medium">How would you like to add your certificate?</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => setStep('scan')}>
+                        <Camera className="h-8 w-8 mb-2" />
+                        Scan with Camera
+                    </Button>
+                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()}>
+                        <Upload className="h-8 w-8 mb-2" />
+                        Upload from File
+                    </Button>
+                </div>
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+            </div>
+        )}
 
         {step === 'scan' && (
           <div className="space-y-4">
@@ -165,9 +202,12 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
               )}
               {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
             </div>
-            <Button onClick={handleCapture} disabled={!hasCameraPermission} className="w-full">
-              <Camera className="mr-2" /> Capture
-            </Button>
+            <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
+                <Button onClick={handleCapture} disabled={!hasCameraPermission} className="w-full">
+                <Camera className="mr-2" /> Capture
+                </Button>
+            </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
         )}
@@ -220,7 +260,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         />
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleRetake}>
-                                Scan Another
+                                Add Another
                             </Button>
                             <Button type="submit">Save Certificate</Button>
                         </DialogFooter>
