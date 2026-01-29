@@ -27,6 +27,13 @@ export default function Home() {
   const deleteCertificate = (id: string) => {
     setCertificates(prev => prev.filter(cert => cert.id !== id));
   };
+  
+  const updateCertificate = (updatedCertificate: Certificate) => {
+    setCertificates(prev =>
+      prev.map(cert => (cert.id === updatedCertificate.id ? updatedCertificate : cert))
+    );
+    setSelectedCertificate(updatedCertificate);
+  };
 
 
   const filteredCertificates = useMemo(() => {
@@ -91,6 +98,7 @@ export default function Home() {
         open={!!selectedCertificate}
         onOpenChange={isOpen => !isOpen && setSelectedCertificate(null)}
         onDelete={deleteCertificate}
+        onUpdate={updateCertificate}
       />
     </div>
   );

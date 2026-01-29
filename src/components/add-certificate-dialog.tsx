@@ -174,7 +174,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       imageHint: 'scanned certificate',
       extractedText,
       summary,
-      expiryDate: values.expiryDate ? values.expiryDate.toISOString().split('T')[0] : null,
+      expiryDate: values.expiryDate ? format(values.expiryDate, 'yyyy-MM-dd') : null,
     };
     addCertificate(newCertificate);
     toast({ title: 'Success!', description: 'Your certificate has been added.' });
