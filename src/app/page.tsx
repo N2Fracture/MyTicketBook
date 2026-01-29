@@ -6,35 +6,66 @@ import { initialCertificates } from '@/lib/data';
 import Header from '@/components/header';
 import { Input } from '@/components/ui/input';
 import CertificateCard from '@/components/certificate-card';
-import CertificateDetailsDialog from '@/components/certificate-details-dialog';
 import { Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+
+const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 
 export default function Home() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
 
   useEffect(() => {
-    // Simulate fetching data
-    setCertificates(initialCertificates);
+    try {
+      const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
+      if (storedCerts) {
+        setCertificates(JSON.parse(storedCerts));
+      } else {
+        // First time load, initialize with sample data
+        setCertificates(initialCertificates);
+        localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(initialCertificates));
+      }
+    } catch (error) {
+      console.error("Failed to read from localStorage", error);
+      setCertificates(initialCertificates);
+    }
+
+    // When the page gets focus, re-read from local storage to get updates
+    // made on other pages (like edit/delete).
+    const handleFocus = () => {
+      try {
+        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
+        if (storedCerts) {
+            setCertificates(JSON.parse(storedCerts));
+        }
+      } catch (error) {
+          console.error("Failed to read from localStorage on focus", error);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+
   }, []);
 
-  const addCertificate = (newCertificate: Certificate) => {
-    setCertificates(prev => [newCertificate, ...prev]);
-  };
-  
-  const deleteCertificate = (id: string) => {
-    setCertificates(prev => prev.filter(cert => cert.id !== id));
-  };
-  
-  const updateCertificate = (updatedCertificate: Certificate) => {
-    setCertificates(prev =>
-      prev.map(cert => (cert.id === updatedCertificate.id ? updatedCertificate : cert))
-    );
-    setSelectedCertificate(updatedCertificate);
+  const updateCertificatesInStorage = (newCerts: Certificate[] | ((prevState: Certificate[]) => Certificate[])) => {
+    setCertificates(prevCerts => {
+        const updatedCerts = typeof newCerts === 'function' ? newCerts(prevCerts) : newCerts;
+        try {
+            localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(updatedCerts));
+        } catch (error) {
+            console.error("Failed to write to localStorage", error);
+        }
+        return updatedCerts;
+    });
   };
 
+  const addCertificate = (newCertificate: Certificate) => {
+    updateCertificatesInStorage(prev => [newCertificate, ...prev]);
+  };
 
   const filteredCertificates = useMemo(() => {
     if (!searchQuery) {
@@ -73,12 +104,11 @@ export default function Home() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -20, scale: 0.95 }}
                     transition={{ duration: 0.3, delay: index * 0.05 }}
-                    className="w-full"
+                    className="w-full h-full"
                   >
-                    <CertificateCard
-                      certificate={cert}
-                      onView={() => setSelectedCertificate(cert)}
-                    />
+                    <Link href={`/certificate/${cert.id}`} className="h-full block">
+                      <CertificateCard certificate={cert} />
+                    </Link>
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -93,13 +123,6 @@ export default function Home() {
           )}
         </div>
       </main>
-      <CertificateDetailsDialog
-        certificate={selectedCertificate}
-        open={!!selectedCertificate}
-        onOpenChange={isOpen => !isOpen && setSelectedCertificate(null)}
-        onDelete={deleteCertificate}
-        onUpdate={updateCertificate}
-      />
     </div>
   );
 }

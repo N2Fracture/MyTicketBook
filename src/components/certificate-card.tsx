@@ -8,10 +8,9 @@ import { Badge } from './ui/badge';
 
 interface CertificateCardProps {
   certificate: Certificate;
-  onView: () => void;
 }
 
-export default function CertificateCard({ certificate, onView }: CertificateCardProps) {
+export default function CertificateCard({ certificate }: CertificateCardProps) {
   const getExpiryInfo = (expiryDate: string | null | undefined) => {
     if (!expiryDate) return null;
 
@@ -45,10 +44,6 @@ export default function CertificateCard({ certificate, onView }: CertificateCard
   return (
     <Card 
         className="overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col"
-        onClick={onView}
-        onKeyDown={(e) => e.key === 'Enter' && onView()}
-        tabIndex={0}
-        aria-label={`View details for ${certificate.title}`}
     >
       <CardHeader className="p-0">
         <div className="aspect-[3/2] w-full relative">
