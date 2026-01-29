@@ -1,0 +1,83 @@
+'use client';
+
+import type { Certificate } from '@/lib/types';
+import { BellRing, Clock } from 'lucide-react';
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
+const getDaysUntilExpiry = (expiryDate: string): number => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expiry = new Date(expiryDate);
+    const diffTime = expiry.getTime() - today.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+};
+
+interface ExpiringCertificatesProps {
+    certificates: Certificate[];
+}
+
+export default function ExpiringCertificates({ certificates }: ExpiringCertificatesProps) {
+    const expiringSoon = certificates
+        .filter(c => {
+            if (!c.expiryDate) return false;
+            const days = getDaysUntilExpiry(c.expiryDate);
+            return days >= 0 && days <= 30;
+        })
+        .sort((a, b) => new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime());
+
+    const expiringWithin7Days = expiringSoon.filter(c => getDaysUntilExpiry(c.expiryDate!) <= 7);
+    const expiringWithin30Days = expiringSoon.filter(c => {
+        const days = getDaysUntilExpiry(c.expiryDate!);
+        return days > 7 && days <= 30;
+    });
+
+    if (expiringSoon.length === 0) {
+        return null;
+    }
+
+    const renderCertificateItem = (cert: Certificate) => {
+        const days = getDaysUntilExpiry(cert.expiryDate!);
+        return (
+            <Link href={`/certificate/${cert.id}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
+                <div className="flex justify-between items-center">
+                    <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
+                    <Badge variant={days <= 7 ? "destructive" : "default"}>
+                        <Clock className="mr-1.5 h-3 w-3" />
+                        {days === 0 ? 'Expires today' : `Expires in ${days}d`}
+                    </Badge>
+                </div>
+            </Link>
+        );
+    }
+
+    return (
+        <Card className="mb-8 border-primary/20 bg-primary/5">
+            <CardHeader className="flex-row items-center gap-4 space-y-0 pb-4">
+                <div className="p-2.5 rounded-full bg-primary/10">
+                    <BellRing className="h-5 w-5 text-primary" />
+                </div>
+                <CardTitle>Expiring Soon</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {expiringWithin7Days.length > 0 && (
+                    <div className='mb-4'>
+                        <h4 className="text-sm font-semibold mb-2 text-destructive">In the next 7 days</h4>
+                        <div className="space-y-1">
+                            {expiringWithin7Days.map(renderCertificateItem)}
+                        </div>
+                    </div>
+                )}
+                 {expiringWithin30Days.length > 0 && (
+                    <div>
+                        <h4 className="text-sm font-semibold mb-2 text-primary">In the next 30 days</h4>
+                         <div className="space-y-1">
+                            {expiringWithin30Days.map(renderCertificateItem)}
+                        </div>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

@@ -9,6 +9,7 @@ import CertificateCard from '@/components/certificate-card';
 import { Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
+import ExpiringCertificates from '@/components/expiring-certificates';
 
 const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
 
@@ -81,6 +82,7 @@ export default function Home() {
       <Header addCertificate={addCertificate} />
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
+          <ExpiringCertificates certificates={certificates} />
           <div className="relative mb-8">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
