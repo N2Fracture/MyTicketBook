@@ -84,22 +84,14 @@ export default function CertificateDetailsDialog({ certificate, open, onOpenChan
           <div className="p-6">
             <DialogHeader>
               <DialogTitle className="text-2xl font-bold font-headline">{certificate.title}</DialogTitle>
-              <DialogDescription>
-                Added on {new Date(certificate.dateAdded).toLocaleDateString()}
-              </DialogDescription>
+              {certificate.expiryDate &&
+                <DialogDescription>
+                    {getExpiryInfoText(certificate.expiryDate)}
+                </DialogDescription>
+              }
             </DialogHeader>
             <div className="mt-6 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="bg-secondary/50 p-4 rounded-lg border">
-                    <p className="font-semibold text-foreground">Date Added</p>
-                    <p className="text-muted-foreground">{new Date(certificate.dateAdded).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                </div>
-                <div className="bg-secondary/50 p-4 rounded-lg border">
-                    <p className="font-semibold text-foreground">Expiry Status</p>
-                    <p className="text-muted-foreground">{getExpiryInfoText(certificate.expiryDate)}</p>
-                </div>
-              </div>
-
+            
               <div className="aspect-[3/2] w-full relative rounded-lg overflow-hidden border">
                 <Image
                   src={certificate.imageUrl}

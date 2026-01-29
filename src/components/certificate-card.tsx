@@ -33,6 +33,12 @@ export default function CertificateCard({ certificate, onView }: CertificateCard
     }
     return null;
   };
+  
+  const getFormattedExpiryDate = (expiryDate: string) => {
+      const parts = expiryDate.split('-').map(p => parseInt(p, 10));
+      const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+      return expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  };
 
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
@@ -67,10 +73,14 @@ export default function CertificateCard({ certificate, onView }: CertificateCard
                 {certificate.title}
             </CardTitle>
         </div>
-        <CardDescription className="flex items-center text-sm text-muted-foreground mt-3">
-          <Calendar className="h-4 w-4 mr-1.5" />
-          Added on {new Date(certificate.dateAdded).toLocaleDateString()}
-        </CardDescription>
+        {certificate.expiryDate ? (
+            <CardDescription className="flex items-center text-sm text-muted-foreground mt-3">
+                <Calendar className="h-4 w-4 mr-1.5" />
+                Expires on {getFormattedExpiryDate(certificate.expiryDate)}
+            </CardDescription>
+        ) : (
+            <div className="mt-3 h-5" />
+        )}
       </CardContent>
     </Card>
   );
