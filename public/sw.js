@@ -1,211 +1,222 @@
-/// <reference lib="webworker" />
-
-// The service worker must be named sw.js and be located in the public folder.
+// public/sw.js
 
 const DB_NAME = 'certificate-vault-db';
-const STORE_NAME = 'certificates';
-const PENDING_NOTIFICATIONS_STORE_NAME = 'pending-notifications';
 const DB_VERSION = 3;
+const CERTIFICATES_STORE_NAME = 'certificates';
+const PENDING_NOTIFICATIONS_STORE_NAME = 'pending-notifications';
 
-function getDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    request.onupgradeneeded = (event) => {
-      const db = request.result;
-      const oldVersion = event.oldVersion;
+const SNOOZE_DELAY_TEST = 60 * 1000; // 1 minute for testing
+const SNOOZE_DELAY_PROD = 24 * 60 * 60 * 1000; // 24 hours
 
-      if (oldVersion < 1) {
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-            const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-            store.createIndex('by-expiryDate', 'expiryDate');
-        }
-      }
-      if (oldVersion < 3) {
-         if (!db.objectStoreNames.contains(PENDING_NOTIFICATIONS_STORE_NAME)) {
-            db.createObjectStore(PENDING_NOTIFICATIONS_STORE_NAME, { keyPath: 'tag' });
-        }
-      }
-    };
-  });
+// --- IndexedDB Utility ---
+// A simplified version of idb.openDB
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = self.indexedDB.open(DB_NAME, DB_VERSION);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+        request.onupgradeneeded = (event) => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(CERTIFICATES_STORE_NAME)) {
+                const store = db.createObjectStore(CERTIFICATES_STORE_NAME, { keyPath: 'id' });
+                store.createIndex('by-expiryDate', 'expiryDate');
+            }
+            if (!db.objectStoreNames.contains(PENDING_NOTIFICATIONS_STORE_NAME)) {
+                db.createObjectStore(PENDING_NOTIFICATIONS_STORE_NAME, { keyPath: 'tag' });
+            }
+        };
+    });
 }
 
-// --- Notification Logic ---
-
-const checkExpirationsAndNotify = async () => {
-  const db = await getDb();
-  const tx = db.transaction(STORE_NAME, 'readonly');
-  const store = tx.objectStore(STORE_NAME);
-  const index = store.index('by-expiryDate');
-
-  const today = new Date();
-  const thirtyDaysFromNow = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const sevenDaysFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const oneDayFromNow = new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000);
-
-  const keyRange30 = IDBKeyRange.bound(today.toISOString().split('T')[0], thirtyDaysFromNow.toISOString().split('T')[0]);
-
-  const expiringCerts = await index.getAll(keyRange30);
-
-  for (const cert of expiringCerts) {
-    if (!cert.expiryDate) continue;
-    
-    const expiryDate = new Date(cert.expiryDate);
-    const diffTime = expiryDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    let title = '';
-    if (diffDays === 30 || diffDays === 7 || diffDays === 1) {
-       title = `Certificate "${cert.title}" is expiring in ${diffDays} day(s).`;
-    }
-
-    if (title) {
-       await self.registration.showNotification(title, {
-          body: 'Open Certificate Vault to view details.',
-          icon: '/icons/icon-192x192.png',
-          tag: cert.id, // Use certificate ID as the tag to prevent duplicates
-          actions: [
-            { action: 'snooze', title: 'Remind Me Tomorrow' },
-            { action: 'view', title: 'View Certificate' },
-          ]
-       });
-    }
-  }
-};
+function readAllFromStore(db, storeName) {
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(storeName, 'readonly');
+        const store = transaction.objectStore(storeName);
+        const request = store.getAll();
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    });
+}
+// --- End IndexedDB Utility ---
 
 
-const checkSnoozedNotifications = async () => {
-    const db = await getDb();
-    const tx = db.transaction(PENDING_NOTIFICATIONS_STORE_NAME, 'readwrite');
-    const store = tx.objectStore(PENDING_NOTIFICATIONS_STORE_NAME);
-    const pendingNotifications = await store.getAll();
-
-    for (const notif of pendingNotifications) {
-        if (Date.now() >= notif.snoozeUntil) {
-            await self.registration.showNotification(notif.title, notif.options);
-            await store.delete(notif.tag); // Clean up
-        }
-    }
-    await tx.done;
-};
-
-
-// --- Event Listeners ---
-
-self.addEventListener('install', (event) => {
-    // Allows the new service worker to activate immediately
-    // instead of waiting for the old one to be released.
-    event.waitUntil(self.skipWaiting()); 
+self.addEventListener('install', event => {
+  console.log('Service Worker installing.');
+  event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('activate', (event) => {
-  // Take control of all pages under this service worker's scope immediately.
+self.addEventListener('activate', event => {
+  console.log('Service Worker activating.');
   event.waitUntil(
-    Promise.all([
-      self.clients.claim(),
-      // Check for any overdue snoozed notifications right away
-      checkSnoozedNotifications()
-    ])
+    self.clients.claim().then(() => {
+      console.log('Service Worker claimed clients.');
+      // On activation, check for any overdue snoozed notifications
+      return checkPendingSnoozes();
+    })
   );
 });
 
-
-self.addEventListener('fetch', (event) => {
-  // Basic fetch handler to satisfy PWA installability criteria.
-  // This can be expanded to a full caching strategy.
-  event.respondWith(fetch(event.request));
+self.addEventListener('fetch', event => {
+    // A basic fetch handler is required for a PWA to be installable.
+    // This simple pass-through strategy is fine for this app.
+    event.respondWith(fetch(event.request));
 });
+
+async function checkCertificateExpirations() {
+  console.log('Checking for expiring certificates...');
+  const db = await openDB();
+  const certs = await readAllFromStore(db, CERTIFICATES_STORE_NAME);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  for (const cert of certs) {
+    if (!cert.expiryDate) continue;
+
+    const expiry = new Date(cert.expiryDate);
+    const diffTime = expiry.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    let shouldNotify = false;
+    let expiryText = '';
+
+    if (diffDays === 30 || diffDays === 7 || diffDays === 1) {
+        shouldNotify = true;
+        expiryText = `expires in ${diffDays} day(s)`;
+    } else if (diffDays === 0) {
+        shouldNotify = true;
+        expiryText = 'expires today';
+    }
+
+    if (shouldNotify) {
+      console.log(`Sending notification for certificate: ${cert.title}`);
+      const title = 'Certificate Expiration Reminder';
+      self.registration.showNotification(title, {
+          body: `Your certificate "${cert.title}" ${expiryText}.`,
+          icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
+          data: { id: cert.id, url: `/certificate/${encodeURIComponent(cert.id)}` },
+          actions: [
+              { action: 'snooze', title: 'Remind Me Tomorrow' },
+              { action: 'open', title: 'View Certificate' }
+          ],
+          tag: cert.id
+      });
+    }
+  }
+}
+
+async function checkPendingSnoozes() {
+  console.log('SW Waking up to check snooze...');
+  try {
+    const db = await openDB();
+    const allPending = await readAllFromStore(db, PENDING_NOTIFICATIONS_STORE_NAME);
+    const now = Date.now();
+    
+    const notificationsToShow = [];
+    const tagsToDelete = [];
+
+    for (const p of allPending) {
+      if (p.snoozeUntil <= now) {
+        notificationsToShow.push(self.registration.showNotification(p.title, p.options));
+        tagsToDelete.push(p.tag);
+      }
+    }
+
+    if (tagsToDelete.length > 0) {
+      // Re-open transaction for writing
+      const writeDb = await openDB();
+      const deleteTx = writeDb.transaction(PENDING_NOTIFICATIONS_STORE_NAME, 'readwrite');
+      const deletePromises = tagsToDelete.map(tag => deleteTx.objectStore(PENDING_NOTIFICATIONS_STORE_NAME).delete(tag));
+      
+      await Promise.all(notificationsToShow);
+      await Promise.all(deletePromises);
+      await new Promise(resolve => {
+        deleteTx.oncomplete = resolve;
+      });
+      
+      console.log(`Fired and cleaned up ${tagsToDelete.length} snoozed notification(s).`);
+    } else {
+      console.log('No snoozed notifications are due.');
+    }
+  } catch (error) {
+      console.error('Error checking pending snoozes:', error);
+  }
+}
 
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    event.waitUntil(checkExpirationsAndNotify());
-  }
-  if (event.tag === 'snooze-check') {
-    console.log('SW Waking up to check snooze...');
-    event.waitUntil(checkSnoozedNotifications());
+    console.log('Periodic sync for expirations triggered!');
+    event.waitUntil(checkCertificateExpirations());
+  } else if (event.tag === 'snooze-check') {
+    event.waitUntil(checkPendingSnoozes());
   }
 });
 
-self.addEventListener('notificationclick', (event) => {
-  const notification = event.notification;
-  const action = event.action;
-  const tag = notification.tag; // This is our certificate ID
 
-  notification.close();
+self.addEventListener('notificationclick', event => {
+  const certificateId = event.notification.data.id;
+  
+  event.notification.close();
 
-  if (action === 'snooze') {
-     event.waitUntil((async () => {
-        // For production: 24 hours
-        // const SNOOZE_DELAY = 24 * 60 * 60 * 1000;
-        // For testing: 1 minute
-        const SNOOZE_DELAY = 1 * 60 * 1000;
+  if (event.action === 'snooze') {
+    console.log('Snooze action clicked.');
+    const notificationData = { ...event.notification.data, tag: event.notification.tag };
+    const snoozeUntil = Date.now() + SNOOZE_DELAY_TEST; 
 
-        const snoozeUntil = Date.now() + SNOOZE_DELAY;
-        const notificationData = {
-          tag: tag,
-          title: notification.title,
-          options: {
-              body: notification.body,
-              icon: notification.icon,
-              tag: tag,
-              actions: notification.actions
-          },
-          snoozeUntil: snoozeUntil
-        };
-
-        // Try to schedule with Notification Triggers first
-        // @ts-ignore
-        if (self.Notification.prototype.hasOwnProperty('showTrigger')) {
-            try {
-                // @ts-ignore
-                await self.registration.showNotification(notification.title, {
-                    ...notificationData.options,
-                    // @ts-ignore
-                    showTrigger: new TimestampTrigger(snoozeUntil),
-                });
-                // It's scheduled, we're done.
-                return;
-            } catch (e) {
-                console.log("Couldn't schedule with showTrigger, falling back to DB.", e);
-            }
-        }
-        
-        // Fallback: save to DB for periodic sync to catch
-        const db = await getDb();
+    const promiseChain = (async () => {
+      try {
+        console.log('Storing snooze data in IndexedDB for periodic sync check.');
+        const db = await openDB();
         const tx = db.transaction(PENDING_NOTIFICATIONS_STORE_NAME, 'readwrite');
-        await tx.store.put(notificationData);
-        await tx.done;
-
-     })());
-  } else { // 'view' or body click
+        const store = tx.objectStore(PENDING_NOTIFICATIONS_STORE_NAME);
+        await store.put({
+            tag: notificationData.tag,
+            title: event.notification.title,
+            options: {
+              body: event.notification.body,
+              icon: event.notification.icon,
+              data: notificationData,
+              actions: event.notification.actions,
+              tag: notificationData.tag
+            },
+            snoozeUntil: snoozeUntil
+        });
+        await new Promise(resolve => tx.oncomplete = resolve);
+        console.log('Snooze data saved to DB.');
+      } catch (e) {
+          console.error('Failed to save snooze data to DB.', e);
+      }
+    })();
+    event.waitUntil(promiseChain);
+  } else {
+    // Default action (or 'open' action)
     event.waitUntil(
-      self.clients.matchAll({ type: 'window' }).then((clientsArr) => {
-        const urlToOpen = new URL(`/certificate/${tag}`, self.location.origin).href;
-
-        const client = clientsArr.find((c) => c.url === urlToOpen);
-
-        if (client) {
-          client.focus();
-        } else {
-          self.clients.openWindow(urlToOpen);
+      self.clients.matchAll({ type: 'window' }).then(clientList => {
+        const urlToOpen = new URL(event.notification.data.url, self.location.origin).href;
+        for (const client of clientList) {
+          if (client.url.endsWith(urlToOpen) && 'focus' in client) {
+            return client.focus();
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(urlToOpen);
         }
       })
     );
   }
 });
 
-self.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'TEST_NOTIFICATION') {
-        self.registration.showNotification('Test Certificate', {
-            body: 'This is a test notification.',
-            icon: '/icons/icon-192x192.png',
-            tag: 'test-notification',
-            actions: [
-                { action: 'snooze', title: 'Remind Me Tomorrow' },
-                { action: 'view', title: 'View Certificate' },
-            ]
-        });
-    }
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'TEST_NOTIFICATION') {
+    console.log('Received test notification message.');
+    self.registration.showNotification('Test Certificate', {
+      body: 'This is a test notification. Snooze for 1 minute.',
+      data: { id: 'test-id', url: '/' },
+      actions: [
+        { action: 'snooze', title: 'Remind Me Tomorrow' }
+      ],
+      tag: 'test-notification'
+    });
+  }
 });
