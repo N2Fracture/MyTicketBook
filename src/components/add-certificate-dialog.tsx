@@ -141,7 +141,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
   
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       setIsFileReading(true);
@@ -285,7 +285,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*,application/pdf" className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*,application/pdf" className="hidden" />
             </div>
         )}
 
@@ -338,7 +338,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 <RefreshCcw className="mr-2" /> Retake
               </Button>
               <Button onClick={handleProcessImage}>
-                <Check className="mr-2" /> Use Photo
+                <Check className="mr-2" /> {capturedImage.startsWith('data:application/pdf') ? 'Use PDF' : 'Use Photo'}
               </Button>
             </div>
           </div>

@@ -12,14 +12,14 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ProcessCertificateImageInputSchema = z.object({
-  imageDataUri: z.string().describe("A photo of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  imageDataUri: z.string().describe("A photo or PDF of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type ProcessCertificateImageInput = z.infer<typeof ProcessCertificateImageInputSchema>;
 
 const ProcessCertificateImageOutputSchema = z.object({
   name: z.string().describe('The name of the certificate.').optional(),
   expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
-  extractedText: z.string().describe('The full text extracted from the certificate image.').optional(),
+  extractedText: z.string().describe('The full text extracted from the certificate document.').optional(),
   type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.').optional(),
   error: z.string().optional(),
 });
@@ -35,10 +35,10 @@ const processImagePrompt = ai.definePrompt({
   output: {schema: z.object({
     name: z.string().describe('The name of the certificate.'),
     expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
-    extractedText: z.string().describe('The full text extracted from the certificate image.'),
+    extractedText: z.string().describe('The full text extracted from the certificate document.'),
     type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.'),
   })},
-  prompt: `You are an expert at processing documents. First, perform OCR on the following image to extract all text.
+  prompt: `You are an expert at processing documents. First, perform OCR on the following document to extract all text.
 Then, from the extracted text, find the Certificate Name and the Expiry Date.
 Also, categorize the document as either 'Orientation' or 'Certification'.
 - Use 'Orientation' if the text contains keywords like 'Site Access', 'Induction', 'Orientation', 'Safety Awareness', or 'Visitor'.
@@ -54,9 +54,9 @@ Return ONLY a JSON object with the structure:
 }
 
 The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
-The extractedText field should contain all the text you found in the image.
+The extractedText field should contain all the text you found in the document.
 
-Image: {{media url=imageDataUri}}`,
+Document: {{media url=imageDataUri}}`,
 });
 
 const processCertificateImageFlow = ai.defineFlow(
