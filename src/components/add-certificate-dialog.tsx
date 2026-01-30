@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { Progress } from '@/components/ui/progress';
 import { parseCertificateText } from '@/lib/localParser';
+import { useOnlineStatus } from '@/hooks/use-online-status';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -71,6 +72,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
+  const isOnline = useOnlineStatus();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -232,6 +234,16 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   const handleProcessImage = async () => {
     if (!capturedImage) return;
+
+    if (!isOnline) {
+      toast({
+        title: 'Offline Mode',
+        description: 'Using local text recognition. Results may be less accurate.',
+      });
+      await runTesseractOcr();
+      return;
+    }
+
     setIsProcessing(true);
     setProcessingMessage('Analyzing your document...');
     setProcessingProgress(null);
