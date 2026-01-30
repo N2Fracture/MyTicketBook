@@ -1,24 +1,31 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import type { Certificate } from '@/lib/types';
-import { getAllCertificates, initializeDb } from '@/lib/db';
+import { getAllCertificates, initializeDb, getSharedFile, deleteSharedFile } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
+import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
+import { useSearchParams, useRouter } from 'next/navigation';
 
-export default function Home() {
+function HomePageContent() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
+  const [isAddDialogOpen, setAddDialogOpen] = useState(false);
+  const [initialImage, setInitialImage] = useState<string | null>(null);
+
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
   const fetchCertificates = useCallback(async () => {
     try {
-      await initializeDb(); // Initializes with sample data if empty
+      await initializeDb();
       const certs = await getAllCertificates();
       setCertificates(certs);
     } catch (error) {
@@ -35,8 +42,6 @@ export default function Home() {
     fetchCertificates();
   }, [fetchCertificates]);
   
-  // When the page gets focus, re-read from db to get updates
-  // made on other pages (like edit/delete).
   useEffect(() => {
     window.addEventListener('focus', fetchCertificates);
     return () => {
@@ -44,10 +49,34 @@ export default function Home() {
     };
   }, [fetchCertificates]);
 
+  useEffect(() => {
+    const isShared = searchParams.get('shared') === 'true';
+    if (isShared) {
+      const handleSharedFile = async () => {
+        const fileDataUrl = await getSharedFile();
+        if (fileDataUrl) {
+          setInitialImage(fileDataUrl);
+          setAddDialogOpen(true);
+          await deleteSharedFile();
+          router.replace('/', { scroll: false });
+        }
+      };
+      handleSharedFile();
+    }
+  }, [searchParams, router]);
+
+  const handleAddClick = () => {
+    setInitialImage(null);
+    setAddDialogOpen(true);
+  };
+
+  const onCertificateAdded = () => {
+    fetchCertificates();
+    setAddDialogOpen(false);
+  };
 
   const filteredCertificates = useMemo(() => {
     const sorted = [...certificates].sort((a, b) => {
-      // Pinned items only get priority in the "default" sort order.
       if (sortBy === 'default') {
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
@@ -58,28 +87,20 @@ export default function Home() {
       }
 
       if (sortBy === 'expiryDate') {
-        // Certificates without an expiry date go to the end.
         if (!a.expiryDate) return 1;
         if (!b.expiryDate) return -1;
-        // Certificates that expire sooner should come first.
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
 
-      // Default sort order (after pin)
-      // 1. Pinned items already handled above for 'default' sort.
-
-      // 2. Type ('Certification' before 'Orientation')
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
-      // 3. Name (A-Z)
       const titleComparison = a.title.localeCompare(b.title);
       if (titleComparison !== 0) {
         return titleComparison;
       }
-      // 4. Expiry Date (soonest first)
-      if (!a.expiryDate) return 1; // No expiry date goes to the end
-      if (!b.expiryDate) return -1; // No expiry date goes to the end
+      if (!a.expiryDate) return 1;
+      if (!b.expiryDate) return -1;
       return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
     });
 
@@ -95,7 +116,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
-        addCertificateCallback={fetchCertificates}
+        onAddClick={handleAddClick}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         sortBy={sortBy}
@@ -135,6 +156,20 @@ export default function Home() {
           )}
         </div>
       </main>
+      <AddCertificateDialog
+        open={isAddDialogOpen}
+        onOpenChange={setAddDialogOpen}
+        onCertificateAdded={onCertificateAdded}
+        initialImage={initialImage}
+      />
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <HomePageContent />
+    </Suspense>
   );
 }

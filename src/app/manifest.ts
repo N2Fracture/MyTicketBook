@@ -22,5 +22,18 @@ export default function manifest(): MetadataRoute.Manifest {
         type: 'image/png',
       },
     ],
+    share_target: {
+      action: '/add-new',
+      method: 'POST',
+      enctype: 'multipart/form-data',
+      params: {
+        files: [
+          {
+            name: 'media',
+            accept: ['image/*'],
+          },
+        ],
+      },
+    },
   };
 }

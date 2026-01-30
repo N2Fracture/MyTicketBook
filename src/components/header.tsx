@@ -1,7 +1,6 @@
 'use client';
 
 import { Logo } from '@/components/icons';
-import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,14 +23,14 @@ import {
 import { Plus, MoreVertical, Search, ArrowUpDown } from 'lucide-react';
 
 interface HeaderProps {
-  addCertificateCallback: () => void;
+  onAddClick: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   sortBy: 'default' | 'title' | 'expiryDate';
   setSortBy: (value: 'default' | 'title' | 'expiryDate') => void;
 }
 
-export default function Header({ addCertificateCallback, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
+export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40">
       <div className="container mx-auto px-4">
@@ -51,12 +50,10 @@ export default function Header({ addCertificateCallback, searchQuery, setSearchQ
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-                <AddCertificateDialog onCertificateAdded={addCertificateCallback}>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        <Plus className="mr-2" />
-                        Add Certificate
-                    </DropdownMenuItem>
-                </AddCertificateDialog>
+                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onAddClick(); }}>
+                    <Plus className="mr-2" />
+                    Add Certificate
+                </DropdownMenuItem>
 
                 <Popover>
                     <PopoverTrigger asChild>

@@ -10,7 +10,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog';
@@ -18,13 +17,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, FileText } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { addCertificate } from '@/lib/db'; // Import DB function
+import { addCertificate } from '@/lib/db';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -38,8 +37,6 @@ const formSchema = z.object({
         if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
           return false;
         }
-        // Allow past dates for editing, but for new certs, future is better.
-        // For simplicity, we allow any valid date. The expiry logic handles past dates.
         return true;
       } catch {
         return false;
@@ -51,14 +48,16 @@ const formSchema = z.object({
 });
 
 interface AddCertificateDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onCertificateAdded: () => void;
-  children: React.ReactNode;
+  initialImage?: string | null;
 }
 
-export function AddCertificateDialog({ onCertificateAdded, children }: AddCertificateDialogProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isFileReading, setIsFileReading] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
@@ -75,8 +74,28 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
     defaultValues: { title: '', expiryDate: '', type: 'Certification' },
   });
 
+  const resetAll = (closeDialog: boolean = true) => {
+    setStep('method');
+    setIsProcessing(false);
+    setIsFileReading(false);
+    setCapturedImage(null);
+    setExtractedText(null);
+    setProcessingError(null);
+    form.reset();
+    if (closeDialog) {
+        onOpenChange(false);
+    }
+  };
+  
   useEffect(() => {
-    if (isOpen && step === 'scan') {
+    if (initialImage) {
+        setCapturedImage(initialImage);
+        setStep('confirm');
+    }
+  }, [initialImage]);
+
+  useEffect(() => {
+    if (open && step === 'scan') {
       const getCameraPermission = async () => {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
@@ -98,16 +117,15 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
             title: 'Camera not available',
             description: 'Please use Gallery Import',
           });
-          setStep('method'); // Go back to method selection
+          setStep('method');
         }
       };
       getCameraPermission();
-    } else if (!isOpen) {
-      // Cleanup when dialog closes
+    } else if (!open) {
       const stream = videoRef.current?.srcObject as MediaStream;
       stream?.getTracks().forEach(track => track.stop());
     }
-  }, [isOpen, step, toast]);
+  }, [open, step, toast]);
 
   const handleCapture = () => {
     const video = videoRef.current;
@@ -126,11 +144,13 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setIsFileReading(true);
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target?.result as string;
         setCapturedImage(dataUri);
         setStep('confirm');
+        setIsFileReading(false);
       };
       reader.readAsDataURL(file);
     }
@@ -140,7 +160,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
     if (!capturedImage) return;
     setIsProcessing(true);
     setProcessingError(null);
-    setStep('finalize'); // Show spinner UI
+    setStep('finalize');
 
     try {
       const result = await processCertificateImage({ imageDataUri: capturedImage });
@@ -148,7 +168,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
       if (result.error || !result.extractedText) {
         const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
 
-        if (errorMsg.includes('429')) { // Handle rate limit gracefully
+        if (errorMsg.includes('429')) {
              toast({
                 title: 'AI is busy',
                 description: "Rate limit reached. Switching to manual entry.",
@@ -162,18 +182,15 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
             });
         }
         
-        // Let user fill out manually, but keep the image
         setExtractedText('AI processing failed. Text could not be extracted.');
         form.setValue('title', 'New Certificate');
         form.setValue('type', 'Certification');
         setIsProcessing(false);
-        setStep('finalize'); // Go to the form for manual entry
+        setStep('finalize');
 
       } else {
         const { name, expiry, extractedText, type } = result;
-
         setExtractedText(extractedText);
-
         if (name) form.setValue('title', name, { shouldValidate: true });
         if (type) form.setValue('type', type);
         
@@ -190,12 +207,10 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
           }
         }
         
-        setIsProcessing(false); // AI call is done.
-
+        setIsProcessing(false);
         if (!expiryFound) {
-            setStep('confirm-expiry'); // Go to dedicated expiry confirmation step
+            setStep('confirm-expiry');
         }
-        // If expiry was found, we stay on the 'finalize' step, and the form will appear.
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
@@ -238,26 +253,20 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
         const newId = await addCertificate(newCertificate);
         onCertificateAdded();
         toast({ title: 'Success!', description: 'Your certificate has been added.' });
-        setIsOpen(false);
+        resetAll(true);
         router.push(`/certificate/${encodeURIComponent(newId)}`);
     } catch (e) {
         toast({ variant: 'destructive', title: 'Error', description: 'Could not save certificate. Please try again.' });
         console.error("Failed to save certificate to DB", e);
-        setIsOpen(false);
+        resetAll(true);
     }
   };
-  
-  const resetAll = () => {
-    handleRetake();
-    setIsOpen(false);
-  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={open => {
-        if (!open) resetAll();
-        setIsOpen(open);
+    <Dialog open={open} onOpenChange={open => {
+        if (!open) resetAll(true);
+        else onOpenChange(open);
     }}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>Add a New Certificate</DialogTitle>
@@ -271,12 +280,12 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                         <Camera className="h-8 w-8 mb-2" />
                         Scan with Camera
                     </Button>
-                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()}>
-                        <Upload className="h-8 w-8 mb-2" />
+                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()} disabled={isFileReading}>
+                       {isFileReading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8 mb-2" />}
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*,application/pdf" className="hidden" />
             </div>
         )}
 
@@ -316,7 +325,14 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
 
         {step === 'confirm' && capturedImage && (
           <div className="space-y-4">
-            <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+             {capturedImage.startsWith('data:application/pdf') ? (
+                <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground aspect-video">
+                    <FileText className="h-16 w-16" />
+                    <p className="mt-4 text-sm font-medium">PDF file ready for processing</p>
+                </div>
+            ) : (
+                <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+            )}
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={handleRetake}>
                 <RefreshCcw className="mr-2" /> Retake
@@ -337,7 +353,14 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                     </DialogDescription>
                 </DialogHeader>
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                    {capturedImage.startsWith('data:application/pdf') ? (
+                        <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
+                            <FileText className="h-16 w-16" />
+                            <p className="mt-4 text-sm font-medium">PDF file</p>
+                        </div>
+                    ) : (
+                        <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                    )}
                 </div>
                  <Form {...form}>
                      <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
@@ -395,7 +418,14 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
            <div className="space-y-6">
             {capturedImage && 
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                     {capturedImage.startsWith('data:application/pdf') ? (
+                        <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
+                            <FileText className="h-16 w-16" />
+                             <p className="mt-4 text-sm font-medium">PDF file</p>
+                        </div>
+                    ) : (
+                        <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                    )}
                 </div>
             }
             
@@ -481,7 +511,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                             )}
                         />
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={handleRetake}>
+                            <Button type="button" variant="outline" onClick={() => resetAll(false)}>
                                 Add Another
                             </Button>
                             <Button type="submit">Save Certificate</Button>
