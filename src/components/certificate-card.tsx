@@ -69,7 +69,7 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">
         <div>
-            <Badge variant="outline" className="mb-2 font-normal">{certificate.category}</Badge>
+            <Badge variant="outline" className="mb-2 font-normal">{certificate.type}</Badge>
             <CardTitle className="text-lg font-semibold leading-tight mb-2 truncate" title={certificate.title}>
                 {certificate.title}
             </CardTitle>

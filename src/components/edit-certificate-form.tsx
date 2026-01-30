@@ -30,7 +30,7 @@ const formSchema = z.object({
       return false;
     }
   }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
-  category: z.enum(['Orientation', 'Certification']),
+  type: z.enum(['Orientation', 'Certification']),
 });
 
 interface EditCertificateFormProps {
@@ -45,7 +45,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     defaultValues: {
         title: '',
         expiryDate: '',
-        category: 'Certification',
+        type: 'Certification',
     }
   });
 
@@ -60,7 +60,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     form.reset({
       title: certificate.title,
       expiryDate: formattedExpiryDate,
-      category: certificate.category,
+      type: certificate.type,
     });
   }, [certificate, form.reset]);
 
@@ -68,7 +68,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
     const updatedCertificate: Certificate = {
       ...certificate,
       title: values.title,
-      category: values.category,
+      type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
     };
     onUpdate(updatedCertificate);
@@ -95,10 +95,10 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
             />
             <FormField
               control={form.control}
-              name="category"
+              name="type"
               render={({ field }) => (
                 <FormItem className="space-y-3">
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>Type</FormLabel>
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}

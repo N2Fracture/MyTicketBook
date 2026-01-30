@@ -44,8 +44,8 @@ const formSchema = z.object({
         return false;
       }
     }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
-  category: z.enum(['Orientation', 'Certification'], {
-    required_error: 'You must select a category.',
+  type: z.enum(['Orientation', 'Certification'], {
+    required_error: 'You must select a type.',
   }),
 });
 
@@ -71,7 +71,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { title: '', expiryDate: '' },
+    defaultValues: { title: '', expiryDate: '', type: 'Certification' },
   });
 
   useEffect(() => {
@@ -170,10 +170,10 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
           imageUrl: capturedImage,
           imageHint: 'scanned certificate',
           extractedText: 'AI processing failed. Text could not be extracted.',
-          category: 'Certification', // Default category
+          type: 'Certification', // Default type
           expiryDate: null,
           pinned: false,
-          notificationsSent: [],
+          notifiedSteps: [],
         };
         
         const newId = await addCertificate(newCertificate);
@@ -232,10 +232,10 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
       imageUrl: capturedImage,
       imageHint: 'scanned certificate',
       extractedText,
-      category: values.category,
+      type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       pinned: false,
-      notificationsSent: [],
+      notifiedSteps: [],
     };
     
     try {
@@ -362,10 +362,10 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                         />
                         <FormField
                           control={form.control}
-                          name="category"
+                          name="type"
                           render={({ field }) => (
                             <FormItem className="space-y-3">
-                              <FormLabel>Category</FormLabel>
+                              <FormLabel>Type</FormLabel>
                               <FormControl>
                                 <RadioGroup
                                   onValueChange={field.onChange}

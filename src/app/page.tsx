@@ -68,9 +68,9 @@ export default function Home() {
       // Default sort order (after pin)
       // 1. Pinned items already handled above for 'default' sort.
 
-      // 2. Category ('Certification' before 'Orientation')
-      if (a.category !== b.category) {
-        return a.category === 'Certification' ? -1 : 1;
+      // 2. Type ('Certification' before 'Orientation')
+      if (a.type !== b.type) {
+        return a.type === 'Certification' ? -1 : 1;
       }
       // 3. Name (A-Z)
       const titleComparison = a.title.localeCompare(b.title);

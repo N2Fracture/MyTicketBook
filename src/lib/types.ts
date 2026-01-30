@@ -4,8 +4,8 @@ export type Certificate = {
   imageUrl: string;
   imageHint: string;
   extractedText: string;
-  category: 'Orientation' | 'Certification';
+  type: 'Orientation' | 'Certification';
   expiryDate?: string | null;
   pinned?: boolean;
-  notificationsSent?: number[];
+  notifiedSteps: number[];
 };

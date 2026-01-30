@@ -5,14 +5,7 @@ import { BellRing, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-
-const getDaysUntilExpiry = (expiryDate: string): number => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const expiry = new Date(expiryDate);
-    const diffTime = expiry.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-};
+import { getDaysUntilExpiry } from '@/lib/utils';
 
 interface ExpiringCertificatesProps {
     certificates: Certificate[];

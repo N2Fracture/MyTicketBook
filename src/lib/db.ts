@@ -6,7 +6,7 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 interface CertificateDB extends DBSchema {
   [STORE_NAME]: {
@@ -32,6 +32,14 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
         if (db.objectStoreNames.contains('pending-notifications')) {
             db.deleteObjectStore('pending-notifications');
         }
+      }
+       if (oldVersion < 5) {
+          // The data structure has changed. To avoid data corruption
+          // with old clients, we'll clear the store and let it be
+          // repopulated with fresh sample data on next load.
+          if (db.objectStoreNames.contains(STORE_NAME)) {
+              transaction.objectStore(STORE_NAME).clear();
+          }
       }
     },
   });
