@@ -176,6 +176,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const { createWorker } = await import('tesseract.js');
         
         const workerPromise = createWorker({
+            workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+            corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core.wasm.js',
+            langPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/lang-data',
             logger: m => {
                 if (m.status === 'recognizing text') {
                     setProcessingMessage(`Recognizing text (${Math.round(m.progress * 100)}%)...`);
