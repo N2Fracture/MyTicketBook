@@ -6,18 +6,13 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const CERTIFICATES_STORE = 'certificates';
-const SHARED_FILES_STORE = 'shared-files';
-const DB_VERSION = 6;
+const DB_VERSION = 5;
 
 interface CertificateDB extends DBSchema {
   [CERTIFICATES_STORE]: {
     key: string;
     value: Certificate;
     indexes: { 'by-title': string; 'by-expiryDate': string };
-  };
-  [SHARED_FILES_STORE]: {
-    key: string;
-    value: string;
   };
 }
 
@@ -41,9 +36,6 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
           if (db.objectStoreNames.contains(CERTIFICATES_STORE)) {
               transaction.objectStore(CERTIFICATES_STORE).clear();
           }
-      }
-      if (oldVersion < 6) {
-        db.createObjectStore(SHARED_FILES_STORE);
       }
     },
   });
@@ -85,22 +77,4 @@ export async function updateCertificate(certificate: Certificate): Promise<void>
 export async function deleteCertificate(id: string): Promise<void> {
     const db = await getDb();
     await db.delete(CERTIFICATES_STORE, id);
-}
-
-
-// --- Shared File Handling ---
-
-export async function saveSharedFile(dataUrl: string) {
-    const db = await getDb();
-    await db.put(SHARED_FILES_STORE, dataUrl, 'latest-shared-file');
-}
-
-export async function getSharedFile(): Promise<string | undefined> {
-    const db = await getDb();
-    return db.get(SHARED_FILES_STORE, 'latest-shared-file');
-}
-
-export async function deleteSharedFile(): Promise<void> {
-    const db = await getDb();
-    await db.delete(SHARED_FILES_STORE, 'latest-shared-file');
 }

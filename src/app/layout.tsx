@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
-import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
   title: 'Certificate Vault',
@@ -39,7 +38,6 @@ export default function RootLayout({
       <body className={cn('font-body antialiased', 'h-full bg-background')}>
         {children}
         <Toaster />
-        <ServiceWorkerRegistrar />
       </body>
     </html>
   );

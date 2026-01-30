@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import type { Certificate } from '@/lib/types';
-import { getAllCertificates, initializeDb, getSharedFile, deleteSharedFile } from '@/lib/db';
+import { getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
@@ -10,7 +10,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
@@ -39,11 +38,8 @@ function HomePageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
-  const [initialImage, setInitialImage] = useState<string | null>(null);
 
   const { toast } = useToast();
-  const searchParams = useSearchParams();
-  const router = useRouter();
 
   const fetchCertificates = useCallback(async () => {
     setIsLoading(true);
@@ -73,27 +69,6 @@ function HomePageContent() {
       window.removeEventListener('focus', fetchCertificates);
     };
   }, [fetchCertificates]);
-
-  useEffect(() => {
-    const isShared = searchParams.get('shared') === 'true';
-    if (isShared) {
-      const handleSharedFile = async () => {
-        const fileDataUrl = await getSharedFile();
-        if (fileDataUrl) {
-          setInitialImage(fileDataUrl);
-          setAddDialogOpen(true);
-          await deleteSharedFile();
-          router.replace('/', { scroll: false });
-        }
-      };
-      handleSharedFile();
-    }
-  }, [searchParams, router]);
-
-  const handleAddClick = () => {
-    setInitialImage(null);
-    setAddDialogOpen(true);
-  };
 
   const onCertificateAdded = () => {
     fetchCertificates();
@@ -141,7 +116,7 @@ function HomePageContent() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
-        onAddClick={handleAddClick}
+        onAddClick={() => setAddDialogOpen(true)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         sortBy={sortBy}
@@ -191,7 +166,6 @@ function HomePageContent() {
         open={isAddDialogOpen}
         onOpenChange={setAddDialogOpen}
         onCertificateAdded={onCertificateAdded}
-        initialImage={initialImage}
       />
     </div>
   );

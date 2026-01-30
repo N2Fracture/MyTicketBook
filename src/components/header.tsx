@@ -20,9 +20,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
-import { Plus, MoreVertical, Search, ArrowUpDown, WifiOff } from 'lucide-react';
-import { useOnlineStatus } from '@/hooks/use-online-status';
-import { Badge } from '@/components/ui/badge';
+import { Plus, MoreVertical, Search, ArrowUpDown } from 'lucide-react';
 
 interface HeaderProps {
   onAddClick: () => void;
@@ -33,7 +31,6 @@ interface HeaderProps {
 }
 
 export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
-  const isOnline = useOnlineStatus();
     
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40">
@@ -44,12 +41,6 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
             <h1 className="text-xl font-bold tracking-tight text-foreground font-headline">
               Certificate Vault
             </h1>
-            {!isOnline && (
-                <Badge variant="outline" className="ml-2 border-amber-500 text-amber-500">
-                    <WifiOff className="mr-1 h-3 w-3"/>
-                    Offline Mode
-                </Badge>
-            )}
           </div>
           
           <DropdownMenu>

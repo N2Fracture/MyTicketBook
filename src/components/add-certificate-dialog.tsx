@@ -18,16 +18,12 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, FileText } from 'lucide-react';
-import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
+import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
-import { Progress } from '@/components/ui/progress';
-import { parseCertificateText } from '@/lib/localParser';
-import { useOnlineStatus } from '@/hooks/use-online-status';
-import type Tesseract from 'tesseract.js';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -55,10 +51,9 @@ interface AddCertificateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCertificateAdded: () => void;
-  initialImage?: string | null;
 }
 
-export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
+export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
@@ -66,14 +61,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
-  const [processingProgress, setProcessingProgress] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
-  const isOnline = useOnlineStatus();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -87,19 +80,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setCapturedImage(null);
     setExtractedText(null);
     setProcessingMessage('Analyzing your document...');
-    setProcessingProgress(null);
     form.reset();
     if (closeDialog) {
         onOpenChange(false);
     }
   };
-  
-  useEffect(() => {
-    if (initialImage) {
-        setCapturedImage(initialImage);
-        setStep('confirm');
-    }
-  }, [initialImage]);
 
   useEffect(() => {
     if (open && step === 'scan') {
@@ -162,179 +147,72 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       reader.readAsDataURL(file);
     }
   };
-
-  const runTesseractOcr = async () => {
-    if (!capturedImage) return;
-
-    setIsProcessing(true);
-    setProcessingMessage('Preparing local text recognition...');
-    setProcessingProgress(0);
-    setStep('finalize'); 
-
-    let worker: Tesseract.Worker | null = null;
-    try {
-        const { createWorker } = await import('tesseract.js');
-        
-        const workerPromise = createWorker({
-            workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
-            corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core.wasm.js',
-            langPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/lang-data',
-            logger: m => {
-                if (m.status === 'recognizing text') {
-                    setProcessingMessage(`Recognizing text (${Math.round(m.progress * 100)}%)...`);
-                    setProcessingProgress(m.progress * 100);
-                } else if (m.status === 'loading language model') {
-                    setProcessingMessage('Loading language model...');
-                    setProcessingProgress(null); 
-                } else {
-                    setProcessingMessage(m.status.replace(/_/g, ' ') + '...');
-                }
-            }
-        });
-
-        const timeoutPromise = new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Tesseract initialization timed out.')), 10000)
-        );
-
-        // Race between worker creation and timeout
-        worker = await Promise.race([workerPromise, timeoutPromise]) as Tesseract.Worker;
-
-        await worker.loadLanguage('eng');
-        await worker.initialize('eng');
-        const { data: { text } } = await worker.recognize(capturedImage);
-        
-        setExtractedText(text);
-        const parsedData = parseCertificateText(text);
-
-        form.setValue('title', parsedData.title, { shouldValidate: true });
-        form.setValue('type', parsedData.type);
-
-        let expiryFound = false;
-        if (parsedData.expiryDate) { // This will be YYYY-MM-DD
-            try {
-                const [year, month, day] = parsedData.expiryDate.split('-');
-                form.setValue('expiryDate', `${day}/${month}/${year}`); // Convert to DD/MM/YYYY for form
-                expiryFound = true;
-            } catch (e) {
-                console.error("Couldn't parse date from localParser:", e);
-            }
-        }
-
-        setIsProcessing(false);
-        setProcessingProgress(null);
-        if (!expiryFound) {
-            setStep('confirm-expiry');
-        } else {
-            setStep('finalize');
-        }
-
-    } catch (ocrError: any) {
-        console.error("Tesseract OCR failed:", ocrError);
-        toast({
-            variant: 'destructive',
-            title: 'Local OCR Failed',
-            description: ocrError.message === 'Tesseract initialization timed out.' 
-                ? 'Local engine taking too long. Please check connection or try again.'
-                : "Could not extract text. Please enter details manually.",
-        });
-        setExtractedText('Local OCR failed. Please enter details manually.');
-        form.setValue('title', 'New Certificate');
-        setIsProcessing(false);
-        setProcessingProgress(null);
-        setStep('finalize');
-    } finally {
-        if (worker) {
-            await worker.terminate();
-        }
-    }
-  };
-
+  
   const handleProcessImage = async () => {
     if (!capturedImage) return;
 
-    if (!isOnline) {
-      toast({
-        title: 'Offline Mode',
-        description: 'Using local text recognition. Results may be less accurate.',
-      });
-      await runTesseractOcr();
-      return;
-    }
-
     setIsProcessing(true);
     setProcessingMessage('Analyzing your document...');
-    setProcessingProgress(null);
     setStep('finalize');
 
+    const fallbackToManual = (reason: string) => {
+        toast({
+            title: 'Scan Failed',
+            description: `${reason} Switching to manual entry.`,
+            variant: 'destructive'
+        });
+        setExtractedText('AI processing failed. Please enter details manually.');
+        form.setValue('title', 'New Certificate');
+        setIsProcessing(false);
+        setStep('finalize');
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        fallbackToManual('You are offline.');
+        return;
+    }
+
     try {
-      const result = await processCertificateImage({ imageDataUri: capturedImage });
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
+      );
+
+      const result = await Promise.race([
+        processCertificateImage({ imageDataUri: capturedImage }),
+        timeoutPromise
+      ]) as ProcessCertificateImageOutput;
+
 
       if (result.error || !result.extractedText) {
-          const errorMsg = result.error || "AI processing failed.";
-          let useFallback = false;
-
-          if (errorMsg.includes('429')) {
-              toast({
-                  title: 'AI is busy',
-                  description: "Rate limit reached. Switching to local OCR.",
-                  variant: 'default',
-              });
-              useFallback = true;
-          } else if (errorMsg.toLowerCase().includes('fetch')) {
-              toast({
-                  title: 'Network Offline',
-                  description: 'Could not connect to AI. Switching to local OCR.',
-                  variant: 'default',
-              });
-              useFallback = true;
-          }
-          
-          if (useFallback) {
-              await runTesseractOcr();
-              return;
-          }
-
-          toast({
-              variant: 'destructive',
-              title: 'AI Extraction Failed',
-              description: "AI couldn't extract data. Switching to manual entry.",
-          });
-          setExtractedText('AI processing failed. Text could not be extracted.');
-          form.setValue('title', 'New Certificate');
-          setIsProcessing(false);
-          setStep('finalize');
-      } else {
-        const { name, expiry, extractedText, type } = result;
-        setExtractedText(extractedText);
-        if (name) form.setValue('title', name, { shouldValidate: true });
-        if (type) form.setValue('type', type);
-        
-        let expiryFound = false;
-        if (expiry) {
-          try {
-              const [year, month, day] = expiry.split('-');
-              if (year && month && day) {
-                  form.setValue('expiryDate', `${day}/${month}/${year}`);
-                  expiryFound = true;
-              }
-          } catch (e) {
-              console.error("Error parsing date from AI:", e);
-          }
-        }
-        
-        setIsProcessing(false);
-        if (!expiryFound) {
-            setStep('confirm-expiry');
+          throw new Error(result.error || "AI processing failed with no message.");
+      }
+      
+      const { name, expiry, extractedText, type } = result;
+      setExtractedText(extractedText);
+      if (name) form.setValue('title', name, { shouldValidate: true });
+      if (type) form.setValue('type', type);
+      
+      let expiryFound = false;
+      if (expiry) {
+        try {
+            const [year, month, day] = expiry.split('-');
+            if (year && month && day) {
+                form.setValue('expiryDate', `${day}/${month}/${year}`);
+                expiryFound = true;
+            }
+        } catch (e) {
+            console.error("Error parsing date from AI:", e);
         }
       }
-    } catch (error) {
+      
+      setIsProcessing(false);
+      if (!expiryFound) {
+          setStep('confirm-expiry');
+      }
+
+    } catch (error: any) {
       console.error('Error processing certificate image:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'An unexpected error occurred during processing. Trying local OCR.',
-      });
-      await runTesseractOcr();
+      fallbackToManual(error.message || 'An unexpected error occurred.');
     }
   };
 
@@ -541,12 +419,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             }
             
             {isProcessing && (
-                <div className="space-y-4">
-                    <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>{processingMessage}</span>
-                    </div>
-                    {processingProgress !== null && <Progress value={processingProgress} className="w-full" />}
+                <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>{processingMessage}</span>
                 </div>
             )}
 
