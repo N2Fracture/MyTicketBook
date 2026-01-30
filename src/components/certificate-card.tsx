@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { Certificate } from '@/lib/types';
 import { Calendar, Clock, Pin } from 'lucide-react';
 import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
+import { getDaysUntilExpiry } from '@/lib/utils';
 
 interface CertificateCardProps {
   certificate: Certificate;
@@ -41,9 +43,15 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
+  const daysUntilExpiry = certificate.expiryDate ? getDaysUntilExpiry(certificate.expiryDate) : null;
+  const isExpiringCert = daysUntilExpiry !== null && daysUntilExpiry >= 0 && daysUntilExpiry <= 60 && certificate.type === 'Certification';
+
   return (
     <Card 
-        className="overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col"
+        className={cn(
+          "overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col",
+          isExpiringCert && "border-2 border-[hsl(var(--chart-4))]"
+        )}
     >
       <CardHeader className="p-0">
         <div className="aspect-[3/2] w-full relative">
@@ -69,7 +77,12 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">
         <div>
-            <Badge variant="outline" className="mb-2 font-normal">{certificate.type}</Badge>
+            <Badge 
+              variant={certificate.type === 'Certification' ? 'default' : 'secondary'}
+              className="mb-2 font-normal"
+            >
+              {certificate.type}
+            </Badge>
             <CardTitle className="text-lg font-semibold leading-tight mb-2 truncate" title={certificate.title}>
                 {certificate.title}
             </CardTitle>

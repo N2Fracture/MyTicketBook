@@ -51,9 +51,10 @@ interface AddCertificateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCertificateAdded: () => void;
+  initialImage?: string | null;
 }
 
-export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded }: AddCertificateDialogProps) {
+export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
@@ -85,6 +86,13 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded }:
         onOpenChange(false);
     }
   };
+  
+  useEffect(() => {
+    if (initialImage && open) {
+        setCapturedImage(initialImage);
+        setStep('confirm');
+    }
+  }, [initialImage, open]);
 
   useEffect(() => {
     if (open && step === 'scan') {

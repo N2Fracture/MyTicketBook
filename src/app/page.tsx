@@ -38,8 +38,33 @@ function HomePageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
+  const [sharedImage, setSharedImage] = useState<string | null>(null);
 
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const checkSharedImage = async () => {
+        try {
+            if (!('caches' in window)) return;
+            const cache = await caches.open('shared-files-cache');
+            const response = await cache.match('/shared-image');
+            if (response) {
+                const blob = await response.blob();
+                const dataUri = await new Promise(resolve => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result as string);
+                    reader.readAsDataURL(blob);
+                });
+                setSharedImage(dataUri as string);
+                setAddDialogOpen(true);
+                cache.delete('/shared-image');
+            }
+        } catch (error) {
+            console.error('Error checking for shared image:', error);
+        }
+    };
+    checkSharedImage();
+  }, []);
 
   const fetchCertificates = useCallback(async () => {
     setIsLoading(true);
@@ -164,8 +189,14 @@ function HomePageContent() {
       </main>
       <AddCertificateDialog
         open={isAddDialogOpen}
-        onOpenChange={setAddDialogOpen}
+        onOpenChange={(isOpen) => {
+            setAddDialogOpen(isOpen);
+            if (!isOpen) {
+                setSharedImage(null);
+            }
+        }}
         onCertificateAdded={onCertificateAdded}
+        initialImage={sharedImage}
       />
     </div>
   );

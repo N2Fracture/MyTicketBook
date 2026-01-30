@@ -1,125 +1,153 @@
-const PRECACHE = 'precache-v2';
-// The user has tesseract.js version ^5.1.0 in package.json
-// It depends on core v4.0.3 and wasm-simd v4.0.3
-const TESSERACT_VERSION = '5.1.0'; 
-const TESSERACT_CORE_VERSION = '4.0.3'; 
-const TESSERACT_DATA_VERSION = '1.1.0';
+// This service worker handles background tasks like notifications and web share targets.
 
-// List of URLs to be precached
-const PRECACHE_URLS = [
-    // Tesseract.js files from CDN. Caching these makes local OCR available offline.
-    `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/dist/worker.min.js`,
-    `https://cdn.jsdelivr.net/npm/tesseract.js-core@${TESSERACT_CORE_VERSION}/tesseract-core.wasm.js`,
-    `https://cdn.jsdelivr.net/npm/tesseract-js-data@${TESSERACT_DATA_VERSION}/eng.traineddata.gz`
-];
+const DB_NAME = 'certificate-vault-db';
+const CERTIFICATES_STORE = 'certificates';
+const DB_VERSION = 7;
+const SHARE_CACHE_NAME = 'shared-files-cache';
+const SHARED_IMAGE_KEY = '/shared-image';
 
+/**
+ * Provides a promise-based interface to IndexedDB.
+ * This is a raw implementation to avoid external dependencies in the service worker.
+ */
+const idb = {
+    open: () => new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    }),
+    getAll: (db) => new Promise((resolve, reject) => {
+        const transaction = db.transaction(CERTIFICATES_STORE, 'readonly');
+        const store = transaction.objectStore(CERTIFICATES_STORE);
+        const request = store.getAll();
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    }),
+    put: (db, item) => new Promise((resolve, reject) => {
+        const transaction = db.transaction(CERTIFICATES_STORE, 'readwrite');
+        const store = transaction.objectStore(CERTIFICATES_STORE);
+        const request = store.put(item);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    }),
+};
 
-self.addEventListener('install', event => {
-    self.skipWaiting();
-    event.waitUntil(
-        caches.open(PRECACHE).then(cache => cache.addAll(PRECACHE_URLS))
-    );
+// Standard service worker lifecycle events
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
-    // Clean up old caches
-    event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.filter(cacheName => cacheName !== PRECACHE)
-                         .map(cacheName => caches.delete(cacheName))
-            );
-        }).then(() => self.clients.claim())
-    );
+self.addEventListener('activate', (event) => {
+  event.waitUntil(clients.claim());
 });
 
-
-self.addEventListener('fetch', event => {
-    // Web Share Target API interception
-    if (event.request.method === 'POST' && event.request.url.endsWith('/add-new')) {
-        event.respondWith(
-            (async () => {
-                const formData = await event.request.formData();
-                const file = formData.get('media');
-
-                if (!file) {
-                    return new Response('File not found', { status: 400 });
-                }
-
-                // We need to use IndexedDB to pass the file to the app.
-                // Re-implementing a small part of the db logic here.
-                const dbName = 'certificate-vault-db';
-                const storeName = 'shared-files';
-                const dbVersion = 6;
-
-                const dataUrl = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.onerror = () => reject(reader.error);
-                    reader.readAsDataURL(file);
-                });
-
-                const openRequest = indexedDB.open(dbName, dbVersion);
-
-                await new Promise((resolve, reject) => {
-                    openRequest.onupgradeneeded = e => {
-                        const db = e.target.result;
-                        if (!db.objectStoreNames.contains(storeName)) {
-                            db.createObjectStore(storeName);
-                        }
-                    };
-                    openRequest.onsuccess = e => {
-                        const db = e.target.result;
-                        const tx = db.transaction(storeName, 'readwrite');
-                        const store = tx.objectStore(storeName);
-                        store.put(dataUrl, 'latest-shared-file');
-                        tx.oncomplete = () => {
-                            db.close();
-                            resolve();
-                        };
-                        tx.onerror = () => {
-                            db.close();
-                            reject(tx.error);
-                        };
-                    };
-                    openRequest.onerror = e => reject(openRequest.error);
-                });
-
-                return Response.redirect('/?shared=true', 303);
-            })()
-        );
-        return;
-    }
-
-    // Cache-first strategy for Tesseract files.
-    if (PRECACHE_URLS.some(url => event.request.url === url)) {
-        event.respondWith(
-            caches.match(event.request).then(cachedResponse => {
-                if (cachedResponse) {
-                    return cachedResponse;
-                }
-                return fetch(event.request).then(networkResponse => {
-                    return caches.open(PRECACHE).then(cache => {
-                        cache.put(event.request, networkResponse.clone());
-                        return networkResponse;
-                    });
-                });
-            })
-        );
-        return;
-    }
-    
-    if (event.request.url.includes('check-expirations')) {
-        // This would be the logic for background sync
-        // For now, just respond with success.
-        event.respondWith(new Response(JSON.stringify({ status: 'ok' }), { headers: { 'Content-Type': 'application/json' } }));
-        return;
-    }
-
-    // For other requests, fall back to network, then cache.
+/**
+ * Intercepts fetch requests. Specifically used to handle POST requests from the Web Share Target API.
+ */
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // Check if it's a share request to the root URL
+  if (event.request.method === 'POST' && url.pathname === '/') {
     event.respondWith(
-        fetch(event.request).catch(() => {
-            return caches.match(event.request);
+      (async () => {
+        const formData = await event.request.formData();
+        const file = formData.get('file');
+
+        if (file) {
+          const cache = await caches.open(SHARE_CACHE_NAME);
+          const response = new Response(file, {
+            headers: { 'Content-Type': file.type, 'Content-Length': file.size },
+          });
+          await cache.put(SHARED_IMAGE_KEY, response);
+        }
+        
+        // Redirect to the home page to process the shared image
+        return Response.redirect('/', 303);
+      })()
+    );
+  }
+});
+
+/**
+ * Handles periodic background sync events to check for certificate expirations.
+ */
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'check-expirations') {
+    event.waitUntil(checkAndSendNotifications());
+  }
+});
+
+/**
+ * Handles clicks on notifications, focusing or opening the app to the relevant certificate.
+ */
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    const urlToOpen = event.notification.data.url || '/';
+    event.waitUntil(
+        clients.matchAll({
+            type: 'window',
+            includeUncontrolled: true
+        }).then(clientList => {
+            if (clientList.length > 0) {
+                let client = clientList[0];
+                for (let i = 0; i < clientList.length; i++) {
+                    if (clientList[i].focused) {
+                        client = clientList[i];
+                    }
+                }
+                client.navigate(urlToOpen);
+                return client.focus();
+            }
+            return clients.openWindow(urlToOpen);
         })
     );
 });
+
+/**
+ * Checks all certificates in the database and sends notifications for those nearing expiry.
+ */
+async function checkAndSendNotifications() {
+  const db = await idb.open();
+  const certificates = await idb.getAll(db);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  for (const cert of certificates) {
+    if (!cert.expiryDate) continue;
+
+    const expiry = new Date(cert.expiryDate);
+    const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) continue;
+
+    const lowerTitle = cert.title.toLowerCase();
+    const isSpecialCert = (lowerTitle.includes('first aid') || lowerTitle.includes('h2s')) && cert.type === 'Certification';
+    
+    const notificationThresholds = isSpecialCert
+        ? [60, 30, 7, 1]  // Ladder for special certifications
+        : [30, 7, 1];     // Ladder for all other types
+
+    for (const days of notificationThresholds) {
+      if (diffDays <= days && !(cert.notifiedSteps || []).includes(days)) {
+        
+        let message = `Your "${cert.title}" certificate expires in ${diffDays} day${diffDays > 1 ? 's' : ''}.`;
+        if (diffDays === 0) {
+          message = `Your "${cert.title}" certificate expires today.`;
+        }
+
+        self.registration.showNotification('Certificate Expiring Soon', {
+          body: message,
+          data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
+          icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V'
+        });
+        
+        if (!cert.notifiedSteps) {
+            cert.notifiedSteps = [];
+        }
+        cert.notifiedSteps.push(days);
+        await idb.put(db, cert);
+        
+        break; // Only send one notification per check to avoid spamming the user
+      }
+    }
+  }
+}
