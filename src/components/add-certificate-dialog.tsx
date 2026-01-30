@@ -181,12 +181,15 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
         setIsOpen(false);
         router.push(`/certificate/${encodeURIComponent(newId)}`);
       } else {
-        const { name, expiry, extractedText } = result;
+        const { name, expiry, extractedText, type } = result;
 
         setExtractedText(extractedText);
 
         if (name) {
           form.setValue('title', name, { shouldValidate: true });
+        }
+        if (type) {
+            form.setValue('type', type);
         }
         if (expiry) {
           try {

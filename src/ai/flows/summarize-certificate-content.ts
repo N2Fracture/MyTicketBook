@@ -20,6 +20,7 @@ const ProcessCertificateImageOutputSchema = z.object({
   name: z.string().describe('The name of the certificate.').optional(),
   expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
   extractedText: z.string().describe('The full text extracted from the certificate image.').optional(),
+  type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.').optional(),
   error: z.string().optional(),
 });
 export type ProcessCertificateImageOutput = z.infer<typeof ProcessCertificateImageOutputSchema>;
@@ -35,15 +36,21 @@ const processImagePrompt = ai.definePrompt({
     name: z.string().describe('The name of the certificate.'),
     expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
     extractedText: z.string().describe('The full text extracted from the certificate image.'),
+    type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.'),
   })},
   prompt: `You are an expert at processing documents. First, perform OCR on the following image to extract all text.
 Then, from the extracted text, find the Certificate Name and the Expiry Date.
+Also, categorize the document as either 'Orientation' or 'Certification'.
+- Use 'Orientation' if the text contains keywords like 'Site Access', 'Induction', 'Orientation', 'Safety Awareness', or 'Visitor'.
+- Use 'Certification' if the text contains keywords like 'Ticket', 'License', 'Journeyman', 'Trade', 'Competency', or 'Expiry'.
+- If the type is unclear, default to 'Certification'.
 
 Return ONLY a JSON object with the structure:
 {
   "name": "string",
   "expiry": "string | null",
-  "extractedText": "string"
+  "extractedText": "string",
+  "type": "'Certification' | 'Orientation'"
 }
 
 The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
