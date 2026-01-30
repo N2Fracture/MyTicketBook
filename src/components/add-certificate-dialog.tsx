@@ -143,57 +143,60 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
     try {
       const result = await processCertificateImage({ imageDataUri: capturedImage });
 
-      if (result.error) {
-        throw new Error(result.error);
-      }
+      if (result.error || !result.extractedText) {
+        const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
+        console.error('Error processing certificate image:', errorMsg);
+        setProcessingError(errorMsg);
 
-      const { name, expiry, extractedText } = result;
-      
-      if (!extractedText) {
-        throw new Error("AI processing failed. Text could not be extracted.");
-      }
+        toast({
+          variant: 'destructive',
+          title: 'AI Extraction Failed',
+          description: "AI couldn't extract data. Please enter details manually.",
+        });
 
-      setExtractedText(extractedText);
+        const newCertificate: Certificate = {
+          id: crypto.randomUUID(),
+          title: 'New Scanned Certificate',
+          imageUrl: capturedImage,
+          imageHint: 'scanned certificate',
+          extractedText: 'AI processing failed. Text could not be extracted.',
+          category: 'Certification', // Default category
+          expiryDate: null,
+          pinned: false,
+        };
+        
+        const newId = await addCertificate(newCertificate);
+        onCertificateAdded();
+        setIsOpen(false);
+        router.push(`/certificate/${encodeURIComponent(newId)}`);
+      } else {
+        const { name, expiry, extractedText } = result;
 
-      if (name) {
-        form.setValue('title', name, { shouldValidate: true });
-      }
-      if (expiry) {
-        try {
-            const [year, month, day] = expiry.split('-');
-            if (year && month && day) {
-                form.setValue('expiryDate', `${day}/${month}/${year}`);
-            }
-        } catch (e) {
-            console.error("Error parsing date from AI:", e);
+        setExtractedText(extractedText);
+
+        if (name) {
+          form.setValue('title', name, { shouldValidate: true });
+        }
+        if (expiry) {
+          try {
+              const [year, month, day] = expiry.split('-');
+              if (year && month && day) {
+                  form.setValue('expiryDate', `${day}/${month}/${year}`);
+              }
+          } catch (e) {
+              console.error("Error parsing date from AI:", e);
+          }
         }
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
       setProcessingError((error as Error).message || 'An unknown error occurred.');
-
       toast({
         variant: 'destructive',
-        title: 'AI Extraction Failed',
-        description: "AI couldn't extract data. Please enter details manually.",
+        title: 'Error',
+        description: 'An unexpected error occurred while saving. Please try again.',
       });
-
-      const newCertificate: Certificate = {
-        id: crypto.randomUUID(),
-        title: 'New Scanned Certificate',
-        imageUrl: capturedImage,
-        imageHint: 'scanned certificate',
-        extractedText: 'AI processing failed. Text could not be extracted.',
-        category: 'Certification', // Default category
-        expiryDate: null,
-        pinned: false,
-      };
-      
-      const newId = await addCertificate(newCertificate);
-      onCertificateAdded();
-      setIsOpen(false);
-      router.push(`/certificate/${encodeURIComponent(newId)}`);
-
+      handleRetake();
     } finally {
       setIsProcessing(false);
     }
