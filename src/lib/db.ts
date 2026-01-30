@@ -6,7 +6,7 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const CERTIFICATES_STORE = 'certificates';
-const DB_VERSION = 5;
+const DB_VERSION = 7;
 
 interface CertificateDB extends DBSchema {
   [CERTIFICATES_STORE]: {
