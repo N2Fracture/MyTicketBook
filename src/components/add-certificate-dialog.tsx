@@ -27,6 +27,7 @@ import { addCertificate } from '@/lib/db';
 import { Progress } from '@/components/ui/progress';
 import { parseCertificateText } from '@/lib/localParser';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import type Tesseract from 'tesseract.js';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -170,9 +171,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setProcessingProgress(0);
     setStep('finalize'); 
 
+    let worker: Tesseract.Worker | null = null;
     try {
         const { createWorker } = await import('tesseract.js');
-        const worker = await createWorker({
+        
+        const workerPromise = createWorker({
             logger: m => {
                 if (m.status === 'recognizing text') {
                     setProcessingMessage(`Recognizing text (${Math.round(m.progress * 100)}%)...`);
@@ -186,13 +189,18 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             }
         });
 
+        const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Tesseract initialization timed out.')), 10000)
+        );
+
+        // Race between worker creation and timeout
+        worker = await Promise.race([workerPromise, timeoutPromise]) as Tesseract.Worker;
+
         await worker.loadLanguage('eng');
         await worker.initialize('eng');
         const { data: { text } } = await worker.recognize(capturedImage);
-        await worker.terminate();
-
+        
         setExtractedText(text);
-
         const parsedData = parseCertificateText(text);
 
         form.setValue('title', parsedData.title, { shouldValidate: true });
@@ -217,18 +225,24 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             setStep('finalize');
         }
 
-    } catch (ocrError) {
+    } catch (ocrError: any) {
         console.error("Tesseract OCR failed:", ocrError);
         toast({
             variant: 'destructive',
             title: 'Local OCR Failed',
-            description: "Could not extract text. Please enter details manually.",
+            description: ocrError.message === 'Tesseract initialization timed out.' 
+                ? 'Local engine taking too long. Please check connection or try again.'
+                : "Could not extract text. Please enter details manually.",
         });
         setExtractedText('Local OCR failed. Please enter details manually.');
         form.setValue('title', 'New Certificate');
         setIsProcessing(false);
         setProcessingProgress(null);
         setStep('finalize');
+    } finally {
+        if (worker) {
+            await worker.terminate();
+        }
     }
   };
 
