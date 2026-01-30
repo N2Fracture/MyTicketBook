@@ -11,9 +11,31 @@ import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+
+function CertificateCardSkeleton() {
+  return (
+    <Card className="overflow-hidden h-full flex flex-col">
+      <CardHeader className="p-0">
+        <div className="aspect-[3/2] w-full relative">
+          <Skeleton className="w-full h-full" />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow flex flex-col justify-between">
+        <div>
+          <Skeleton className="h-5 w-24 mb-3" />
+          <Skeleton className="h-6 w-full" />
+        </div>
+        <div className="h-5" />
+      </CardContent>
+    </Card>
+  );
+}
 
 function HomePageContent() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
@@ -24,6 +46,7 @@ function HomePageContent() {
   const router = useRouter();
 
   const fetchCertificates = useCallback(async () => {
+    setIsLoading(true);
     try {
       await initializeDb();
       const certs = await getAllCertificates();
@@ -35,6 +58,8 @@ function HomePageContent() {
         title: 'Error',
         description: 'Could not load certificates from the database.',
       });
+    } finally {
+      setIsLoading(false);
     }
   }, [toast]);
 
@@ -124,9 +149,15 @@ function HomePageContent() {
       />
       <main className="flex-1 px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <ExpiringCertificates certificates={certificates} />
+          {!isLoading && <ExpiringCertificates certificates={certificates} />}
 
-          {filteredCertificates.length > 0 ? (
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <CertificateCardSkeleton />
+              <CertificateCardSkeleton />
+              <CertificateCardSkeleton />
+            </div>
+          ) : filteredCertificates.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <AnimatePresence>
                 {filteredCertificates.map((cert, index) => (
