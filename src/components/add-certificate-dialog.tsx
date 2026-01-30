@@ -25,6 +25,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { Progress } from '@/components/ui/progress';
+import { parseCertificateText } from '@/lib/localParser';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -190,30 +191,19 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         setExtractedText(text);
 
-        const title = text.split('\n').find(line => line.trim().length > 5) || 'New Certificate';
-        form.setValue('title', title, { shouldValidate: true });
+        const parsedData = parseCertificateText(text);
 
-        const lowerText = text.toLowerCase();
-        let type: 'Orientation' | 'Certification' = 'Certification'; // Default
-        const orientationKeywords = ['site access', 'induction', 'orientation', 'safety awareness', 'visitor'];
-        if (orientationKeywords.some(kw => lowerText.includes(kw))) {
-            type = 'Orientation';
-        }
-        form.setValue('type', type);
+        form.setValue('title', parsedData.title, { shouldValidate: true });
+        form.setValue('type', parsedData.type);
 
-        const dateRegex = /(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})|(\d{4}[/-]\d{1,2}[/-]\d{1,2})|((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2},?\s\d{4})/i;
-        const match = text.match(dateRegex);
         let expiryFound = false;
-        if (match && match[0]) {
+        if (parsedData.expiryDate) { // This will be YYYY-MM-DD
             try {
-                const parsedDate = new Date(match[0]);
-                const day = String(parsedDate.getDate()).padStart(2, '0');
-                const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
-                const year = parsedDate.getFullYear();
-                form.setValue('expiryDate', `${day}/${month}/${year}`);
+                const [year, month, day] = parsedData.expiryDate.split('-');
+                form.setValue('expiryDate', `${day}/${month}/${year}`); // Convert to DD/MM/YYYY for form
                 expiryFound = true;
             } catch (e) {
-                console.error("Couldn't parse date from Tesseract:", e);
+                console.error("Couldn't parse date from localParser:", e);
             }
         }
 
