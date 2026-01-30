@@ -24,6 +24,7 @@ import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
+import { Progress } from '@/components/ui/progress';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -61,7 +62,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
-  const [processingError, setProcessingError] = useState<string | null>(null);
+  const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
+  const [processingProgress, setProcessingProgress] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -80,7 +82,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setIsFileReading(false);
     setCapturedImage(null);
     setExtractedText(null);
-    setProcessingError(null);
+    setProcessingMessage('Analyzing your document...');
+    setProcessingProgress(null);
     form.reset();
     if (closeDialog) {
         onOpenChange(false);
@@ -156,38 +159,131 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
 
+  const runTesseractOcr = async () => {
+    if (!capturedImage) return;
+
+    setIsProcessing(true);
+    setProcessingMessage('Preparing local text recognition...');
+    setProcessingProgress(0);
+    setStep('finalize'); 
+
+    try {
+        const { createWorker } = await import('tesseract.js');
+        const worker = await createWorker({
+            logger: m => {
+                if (m.status === 'recognizing text') {
+                    setProcessingMessage(`Recognizing text (${Math.round(m.progress * 100)}%)...`);
+                    setProcessingProgress(m.progress * 100);
+                } else if (m.status === 'loading language model') {
+                    setProcessingMessage('Loading language model...');
+                    setProcessingProgress(null); 
+                } else {
+                    setProcessingMessage(m.status.replace(/_/g, ' ') + '...');
+                }
+            }
+        });
+
+        await worker.loadLanguage('eng');
+        await worker.initialize('eng');
+        const { data: { text } } = await worker.recognize(capturedImage);
+        await worker.terminate();
+
+        setExtractedText(text);
+
+        const title = text.split('\n').find(line => line.trim().length > 5) || 'New Certificate';
+        form.setValue('title', title, { shouldValidate: true });
+
+        const lowerText = text.toLowerCase();
+        let type: 'Orientation' | 'Certification' = 'Certification'; // Default
+        const orientationKeywords = ['site access', 'induction', 'orientation', 'safety awareness', 'visitor'];
+        if (orientationKeywords.some(kw => lowerText.includes(kw))) {
+            type = 'Orientation';
+        }
+        form.setValue('type', type);
+
+        const dateRegex = /(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})|(\d{4}[/-]\d{1,2}[/-]\d{1,2})|((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2},?\s\d{4})/i;
+        const match = text.match(dateRegex);
+        let expiryFound = false;
+        if (match && match[0]) {
+            try {
+                const parsedDate = new Date(match[0]);
+                const day = String(parsedDate.getDate()).padStart(2, '0');
+                const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                const year = parsedDate.getFullYear();
+                form.setValue('expiryDate', `${day}/${month}/${year}`);
+                expiryFound = true;
+            } catch (e) {
+                console.error("Couldn't parse date from Tesseract:", e);
+            }
+        }
+
+        setIsProcessing(false);
+        setProcessingProgress(null);
+        if (!expiryFound) {
+            setStep('confirm-expiry');
+        } else {
+            setStep('finalize');
+        }
+
+    } catch (ocrError) {
+        console.error("Tesseract OCR failed:", ocrError);
+        toast({
+            variant: 'destructive',
+            title: 'Local OCR Failed',
+            description: "Could not extract text. Please enter details manually.",
+        });
+        setExtractedText('Local OCR failed. Please enter details manually.');
+        form.setValue('title', 'New Certificate');
+        setIsProcessing(false);
+        setProcessingProgress(null);
+        setStep('finalize');
+    }
+  };
+
   const handleProcessImage = async () => {
     if (!capturedImage) return;
     setIsProcessing(true);
-    setProcessingError(null);
+    setProcessingMessage('Analyzing your document...');
+    setProcessingProgress(null);
     setStep('finalize');
 
     try {
       const result = await processCertificateImage({ imageDataUri: capturedImage });
 
       if (result.error || !result.extractedText) {
-        const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
+          const errorMsg = result.error || "AI processing failed.";
+          let useFallback = false;
 
-        if (errorMsg.includes('429')) {
-             toast({
-                title: 'AI is busy',
-                description: "Rate limit reached. Switching to manual entry.",
-                variant: 'default',
-             });
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'AI Extraction Failed',
-                description: "AI couldn't extract data. Switching to manual entry.",
-            });
-        }
-        
-        setExtractedText('AI processing failed. Text could not be extracted.');
-        form.setValue('title', 'New Certificate');
-        form.setValue('type', 'Certification');
-        setIsProcessing(false);
-        setStep('finalize');
+          if (errorMsg.includes('429')) {
+              toast({
+                  title: 'AI is busy',
+                  description: "Rate limit reached. Switching to local OCR.",
+                  variant: 'default',
+              });
+              useFallback = true;
+          } else if (errorMsg.toLowerCase().includes('fetch')) {
+              toast({
+                  title: 'Network Offline',
+                  description: 'Could not connect to AI. Switching to local OCR.',
+                  variant: 'default',
+              });
+              useFallback = true;
+          }
+          
+          if (useFallback) {
+              await runTesseractOcr();
+              return;
+          }
 
+          toast({
+              variant: 'destructive',
+              title: 'AI Extraction Failed',
+              description: "AI couldn't extract data. Switching to manual entry.",
+          });
+          setExtractedText('AI processing failed. Text could not be extracted.');
+          form.setValue('title', 'New Certificate');
+          setIsProcessing(false);
+          setStep('finalize');
       } else {
         const { name, expiry, extractedText, type } = result;
         setExtractedText(extractedText);
@@ -217,18 +313,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'An unexpected error occurred during processing. Please try again.',
+        description: 'An unexpected error occurred during processing. Trying local OCR.',
       });
-      setIsProcessing(false);
-      handleRetake();
+      await runTesseractOcr();
     }
   };
 
   const handleRetake = () => {
-    setCapturedImage(null);
-    setExtractedText(null);
-    setProcessingError(null);
-    form.reset();
+    resetAll(false);
     setStep('method');
   };
 
@@ -430,9 +522,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             }
             
             {isProcessing && (
-                <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>Analyzing your document...</span>
+                <div className="space-y-4">
+                    <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <span>{processingMessage}</span>
+                    </div>
+                    {processingProgress !== null && <Progress value={processingProgress} className="w-full" />}
                 </div>
             )}
 
