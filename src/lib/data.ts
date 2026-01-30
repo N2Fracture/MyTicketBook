@@ -15,7 +15,7 @@ export const initialCertificates: Certificate[] = [
     category: 'Certification',
     expiryDate: null,
     pinned: false,
-    lastNotifiedThreshold: null,
+    notificationsSent: [],
   },
   {
     id: '2',
@@ -26,7 +26,7 @@ export const initialCertificates: Certificate[] = [
     category: 'Certification',
     expiryDate: '2026-09-14',
     pinned: true,
-    lastNotifiedThreshold: null,
+    notificationsSent: [],
   },
   {
     id: '3',
@@ -37,7 +37,7 @@ export const initialCertificates: Certificate[] = [
     category: 'Certification',
     expiryDate: '2025-01-20',
     pinned: false,
-    lastNotifiedThreshold: null,
+    notificationsSent: [],
   },
    {
     id: '4',
@@ -48,7 +48,7 @@ export const initialCertificates: Certificate[] = [
     category: 'Orientation',
     expiryDate: '2023-12-01',
     pinned: false,
-    lastNotifiedThreshold: null,
+    notificationsSent: [],
   },
   {
     id: '5',
@@ -59,6 +59,6 @@ export const initialCertificates: Certificate[] = [
     category: 'Certification',
     expiryDate: '2024-06-01',
     pinned: false,
-    lastNotifiedThreshold: null,
+    notificationsSent: [],
   },
 ];

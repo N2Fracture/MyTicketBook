@@ -173,7 +173,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
           category: 'Certification', // Default category
           expiryDate: null,
           pinned: false,
-          lastNotifiedThreshold: null,
+          notificationsSent: [],
         };
         
         const newId = await addCertificate(newCertificate);
@@ -235,7 +235,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
       category: values.category,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       pinned: false,
-      lastNotifiedThreshold: null,
+      notificationsSent: [],
     };
     
     try {

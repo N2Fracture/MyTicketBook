@@ -1,169 +1,166 @@
-// The version of the database.
-const DB_VERSION = 4;
+'use strict';
+
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const DB_VERSION = 4;
 
-const THRESHOLDS = {
-    URGENT: 1,
-    SOON: 7,
-    UPCOMING: 30,
-    EARLY: 60,
-};
+const CERTIFICATION_THRESHOLDS = [60, 30, 7, 1];
+const ORIENTATION_THRESHOLDS = [30, 7, 1];
 
 
-/**
- * Opens the IndexedDB database.
- * @returns {Promise<IDBDatabase>} A promise that resolves with the database object.
- */
-function openDB(dbName, version) {
+function openDb() {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open(dbName, version);
+        const request = self.indexedDB.open(DB_NAME, DB_VERSION);
         request.onerror = () => reject(request.error);
         request.onsuccess = () => resolve(request.result);
         request.onupgradeneeded = (event) => {
-             // This logic will be triggered by the main app's db.ts,
-             // but we have it here as a fallback for SW updates.
             const db = event.target.result;
             if (!db.objectStoreNames.contains(STORE_NAME)) {
                 const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                 store.createIndex('by-title', 'title');
                 store.createIndex('by-expiryDate', 'expiryDate');
             }
+             if (db.objectStoreNames.contains('snoozed-notifications')) {
+                db.deleteObjectStore('snoozed-notifications');
+            }
+             if (db.objectStoreNames.contains('pending-notifications')) {
+                db.deleteObjectStore('pending-notifications');
+            }
         };
     });
 }
 
-self.addEventListener('install', (event) => {
-  console.log('Service Worker installing.');
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  console.log('Service Worker activating.');
-  event.waitUntil(clients.claim());
-  event.waitUntil(checkExpirations());
-});
-
-
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'check-expirations') {
-    console.log('Periodic sync for expirations triggered.');
-    event.waitUntil(checkExpirations());
-  }
-});
-
-
-self.addEventListener('notificationclick', (event) => {
-  const notification = event.notification;
-  const action = event.action;
-  notification.close();
-
-  if (action === 'view') {
-    const urlToOpen = new URL(notification.data.url, self.location.origin).href;
-    event.waitUntil(
-      clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-        let matchingClient = null;
-        for (let i = 0; i < windowClients.length; i++) {
-          if (windowClients[i].url === urlToOpen) {
-            matchingClient = windowClients[i];
-            break;
-          }
-        }
-        if (matchingClient) {
-          return matchingClient.focus();
-        } else {
-          return clients.openWindow(urlToOpen);
-        }
-      })
-    );
-  }
-});
-
-self.addEventListener('fetch', (event) => {
-  // Basic fetch handler to satisfy PWA install criteria
-  event.respondWith(fetch(event.request));
-});
+const getDaysUntilExpiry = (expiryDate) => {
+    if (!expiryDate) return Infinity;
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const expiry = new Date(expiryDate);
+    const diffTime = expiry.getTime() - now.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+};
 
 async function checkExpirations() {
-    console.log('Checking for expiring certificates...');
-    const db = await openDB(DB_NAME, DB_VERSION);
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    let cursor = await store.openCursor();
+    console.log('SW: Checking for expiring certificates...');
+    try {
+        const db = await openDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const certs = await store.getAll();
 
-    while (cursor) {
-        const cert = cursor.value;
-        if (cert.expiryDate) {
-            const now = new Date();
-            now.setHours(0, 0, 0, 0);
+        for (const cert of certs) {
+            if (!cert.expiryDate) continue;
+
+            const daysUntilExpiry = getDaysUntilExpiry(cert.expiryDate);
+            if (daysUntilExpiry < 0) continue;
+
+            const thresholds = cert.category === 'Certification'
+                ? CERTIFICATION_THRESHOLDS
+                : ORIENTATION_THRESHOLDS;
             
-            const parts = cert.expiryDate.split('-').map(p => parseInt(p, 10));
-            const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-
-            const diffTime = expiry.getTime() - now.getTime();
-            const daysUntilExpiry = Math.ceil(diffTime / DAY_IN_MS);
-
-            let currentThreshold = 0;
-            if (daysUntilExpiry <= THRESHOLDS.URGENT) {
-                currentThreshold = THRESHOLDS.URGENT;
-            } else if (daysUntilExpiry <= THRESHOLDS.SOON) {
-                currentThreshold = THRESHOLDS.SOON;
-            } else if (daysUntilExpiry <= THRESHOLDS.UPCOMING) {
-                currentThreshold = THRESHOLDS.UPCOMING;
-            } else if (daysUntilExpiry <= THRESHOLDS.EARLY) {
-                currentThreshold = THRESHOLDS.EARLY;
+            let thresholdToSend = null;
+            for (const t of thresholds) {
+                 if (daysUntilExpiry <= t) {
+                    thresholdToSend = t;
+                } else {
+                    break;
+                }
             }
-
-            const lastNotified = cert.lastNotifiedThreshold || Infinity;
-
-            // Only notify if we have a new, smaller threshold to report
-            if (currentThreshold > 0 && currentThreshold < lastNotified) {
-                let shouldNotify = false;
-                let title = 'Certificate Reminder';
-                let body = '';
-
-                if (currentThreshold === THRESHOLDS.EARLY) {
-                    if (cert.category === 'Certification') {
-                        shouldNotify = true;
-                        title = 'Early Warning';
-                        body = `Your ${cert.title} certification expires in 2 months.`;
-                    }
-                } else if (currentThreshold === THRESHOLDS.UPCOMING) {
-                    shouldNotify = true;
-                    body = `Your certificate "${cert.title}" expires in about a month.`;
-                } else if (currentThreshold === THRESHOLDS.SOON) {
-                     shouldNotify = true;
-                     body = `Your certificate "${cert.title}" expires in ${daysUntilExpiry} days.`;
-                } else if (currentThreshold === THRESHOLDS.URGENT) {
-                    shouldNotify = true;
-                    title = 'Urgent Reminder';
-                    body = `${cert.title} expires tomorrow!`;
+            
+            if (thresholdToSend !== null) {
+                if (!cert.notificationsSent) {
+                    cert.notificationsSent = [];
                 }
 
-                if (shouldNotify) {
-                    console.log(`Sending notification for ${cert.title} at ${currentThreshold} days.`);
-                    await self.registration.showNotification(title, {
+                if (!cert.notificationsSent.includes(thresholdToSend)) {
+                    let title;
+                    let body;
+                    const pluralDays = daysUntilExpiry === 1 ? 'day' : 'days';
+
+                    if (cert.category === 'Certification') {
+                        title = '⚠️ Renewal Window Open';
+                    } else { // Orientation
+                        title = '📅 Site Reminder';
+                    }
+
+                    if (daysUntilExpiry === 0) {
+                        body = `${cert.title} expires today.`;
+                    } else {
+                        body = `${cert.title} expires in ${daysUntilExpiry} ${pluralDays}.`;
+                    }
+                    
+                    const options = {
                         body: body,
                         icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
                         data: {
                             url: `/certificate/${encodeURIComponent(cert.id)}`
                         },
-                        actions: [{
-                            action: 'view',
-                            title: 'View Certificate'
-                        }]
-                    });
+                        actions: [
+                            { action: 'view', title: 'View Certificate' }
+                        ]
+                    };
 
-                    // Update the certificate in the DB to prevent re-notification
-                    const updatedCert = { ...cert, lastNotifiedThreshold: currentThreshold };
-                    await cursor.update(updatedCert);
+                    await self.registration.showNotification(title, options);
+
+                    cert.notificationsSent.push(thresholdToSend);
+                    await store.put(cert);
                 }
             }
         }
-        cursor = await cursor.continue();
+        await tx.done;
+    } catch (error) {
+        console.error('SW: Error checking expirations:', error);
     }
-
-    await tx.done;
-    console.log('Finished checking for expiring certificates.');
 }
+
+
+self.addEventListener('install', (event) => {
+    console.log('SW: Install event');
+    event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', (event) => {
+    console.log('SW: Activate event');
+    event.waitUntil(
+        self.clients.claim().then(() => {
+            return checkExpirations();
+        })
+    );
+});
+
+self.addEventListener('periodicsync', (event) => {
+    if (event.tag === 'check-expirations') {
+        console.log('SW: Periodic sync event for check-expirations');
+        event.waitUntil(checkExpirations());
+    }
+});
+
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const urlToOpen = event.notification.data.url;
+
+    event.waitUntil(
+        clients.matchAll({
+            type: 'window',
+            includeUncontrolled: true
+        }).then((clientList) => {
+            if (clientList.length > 0) {
+                let client = clientList.find(c => c.url.includes(urlToOpen) && 'focus' in c);
+                if (client) {
+                    client.focus();
+                } else {
+                     client = clientList[0];
+                    client.navigate(urlToOpen).then(c => c.focus());
+                }
+            } else {
+                clients.openWindow(urlToOpen);
+            }
+        })
+    );
+});
+
+
+// Basic fetch handler to satisfy PWA installability criteria
+self.addEventListener('fetch', (event) => {
+    return;
+});

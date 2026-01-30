@@ -7,5 +7,5 @@ export type Certificate = {
   category: 'Orientation' | 'Certification';
   expiryDate?: string | null;
   pinned?: boolean;
-  lastNotifiedThreshold?: number | null;
+  notificationsSent?: number[];
 };
