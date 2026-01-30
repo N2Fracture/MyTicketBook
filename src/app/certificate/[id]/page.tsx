@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Certificate } from '@/lib/types';
+import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Edit, Trash2, Pin, PinOff } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -22,8 +23,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
 
-const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
-
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -32,78 +31,69 @@ export default function CertificateDetailsPage() {
     const { toast } = useToast();
     const id = params.id as string;
 
-    useEffect(() => {
+    const fetchCertificate = useCallback(async () => {
         if (id) {
             try {
                 const decodedId = decodeURIComponent(id);
-                const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-                if (storedCerts) {
-                    const certs: Certificate[] = JSON.parse(storedCerts);
-                    const foundCert = certs.find(c => c.id === decodedId);
-                    if (foundCert) {
-                        setCertificate(foundCert);
-                    } else {
-                        toast({ variant: 'destructive', title: 'Error', description: 'Certificate not found.' });
-                        router.push('/'); // not found, redirect
-                    }
+                const foundCert = await getCertificate(decodedId);
+                if (foundCert) {
+                    setCertificate(foundCert);
                 } else {
-                    router.push('/');
+                    toast({ variant: 'destructive', title: 'Error', description: 'Certificate not found.' });
+                    router.push('/'); // not found, redirect
                 }
             } catch (error) {
-                console.error("Failed to read from localStorage", error);
+                console.error("Failed to read from IndexedDB", error);
                 router.push('/');
             }
         }
     }, [id, router, toast]);
 
-    const updateCertificateInStorage = (updatedCerts: Certificate[]) => {
+    useEffect(() => {
+        fetchCertificate();
+    }, [fetchCertificate]);
+
+    const handleUpdate = async (updatedCertificate: Certificate) => {
         try {
-            localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(updatedCerts));
-        } catch (error) {
-            console.error("Failed to write to localStorage", error);
-        }
-    }
-
-    const handleUpdate = (updatedCertificate: Certificate) => {
-        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-        if (storedCerts) {
-            const certs: Certificate[] = JSON.parse(storedCerts);
-            const newCerts = certs.map(c => c.id === updatedCertificate.id ? updatedCertificate : c);
-            updateCertificateInStorage(newCerts);
+            await updateCertificate(updatedCertificate);
             setCertificate(updatedCertificate); // update state on this page
+            setIsSheetOpen(false);
+            toast({ title: 'Success!', description: 'Your certificate has been updated.' });
+        } catch (e) {
+            console.error("Failed to update certificate", e);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update certificate.' });
         }
-        setIsSheetOpen(false);
-        toast({ title: 'Success!', description: 'Your certificate has been updated.' });
     };
 
-    const handleDelete = () => {
-        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-        if (storedCerts && certificate) {
-            const certs: Certificate[] = JSON.parse(storedCerts);
-            const newCerts = certs.filter(c => c.id !== certificate.id);
-            updateCertificateInStorage(newCerts);
+    const handleDelete = async () => {
+        if (certificate) {
+            try {
+                await deleteCertificate(certificate.id);
+                toast({
+                    title: "Certificate Deleted",
+                    description: `"${certificate?.title}" has been removed from your vault.`,
+                });
+                router.push('/');
+            } catch (e) {
+                 console.error("Failed to delete certificate", e);
+                toast({ variant: 'destructive', title: 'Error', description: 'Could not delete certificate.' });
+            }
         }
-        toast({
-            title: "Certificate Deleted",
-            description: `"${certificate?.title}" has been removed from your vault.`,
-        });
-        router.push('/');
     };
 
-    const handleTogglePin = () => {
+    const handleTogglePin = async () => {
         if (!certificate) return;
         const updatedCert = { ...certificate, pinned: !certificate.pinned };
-
-        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-        if (storedCerts) {
-            const certs: Certificate[] = JSON.parse(storedCerts);
-            const newCerts = certs.map(c => c.id === updatedCert.id ? updatedCert : c);
-            updateCertificateInStorage(newCerts);
+        try {
+            await updateCertificate(updatedCert);
             setCertificate(updatedCert); // update state on this page
             toast({
                 title: updatedCert.pinned ? 'Certificate Pinned' : 'Certificate Unpinned',
                 description: `"${updatedCert.title}" is now ${updatedCert.pinned ? 'pinned to the top' : 'unpinned'}.`,
             });
+        } catch (e) {
+            console.error("Failed to pin certificate", e);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update pin status.' });
         }
     };
 

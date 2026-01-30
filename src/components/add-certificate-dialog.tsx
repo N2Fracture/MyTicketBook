@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { addCertificate } from '@/lib/db'; // Import DB function
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -49,11 +50,11 @@ const formSchema = z.object({
 });
 
 interface AddCertificateDialogProps {
-  addCertificate: (newCertificate: Certificate) => void;
+  onCertificateAdded: () => void;
   children: React.ReactNode;
 }
 
-export function AddCertificateDialog({ addCertificate, children }: AddCertificateDialogProps) {
+export function AddCertificateDialog({ onCertificateAdded, children }: AddCertificateDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -187,11 +188,11 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
         expiryDate: null,
         pinned: false,
       };
-
-      addCertificate(newCertificate);
       
+      const newId = await addCertificate(newCertificate);
+      onCertificateAdded();
       setIsOpen(false);
-      router.push(`/certificate/${encodeURIComponent(newCertificate.id)}`);
+      router.push(`/certificate/${encodeURIComponent(newId)}`);
 
     } finally {
       setIsProcessing(false);
@@ -206,7 +207,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     setStep('method');
   };
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText) {
         toast({ variant: 'destructive', title: 'Error', description: 'Missing certificate data.' });
         return;
@@ -222,16 +223,17 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       pinned: false,
     };
     
-    if (!newCertificate.id) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not create certificate. Please try again.' });
+    try {
+        const newId = await addCertificate(newCertificate);
+        onCertificateAdded();
+        toast({ title: 'Success!', description: 'Your certificate has been added.' });
         setIsOpen(false);
-        return;
+        router.push(`/certificate/${encodeURIComponent(newId)}`);
+    } catch (e) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not save certificate. Please try again.' });
+        console.error("Failed to save certificate to DB", e);
+        setIsOpen(false);
     }
-
-    addCertificate(newCertificate);
-    toast({ title: 'Success!', description: 'Your certificate has been added.' });
-    setIsOpen(false);
-    router.push(`/certificate/${encodeURIComponent(newCertificate.id)}`);
   };
   
   const resetAll = () => {
@@ -263,7 +265,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*,application/pdf" className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
             </div>
         )}
 

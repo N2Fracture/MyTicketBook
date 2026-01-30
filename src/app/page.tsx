@@ -1,77 +1,62 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { Certificate } from '@/lib/types';
-import { initialCertificates } from '@/lib/data';
+import { getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import ExpiringCertificates from '@/components/expiring-certificates';
-
-const CERTIFICATES_STORAGE_KEY = 'certificate_vault_app';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Home() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
+  const { toast } = useToast();
+
+  const fetchCertificates = useCallback(async () => {
+    try {
+      await initializeDb(); // Initializes with sample data if empty
+      const certs = await getAllCertificates();
+      setCertificates(certs);
+    } catch (error) {
+      console.error("Failed to read from IndexedDB", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not load certificates from the database.',
+      });
+    }
+  }, [toast]);
 
   useEffect(() => {
-    try {
-      const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-      if (storedCerts) {
-        setCertificates(JSON.parse(storedCerts));
-      } else {
-        // First time load, initialize with sample data
-        setCertificates(initialCertificates);
-        localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(initialCertificates));
-      }
-    } catch (error) {
-      console.error("Failed to read from localStorage", error);
-      setCertificates(initialCertificates);
-    }
-
-    // When the page gets focus, re-read from local storage to get updates
-    // made on other pages (like edit/delete).
-    const handleFocus = () => {
-      try {
-        const storedCerts = localStorage.getItem(CERTIFICATES_STORAGE_KEY);
-        if (storedCerts) {
-            setCertificates(JSON.parse(storedCerts));
-        }
-      } catch (error) {
-          console.error("Failed to read from localStorage on focus", error);
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
+    fetchCertificates();
+  }, [fetchCertificates]);
+  
+  // When the page gets focus, re-read from db to get updates
+  // made on other pages (like edit/delete).
+  useEffect(() => {
+    window.addEventListener('focus', fetchCertificates);
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', fetchCertificates);
     };
+  }, [fetchCertificates]);
 
-  }, []);
-
-  const updateCertificatesInStorage = (newCerts: Certificate[] | ((prevState: Certificate[]) => Certificate[])) => {
-    setCertificates(prevCerts => {
-        const updatedCerts = typeof newCerts === 'function' ? newCerts(prevCerts) : newCerts;
-        try {
-            localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(updatedCerts));
-        } catch (error) {
-            console.error("Failed to write to localStorage", error);
-        }
-        return updatedCerts;
-    });
-  };
-
-  const addCertificate = (newCertificate: Certificate) => {
-    updateCertificatesInStorage(prev => [newCertificate, ...prev]);
-  };
 
   const filteredCertificates = useMemo(() => {
     const sorted = [...certificates].sort((a, b) => {
+      // Pinned items only get priority in the "default" sort order.
+      if (sortBy === 'default') {
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+      }
+
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
       }
+
       if (sortBy === 'expiryDate') {
         // Certificates without an expiry date go to the end.
         if (!a.expiryDate) return 1;
@@ -80,10 +65,8 @@ export default function Home() {
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
 
-      // Default sort order
-      // 1. Pinned items always come first.
-      if (a.pinned && !b.pinned) return -1;
-      if (!a.pinned && b.pinned) return 1;
+      // Default sort order (after pin)
+      // 1. Pinned items already handled above for 'default' sort.
 
       // 2. Category ('Certification' before 'Orientation')
       if (a.category !== b.category) {
@@ -112,7 +95,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
-        addCertificate={addCertificate}
+        addCertificateCallback={fetchCertificates}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         sortBy={sortBy}
