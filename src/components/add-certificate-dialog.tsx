@@ -147,12 +147,20 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
 
       if (result.error || !result.extractedText) {
         const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
-        toast({
-            variant: 'destructive',
-            title: 'AI Extraction Failed',
-            description: "AI couldn't extract data. Switching to manual entry.",
-        });
-        console.error('Error processing certificate image:', errorMsg);
+
+        if (errorMsg.includes('429')) { // Handle rate limit gracefully
+             toast({
+                title: 'AI is busy',
+                description: "Rate limit reached. Switching to manual entry.",
+                variant: 'default',
+             });
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'AI Extraction Failed',
+                description: "AI couldn't extract data. Switching to manual entry.",
+            });
+        }
         
         // Let user fill out manually, but keep the image
         setExtractedText('AI processing failed. Text could not be extracted.');
