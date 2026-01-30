@@ -145,14 +145,24 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
 
       if (result.error || !result.extractedText) {
         const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
+        
+        // Handle rate-limiting gracefully without throwing an error
+        if (errorMsg.includes("429 Too Many Requests")) {
+            toast({
+                variant: 'destructive',
+                title: 'AI Rate Limit Exceeded',
+                description: "You've made too many requests. Switching to manual entry.",
+            });
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'AI Extraction Failed',
+                description: "AI couldn't extract data. Please enter details manually.",
+            });
+        }
         console.error('Error processing certificate image:', errorMsg);
         setProcessingError(errorMsg);
 
-        toast({
-          variant: 'destructive',
-          title: 'AI Extraction Failed',
-          description: "AI couldn't extract data. Please enter details manually.",
-        });
 
         const newCertificate: Certificate = {
           id: crypto.randomUUID(),
@@ -163,6 +173,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
           category: 'Certification', // Default category
           expiryDate: null,
           pinned: false,
+          lastNotifiedThreshold: null,
         };
         
         const newId = await addCertificate(newCertificate);
@@ -224,6 +235,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
       category: values.category,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       pinned: false,
+      lastNotifiedThreshold: null,
     };
     
     try {
