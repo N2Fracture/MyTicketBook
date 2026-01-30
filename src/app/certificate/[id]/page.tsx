@@ -118,14 +118,14 @@ export default function CertificateDetailsPage() {
             <header className="bg-card shadow-sm sticky top-0 z-40">
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center py-4">
-                        <Button variant="outline" asChild>
+                        <Button variant="outline" size="icon" asChild>
                             <Link href="/">
-                                <ArrowLeft className="mr-2" />
-                                Home
+                                <ArrowLeft />
+                                <span className="sr-only">Home</span>
                             </Link>
                         </Button>
                         <div className="flex gap-2">
-                            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                                 <SheetTrigger asChild>
                                     <Button>
                                         <Edit className="mr-2" />
@@ -143,6 +143,12 @@ export default function CertificateDetailsPage() {
                                     />
                                 </SheetContent>
                             </Sheet>
+
+                            <Button variant="ghost" size="icon" onClick={handleTogglePin}>
+                                {certificate.pinned ? <PinOff /> : <Pin />}
+                                <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
+                            </Button>
+
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" size="icon">
@@ -151,10 +157,6 @@ export default function CertificateDetailsPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={handleTogglePin}>
-                                        {certificate.pinned ? <PinOff className="mr-2 h-4 w-4" /> : <Pin className="mr-2 h-4 w-4" />}
-                                        <span>{certificate.pinned ? 'Unpin' : 'Pin'}</span>
-                                    </DropdownMenuItem>
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
