@@ -221,9 +221,17 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       pinned: false,
     };
+    
+    if (!newCertificate.id) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not create certificate. Please try again.' });
+        setIsOpen(false);
+        return;
+    }
+
     addCertificate(newCertificate);
     toast({ title: 'Success!', description: 'Your certificate has been added.' });
     setIsOpen(false);
+    router.push(`/certificate/${encodeURIComponent(newCertificate.id)}`);
   };
   
   const resetAll = () => {
@@ -255,7 +263,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*,application/pdf" className="hidden" />
             </div>
         )}
 
