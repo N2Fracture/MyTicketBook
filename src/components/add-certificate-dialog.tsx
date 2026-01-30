@@ -18,8 +18,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload } from 'lucide-react';
-import { extractTextFromImage } from '@/ai/flows/summarize-certificate-content';
-import { summarizeCertificateContent } from '@/ai/flows/summarize-certificate-content';
+import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
@@ -139,10 +138,9 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     setProcessingError(null);
     setStep('finalize');
     try {
-      const { text } = await extractTextFromImage({ imageDataUri: capturedImage });
-      setExtractedText(text);
+      const { name, expiry, extractedText } = await processCertificateImage({ imageDataUri: capturedImage });
+      setExtractedText(extractedText);
 
-      const { name, expiry } = await summarizeCertificateContent({ text });
       if (name) {
         form.setValue('title', name, { shouldValidate: true });
       }
@@ -159,7 +157,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     } catch (error) {
       console.error('Error processing certificate image:', error);
       console.log('Image data URI that failed processing:', capturedImage);
-      const errorMessage = 'Could not extract text from the image. Please try again with a clearer picture.';
+      const errorMessage = 'Could not extract text from the image. Please try again with a clearer picture or check your API quota.';
       setProcessingError(errorMessage);
       toast({
         variant: 'destructive',

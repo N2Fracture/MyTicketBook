@@ -1,98 +1,60 @@
 'use server';
 
 /**
- * @fileOverview Certificate processing AI flows.
+ * @fileOverview Certificate processing AI flow.
  *
- * - summarizeCertificateContent - A function that summarizes the certificate content.
- * - SummarizeCertificateContentInput - The input type for the summarizeCertificateContent function.
- * - SummarizeCertificateContentOutput - The return type for the summarizeCertificateContent function.
- * - extractTextFromImage - A function that extracts text from an image of a certificate.
- * - ExtractTextFromImageInput - The input type for the extractTextFromImage function.
- * - ExtractTextFromImageOutput - The return type for the extractTextFromImage function.
+ * - processCertificateImage - A function that extracts text from an image and summarizes its content.
+ * - ProcessCertificateImageInput - The input type for the processCertificateImage function.
+ * - ProcessCertificateImageOutput - The return type for the processCertificateImage function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-// Summarization Flow
-const SummarizeCertificateContentInputSchema = z.object({
-  text: z
-    .string()
-    .describe('The extracted text content from the certificate.'),
-});
-export type SummarizeCertificateContentInput = z.infer<
-  typeof SummarizeCertificateContentInputSchema
->;
-
-const SummarizeCertificateContentOutputSchema = z.object({
-  name: z.string().describe('The name of the certificate.'),
-  expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
-});
-export type SummarizeCertificateContentOutput = z.infer<
-  typeof SummarizeCertificateContentOutputSchema
->;
-
-export async function summarizeCertificateContent(
-  input: SummarizeCertificateContentInput
-): Promise<SummarizeCertificateContentOutput> {
-  return summarizeCertificateContentFlow(input);
-}
-
-const summarizePrompt = ai.definePrompt({
-  name: 'summarizeCertificateContentPrompt',
-  input: {schema: SummarizeCertificateContentInputSchema},
-  output: {schema: SummarizeCertificateContentOutputSchema},
-  prompt: `Find the Certificate Name and the Expiry Date from the text below.
-Return ONLY a JSON object with the structure {"name": "string", "expiry": "string"}.
-The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
-
-Text: {{{text}}}`,
-});
-
-const summarizeCertificateContentFlow = ai.defineFlow(
-  {
-    name: 'summarizeCertificateContentFlow',
-    inputSchema: SummarizeCertificateContentInputSchema,
-    outputSchema: SummarizeCertificateContentOutputSchema,
-  },
-  async input => {
-    const {output} = await summarizePrompt(input);
-    return output!;
-  }
-);
-
-
-// Text Extraction from Image Flow
-const ExtractTextFromImageInputSchema = z.object({
+const ProcessCertificateImageInputSchema = z.object({
   imageDataUri: z.string().describe("A photo of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
-export type ExtractTextFromImageInput = z.infer<typeof ExtractTextFromImageInputSchema>;
+export type ProcessCertificateImageInput = z.infer<typeof ProcessCertificateImageInputSchema>;
 
-const ExtractTextFromImageOutputSchema = z.object({
-  text: z.string().describe('The text extracted from the certificate image.'),
+const ProcessCertificateImageOutputSchema = z.object({
+  name: z.string().describe('The name of the certificate.'),
+  expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
+  extractedText: z.string().describe('The full text extracted from the certificate image.'),
 });
-export type ExtractTextFromImageOutput = z.infer<typeof ExtractTextFromImageOutputSchema>;
+export type ProcessCertificateImageOutput = z.infer<typeof ProcessCertificateImageOutputSchema>;
 
-export async function extractTextFromImage(input: ExtractTextFromImageInput): Promise<ExtractTextFromImageOutput> {
-  return extractTextFromImageFlow(input);
+export async function processCertificateImage(input: ProcessCertificateImageInput): Promise<ProcessCertificateImageOutput> {
+  return processCertificateImageFlow(input);
 }
 
-const extractTextPrompt = ai.definePrompt({
-  name: 'extractTextFromImagePrompt',
-  input: {schema: ExtractTextFromImageInputSchema},
-  output: {schema: ExtractTextFromImageOutputSchema},
-  prompt: `You are an OCR (Optical Character Recognition) expert. Extract all text from the following image of a document.
+const processImagePrompt = ai.definePrompt({
+  name: 'processCertificateImagePrompt',
+  input: {schema: ProcessCertificateImageInputSchema},
+  output: {schema: ProcessCertificateImageOutputSchema},
+  prompt: `You are an expert at processing documents. First, perform OCR on the following image to extract all text.
+Then, from the extracted text, find the Certificate Name and the Expiry Date.
 
-  Image: {{media url=imageDataUri}}`
+Return ONLY a JSON object with the structure:
+{
+  "name": "string",
+  "expiry": "string | null",
+  "extractedText": "string"
+}
+
+The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
+The extractedText field should contain all the text you found in the image.
+
+Image: {{media url=imageDataUri}}`,
 });
 
-const extractTextFromImageFlow = ai.defineFlow({
-    name: 'extractTextFromImageFlow',
-    inputSchema: ExtractTextFromImageInputSchema,
-    outputSchema: ExtractTextFromImageOutputSchema,
+const processCertificateImageFlow = ai.defineFlow(
+  {
+    name: 'processCertificateImageFlow',
+    inputSchema: ProcessCertificateImageInputSchema,
+    outputSchema: ProcessCertificateImageOutputSchema,
   },
-  async (input) => {
-    const {output} = await extractTextPrompt(input);
+  async input => {
+    const {output} = await processImagePrompt(input);
     return output!;
   }
 );
