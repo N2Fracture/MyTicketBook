@@ -6,8 +6,7 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
-const PENDING_NOTIFICATIONS_STORE_NAME = 'pending-notifications';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 interface CertificateDB extends DBSchema {
   [STORE_NAME]: {
@@ -15,15 +14,6 @@ interface CertificateDB extends DBSchema {
     value: Certificate;
     indexes: { 'by-title': string; 'by-expiryDate': string };
   };
-  [PENDING_NOTIFICATIONS_STORE_NAME]: {
-    key: string; // certificate id (tag)
-    value: {
-      tag: string;
-      title: string;
-      options: any; // NotificationOptions are complex, 'any' is fine for this client-side DB schema
-      snoozeUntil: number;
-    };
-  }
 }
 
 async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
@@ -34,16 +24,13 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
         store.createIndex('by-title', 'title');
         store.createIndex('by-expiryDate', 'expiryDate');
       }
-       if (oldVersion > 0 && oldVersion < 3) {
-        // This store was created incorrectly in v2, let's remove it if it exists
-        if(db.objectStoreNames.contains('snoozed-notifications')) {
-          db.deleteObjectStore('snoozed-notifications');
+      if (oldVersion < 4) {
+        // Clean up old stores from previous notification experiments
+        if (db.objectStoreNames.contains('snoozed-notifications')) {
+            db.deleteObjectStore('snoozed-notifications');
         }
-      }
-      if (oldVersion < 3) {
-        if (!db.objectStoreNames.contains(PENDING_NOTIFICATIONS_STORE_NAME)) {
-            // keyPath is 'tag' which will be the certificate ID string.
-            db.createObjectStore(PENDING_NOTIFICATIONS_STORE_NAME, { keyPath: 'tag' });
+        if (db.objectStoreNames.contains('pending-notifications')) {
+            db.deleteObjectStore('pending-notifications');
         }
       }
     },

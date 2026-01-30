@@ -10,12 +10,6 @@ async function registerPeriodicSync(registration: ServiceWorkerRegistration) {
         });
         console.log('Periodic sync for expirations registered!');
 
-        // @ts-ignore
-        await registration.periodicSync.register('snooze-check', {
-            minInterval: 60 * 1000, // 1 minute for testing
-        });
-        console.log('Periodic sync for snoozes registered!');
-
     } catch (e) {
         console.error('Periodic background sync could not be registered.', e);
     }
