@@ -22,6 +22,7 @@ import { processCertificateImage } from '@/ai/flows/summarize-certificate-conten
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -65,6 +66,7 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -156,14 +158,30 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
-      console.log('Image data URI that failed processing:', capturedImage);
-      const errorMessage = 'Could not extract text from the image. Please try again with a clearer picture or check your API quota.';
-      setProcessingError(errorMessage);
+      setProcessingError((error as Error).message || 'An unknown error occurred.');
+
       toast({
         variant: 'destructive',
-        title: 'Processing Failed',
-        description: errorMessage,
+        title: 'AI Extraction Failed',
+        description: "AI couldn't extract data. Please enter details manually.",
       });
+
+      const newCertificate: Certificate = {
+        id: crypto.randomUUID(),
+        title: 'New Scanned Certificate',
+        imageUrl: capturedImage,
+        imageHint: 'scanned certificate',
+        extractedText: 'AI processing failed. Text could not be extracted.',
+        category: 'Certification', // Default category
+        expiryDate: null,
+        pinned: false,
+      };
+
+      addCertificate(newCertificate);
+      
+      setIsOpen(false);
+      router.push(`/certificate/${encodeURIComponent(newCertificate.id)}`);
+
     } finally {
       setIsProcessing(false);
     }
@@ -287,20 +305,6 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
                     <Loader2 className="h-5 w-5 animate-spin" />
                     <span>Analyzing your document...</span>
                 </div>
-            )}
-
-            {processingError && !isProcessing && (
-              <>
-                <Alert variant="destructive">
-                    <AlertTitle>Processing Failed</AlertTitle>
-                    <AlertDescription>{processingError}</AlertDescription>
-                </Alert>
-                <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={handleRetake}>
-                        <RefreshCcw className="mr-2" /> Try Again
-                    </Button>
-                </div>
-              </>
             )}
 
             {!isProcessing && !processingError && extractedText && (
