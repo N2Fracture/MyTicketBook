@@ -140,7 +140,18 @@ export function AddCertificateDialog({ addCertificate, children }: AddCertificat
     setProcessingError(null);
     setStep('finalize');
     try {
-      const { name, expiry, extractedText } = await processCertificateImage({ imageDataUri: capturedImage });
+      const result = await processCertificateImage({ imageDataUri: capturedImage });
+
+      if (result.error) {
+        throw new Error(result.error);
+      }
+
+      const { name, expiry, extractedText } = result;
+      
+      if (!extractedText) {
+        throw new Error("AI processing failed. Text could not be extracted.");
+      }
+
       setExtractedText(extractedText);
 
       if (name) {

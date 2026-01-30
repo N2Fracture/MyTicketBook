@@ -17,9 +17,10 @@ const ProcessCertificateImageInputSchema = z.object({
 export type ProcessCertificateImageInput = z.infer<typeof ProcessCertificateImageInputSchema>;
 
 const ProcessCertificateImageOutputSchema = z.object({
-  name: z.string().describe('The name of the certificate.'),
+  name: z.string().describe('The name of the certificate.').optional(),
   expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
-  extractedText: z.string().describe('The full text extracted from the certificate image.'),
+  extractedText: z.string().describe('The full text extracted from the certificate image.').optional(),
+  error: z.string().optional(),
 });
 export type ProcessCertificateImageOutput = z.infer<typeof ProcessCertificateImageOutputSchema>;
 
@@ -30,7 +31,11 @@ export async function processCertificateImage(input: ProcessCertificateImageInpu
 const processImagePrompt = ai.definePrompt({
   name: 'processCertificateImagePrompt',
   input: {schema: ProcessCertificateImageInputSchema},
-  output: {schema: ProcessCertificateImageOutputSchema},
+  output: {schema: z.object({
+    name: z.string().describe('The name of the certificate.'),
+    expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
+    extractedText: z.string().describe('The full text extracted from the certificate image.'),
+  })},
   prompt: `You are an expert at processing documents. First, perform OCR on the following image to extract all text.
 Then, from the extracted text, find the Certificate Name and the Expiry Date.
 
@@ -54,7 +59,11 @@ const processCertificateImageFlow = ai.defineFlow(
     outputSchema: ProcessCertificateImageOutputSchema,
   },
   async input => {
-    const {output} = await processImagePrompt(input);
-    return output!;
+    try {
+        const {output} = await processImagePrompt(input);
+        return output!;
+    } catch (e) {
+        return { error: (e as Error).message };
+    }
   }
 );
