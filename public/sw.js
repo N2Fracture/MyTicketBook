@@ -1,72 +1,81 @@
-// public/sw.js
 
-// Import the IDB library using the method required for Service Workers
-self.importScripts('https://unpkg.com/idb@8.0.0/build/iife/index-min.js');
 
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
 const DB_VERSION = 1;
 
-async function getDb() {
-  // Use the global 'idb' object provided by the script
-  return self.idb.openDB(DB_NAME, DB_VERSION);
+// Using native IndexedDB to avoid external script loading issues.
+function getDb() {
+  return new Promise((resolve, reject) => {
+    const request = self.indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = (event) => reject('Error opening IndexedDB');
+    request.onsuccess = (event) => resolve(event.target.result);
+    // onupgradeneeded is handled by the main application code.
+  });
 }
 
-const getDaysUntilExpiry = (expiryDateStr) => {
-    if (!expiryDateStr) return Infinity;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    // Manually parse YYYY-MM-DD format
-    const parts = expiryDateStr.split('-').map(p => parseInt(p, 10));
-    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-    expiry.setHours(0, 0, 0, 0);
-    const diffTime = expiry.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-};
+async function getAllCertsFromDb(db) {
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.getAll();
+        request.onerror = (event) => reject('Error fetching all certificates from DB.');
+        request.onsuccess = (event) => resolve(event.target.result);
+    });
+}
+
+async function getCertFromDb(db, id) {
+     return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.get(id);
+        request.onerror = (event) => reject(`Error fetching certificate ${id} from DB.`);
+        request.onsuccess = (event) => resolve(event.target.result);
+    });
+}
+
 
 async function checkExpirations() {
+    console.log('Checking for expiring certificates...');
     try {
         const db = await getDb();
-        const certificates = await db.getAll(STORE_NAME);
-    
-        const expiringSoon = certificates.filter(c => {
-            if (!c.expiryDate) return false;
-            const days = getDaysUntilExpiry(c.expiryDate);
-            return days === 30 || days === 7 || days === 1 || days === 0;
-        });
+        const allCerts = await getAllCertsFromDb(db);
 
-        const promises = expiringSoon.map(cert => {
-            const days = getDaysUntilExpiry(cert.expiryDate);
-            let title;
-            let body;
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
 
-            if (days === 0) {
-                title = `"${cert.title}" expires today!`;
-                body = `Renew your certificate now to maintain your credentials.`;
-            } else {
-                title = `"${cert.title}" is expiring soon`;
-                body = `This certificate will expire in ${days} day${days > 1 ? 's' : ''}.`;
+        for (const cert of allCerts) {
+            if (!cert.expiryDate) continue;
+
+            const parts = cert.expiryDate.split('-').map(p => parseInt(p, 10));
+            const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+            expiry.setHours(0,0,0,0);
+
+            const diffTime = expiry.getTime() - now.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays >= 0 && (diffDays <= 1 || diffDays === 7 || diffDays === 30)) {
+                showNotification(cert, diffDays);
             }
-
-            const options = {
-                body: body,
-                icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
-                badge: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
-                data: {
-                    certificateId: cert.id,
-                },
-                actions: [
-                    { action: 'snooze', title: 'Snooze (2h)' },
-                    { action: 'view', title: 'View Certificate' },
-                ],
-            };
-            return self.registration.showNotification(title, options);
-        });
-        await Promise.all(promises);
-
-    } catch(e) {
-        console.error('Error checking expirations in Service Worker:', e);
+        }
+    } catch (e) {
+        console.error('Failed to check certificate expirations:', e);
     }
+}
+
+function showNotification(cert, daysUntilExpiry) {
+    const title = 'Certificate Expiring Soon!';
+    const body = daysUntilExpiry > 0 ? `${cert.title} will expire in ${daysUntilExpiry} day(s).` : `${cert.title} expires today.`;
+    const options = {
+        body: body,
+        icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
+        data: { certificateId: cert.id },
+        actions: [
+            { action: 'snooze', title: 'Snooze (2 hours)' },
+            { action: 'view', title: 'View Certificate' }
+        ]
+    };
+    self.registration.showNotification(title, options);
 }
 
 self.addEventListener('periodicsync', (event) => {
@@ -75,45 +84,55 @@ self.addEventListener('periodicsync', (event) => {
     }
 });
 
-// Also check when the service worker activates
-self.addEventListener('activate', (event) => {
+self.addEventListener('push', (event) => {
     event.waitUntil(checkExpirations());
 });
 
 self.addEventListener('notificationclick', (event) => {
-    const notification = event.notification;
-    const certificateId = notification.data.certificateId;
-    notification.close();
+    event.notification.close();
+    const certId = event.notification.data.certificateId;
+    const action = event.action;
 
-    if (event.action === 'snooze') {
-        // Snooze for 2 hours. Note: This is not guaranteed to execute if the device
-        // terminates the service worker, but it's the simplest approach.
-        setTimeout(() => {
-            self.registration.showNotification(notification.title, {
-                body: notification.body,
-                icon: notification.icon,
-                badge: notification.badge,
-                data: notification.data,
-                actions: notification.actions
-            });
-        }, 2 * 60 * 60 * 1000);
-    } else {
-        // This handles both the 'view' action and clicking the notification body
+    if (action === 'snooze') {
+        const snoozeTime = 2 * 60 * 60 * 1000; // 2 hours
+        console.log(`Snoozing notification for certificate ${certId} for 2 hours.`);
+        // Note: setTimeout is not reliable in service workers for long durations
+        // as the worker may be terminated. This is a best-effort implementation.
+        setTimeout(async () => {
+            try {
+                const db = await getDb();
+                const cert = await getCertFromDb(db, certId);
+                if (cert && cert.expiryDate) {
+                    const parts = cert.expiryDate.split('-').map(p => parseInt(p, 10));
+                    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+                    const now = new Date();
+                    const diffTime = expiry.getTime() - now.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    showNotification(cert, diffDays);
+                }
+            } catch (e) {
+                console.error('Error showing snoozed notification:', e);
+            }
+        }, snoozeTime);
+
+    } else { // 'view' or body click
+        const urlToOpen = new URL(`/certificate/${encodeURIComponent(certId)}`, self.location.origin).href;
+
         event.waitUntil(
-            clients.matchAll({ type: 'window' }).then((clientList) => {
-                const urlToOpen = new URL(`/certificate/${encodeURIComponent(certificateId)}`, self.location.origin).href;
-                
-                // Check if a window is already open at the target URL and focus it
-                for (const client of clientList) {
-                    if (client.url === urlToOpen && 'focus' in client) {
-                        return client.focus();
+            self.clients.matchAll({
+                type: 'window',
+                includeUncontrolled: true
+            }).then((clientList) => {
+                if (clientList.length > 0) {
+                    let client = clientList[0];
+                    for (let i = 0; i < clientList.length; i++) {
+                        if (clientList[i].focused) {
+                            client = clientList[i];
+                        }
                     }
+                    return client.focus().then(c => c.navigate(urlToOpen));
                 }
-                
-                // If not, open a new window
-                if (clients.openWindow) {
-                    return clients.openWindow(urlToOpen);
-                }
+                return self.clients.openWindow(urlToOpen);
             })
         );
     }
