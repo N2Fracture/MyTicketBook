@@ -1,136 +1,135 @@
 'use strict';
 
-const DB_NAME = 'certificate-vault-db';
-const STORE_NAME = 'certificates';
-const DB_VERSION = 4;
-
-const CERTIFICATION_THRESHOLDS = [60, 30, 7, 1];
-const ORIENTATION_THRESHOLDS = [30, 7, 1];
-
-
-function openDb() {
+// This is a tiny, self-contained IndexedDB wrapper.
+// We can't use imports in the SW, so this is safer than importScripts.
+function openDB(dbName, version, { upgrade }) {
     return new Promise((resolve, reject) => {
-        const request = self.indexedDB.open(DB_NAME, DB_VERSION);
+        const request = self.indexedDB.open(dbName, version);
         request.onerror = () => reject(request.error);
         request.onsuccess = () => resolve(request.result);
         request.onupgradeneeded = (event) => {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-                store.createIndex('by-title', 'title');
-                store.createIndex('by-expiryDate', 'expiryDate');
-            }
-             if (db.objectStoreNames.contains('snoozed-notifications')) {
-                db.deleteObjectStore('snoozed-notifications');
-            }
-             if (db.objectStoreNames.contains('pending-notifications')) {
-                db.deleteObjectStore('pending-notifications');
+            if (upgrade) {
+                upgrade(request.result, event.oldVersion, event.newVersion, request.transaction);
             }
         };
     });
 }
 
-const getDaysUntilExpiry = (expiryDate) => {
+const DB_NAME = 'certificate-vault-db';
+const STORE_NAME = 'certificates';
+const DB_VERSION = 5; // Must match src/lib/db.ts
+
+// --- Utility Functions ---
+
+function getDaysUntilExpiry(expiryDate) {
     if (!expiryDate) return Infinity;
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const expiry = new Date(expiryDate);
-    const diffTime = expiry.getTime() - now.getTime();
+    const diffTime = expiry.getTime() - today.getTime();
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 };
 
-async function checkExpirations() {
-    console.log('SW: Checking for expiring certificates...');
+
+// --- Core Notification Logic ---
+
+async function processExpiries() {
+    console.log('Service Worker: Checking for expiring certificates...');
     try {
-        const db = await openDb();
+        const db = await openDB(DB_NAME, DB_VERSION, {});
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        const certs = await store.getAll();
+        const allCerts = await store.getAll();
 
-        for (const cert of certs) {
-            if (!cert.expiryDate) continue;
+        if (!allCerts || allCerts.length === 0) {
+            console.log('Service Worker: No certificates found to check.');
+            return;
+        }
 
-            const daysUntilExpiry = getDaysUntilExpiry(cert.expiryDate);
-            if (daysUntilExpiry < 0) continue;
-
-            const thresholds = cert.category === 'Certification'
-                ? CERTIFICATION_THRESHOLDS
-                : ORIENTATION_THRESHOLDS;
-            
-            let thresholdToSend = null;
-            for (const t of thresholds) {
-                 if (daysUntilExpiry <= t) {
-                    thresholdToSend = t;
-                } else {
-                    break;
-                }
+        for (const cert of allCerts) {
+            if (!cert.expiryDate) {
+                continue;
             }
-            
-            if (thresholdToSend !== null) {
-                if (!cert.notificationsSent) {
-                    cert.notificationsSent = [];
-                }
 
-                if (!cert.notificationsSent.includes(thresholdToSend)) {
-                    let title;
-                    let body;
-                    const pluralDays = daysUntilExpiry === 1 ? 'day' : 'days';
+            const daysRemaining = getDaysUntilExpiry(cert.expiryDate);
+            if (daysRemaining < 0) {
+                continue; // Certificate has already expired
+            }
 
-                    if (cert.category === 'Certification') {
-                        title = '⚠️ Renewal Window Open';
-                    } else { // Orientation
-                        title = '📅 Site Reminder';
-                    }
+            const thresholds = cert.type === 'Certification' ? [60, 30, 7, 1] : [30, 7, 1];
 
-                    if (daysUntilExpiry === 0) {
-                        body = `${cert.title} expires today.`;
+            // Find the most relevant, un-notified threshold that has been crossed
+            for (const threshold of thresholds) {
+                if (daysRemaining <= threshold && !(cert.notifiedSteps || []).includes(threshold)) {
+                    const certTypeString = cert.type.toLowerCase();
+                    let title = '';
+                    let body = '';
+
+                    if (threshold === 60) {
+                        title = 'Early Warning';
+                        body = `Your certification "${cert.title}" expires in 2 months.`;
+                    } else if (daysRemaining === 1) {
+                        title = "Urgent";
+                        body = `Your ${certTypeString} "${cert.title}" expires tomorrow!`;
+                    } else if (daysRemaining === 0) {
+                        title = 'Urgent';
+                        body = `Your ${certTypeString} "${cert.title}" expires today!`;
                     } else {
-                        body = `${cert.title} expires in ${daysUntilExpiry} ${pluralDays}.`;
+                        title = cert.type === 'Certification' ? '⚠️ Renewal Window Open' : '📅 Site Reminder';
+                        body = `Your ${certTypeString} "${cert.title}" expires in ${daysRemaining} day${daysRemaining > 1 ? 's' : ''}.`;
                     }
                     
-                    const options = {
+                    const notificationOptions = {
                         body: body,
                         icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
                         data: {
-                            url: `/certificate/${encodeURIComponent(cert.id)}`
+                            url: `/certificate/${encodeURIComponent(cert.id)}`,
                         },
-                        actions: [
-                            { action: 'view', title: 'View Certificate' }
-                        ]
                     };
 
-                    await self.registration.showNotification(title, options);
+                    await self.registration.showNotification(title, notificationOptions);
 
-                    cert.notificationsSent.push(thresholdToSend);
-                    await store.put(cert);
+                    // Update the certificate in DB to prevent re-notifying for this threshold
+                    const updatedCert = {
+                        ...cert,
+                        notifiedSteps: [...(cert.notifiedSteps || []), threshold],
+                    };
+                    await store.put(updatedCert);
+                    
+                    console.log(`Service Worker: Sent ${threshold}-day notification for "${cert.title}".`);
+
+                    // Break to only send one notification per certificate per check
+                    break;
                 }
             }
         }
         await tx.done;
     } catch (error) {
-        console.error('SW: Error checking expirations:', error);
+        console.error('Service Worker: Error during processExpiries():', error);
     }
 }
 
 
+// --- Service Worker Event Listeners ---
+
 self.addEventListener('install', (event) => {
-    console.log('SW: Install event');
-    event.waitUntil(self.skipWaiting());
+    console.log('Service Worker: Install event');
+    event.waitUntil(self.skipWaiting()); // Activate worker immediately
 });
 
 self.addEventListener('activate', (event) => {
-    console.log('SW: Activate event');
+    console.log('Service Worker: Activate event');
     event.waitUntil(
         self.clients.claim().then(() => {
-            return checkExpirations();
+            return processExpiries();
         })
     );
 });
 
 self.addEventListener('periodicsync', (event) => {
+    console.log('Service Worker: Periodic sync event received for tag:', event.tag);
     if (event.tag === 'check-expirations') {
-        console.log('SW: Periodic sync event for check-expirations');
-        event.waitUntil(checkExpirations());
+        event.waitUntil(processExpiries());
     }
 });
 
@@ -138,29 +137,23 @@ self.addEventListener('periodicsync', (event) => {
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const urlToOpen = event.notification.data.url;
-
+    
     event.waitUntil(
-        clients.matchAll({
-            type: 'window',
-            includeUncontrolled: true
-        }).then((clientList) => {
-            if (clientList.length > 0) {
-                let client = clientList.find(c => c.url.includes(urlToOpen) && 'focus' in c);
-                if (client) {
-                    client.focus();
-                } else {
-                     client = clientList[0];
-                    client.navigate(urlToOpen).then(c => c.focus());
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+            // Check if a window is already open.
+            for (const client of windowClients) {
+                if (client.url.endsWith('/') && 'focus' in client) {
+                    return client.focus().then(c => c.navigate(urlToOpen));
                 }
-            } else {
-                clients.openWindow(urlToOpen);
+            }
+            // If not, open a new window.
+            if (clients.openWindow) {
+                return clients.openWindow(urlToOpen);
             }
         })
     );
 });
 
-
-// Basic fetch handler to satisfy PWA installability criteria
 self.addEventListener('fetch', (event) => {
-    return;
+  event.respondWith(fetch(event.request));
 });
