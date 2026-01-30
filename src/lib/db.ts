@@ -6,8 +6,8 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
-const SNOOZE_STORE_NAME = 'snoozed-notifications';
-const DB_VERSION = 2;
+const PENDING_NOTIFICATIONS_STORE_NAME = 'pending-notifications';
+const DB_VERSION = 3;
 
 interface CertificateDB extends DBSchema {
   [STORE_NAME]: {
@@ -15,22 +15,36 @@ interface CertificateDB extends DBSchema {
     value: Certificate;
     indexes: { 'by-title': string; 'by-expiryDate': string };
   };
-  [SNOOZE_STORE_NAME]: {
-    key: number;
-    value: any;
+  [PENDING_NOTIFICATIONS_STORE_NAME]: {
+    key: string; // certificate id (tag)
+    value: {
+      tag: string;
+      title: string;
+      options: any; // NotificationOptions are complex, 'any' is fine for this client-side DB schema
+      snoozeUntil: number;
+    };
   }
 }
 
 async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
   const db = await openDB<CertificateDB>(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion) {
+    upgrade(db, oldVersion, newVersion, transaction) {
       if (oldVersion < 1) {
         const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
         store.createIndex('by-title', 'title');
         store.createIndex('by-expiryDate', 'expiryDate');
       }
-      if (oldVersion < 2) {
-        db.createObjectStore(SNOOZE_STORE_NAME, { keyPath: 'id', autoIncrement: true });
+       if (oldVersion > 0 && oldVersion < 3) {
+        // This store was created incorrectly in v2, let's remove it if it exists
+        if(db.objectStoreNames.contains('snoozed-notifications')) {
+          db.deleteObjectStore('snoozed-notifications');
+        }
+      }
+      if (oldVersion < 3) {
+        if (!db.objectStoreNames.contains(PENDING_NOTIFICATIONS_STORE_NAME)) {
+            // keyPath is 'tag' which will be the certificate ID string.
+            db.createObjectStore(PENDING_NOTIFICATIONS_STORE_NAME, { keyPath: 'tag' });
+        }
       }
     },
   });
