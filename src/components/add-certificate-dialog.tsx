@@ -12,12 +12,13 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -37,13 +38,13 @@ const formSchema = z.object({
         if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
           return false;
         }
-        const today = new Date();
-        today.setHours(0,0,0,0);
-        return date >= today;
+        // Allow past dates for editing, but for new certs, future is better.
+        // For simplicity, we allow any valid date. The expiry logic handles past dates.
+        return true;
       } catch {
         return false;
       }
-    }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
+    }, { message: 'Please enter a valid date in DD/MM/YYYY format.' }),
   type: z.enum(['Orientation', 'Certification'], {
     required_error: 'You must select a type.',
   }),
@@ -56,7 +57,7 @@ interface AddCertificateDialogProps {
 
 export function AddCertificateDialog({ onCertificateAdded, children }: AddCertificateDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'finalize'>('method');
+  const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -139,80 +140,64 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
     if (!capturedImage) return;
     setIsProcessing(true);
     setProcessingError(null);
-    setStep('finalize');
+    setStep('finalize'); // Show spinner UI
+
     try {
       const result = await processCertificateImage({ imageDataUri: capturedImage });
 
       if (result.error || !result.extractedText) {
         const errorMsg = result.error || "AI processing failed. Text could not be extracted.";
-        
-        // Handle rate-limiting gracefully without throwing an error
-        if (errorMsg.includes("429 Too Many Requests")) {
-            toast({
-                variant: 'destructive',
-                title: 'AI Rate Limit Exceeded',
-                description: "You've made too many requests. Switching to manual entry.",
-            });
-        } else {
-             toast({
-                variant: 'destructive',
-                title: 'AI Extraction Failed',
-                description: "AI couldn't extract data. Please enter details manually.",
-            });
-        }
+        toast({
+            variant: 'destructive',
+            title: 'AI Extraction Failed',
+            description: "AI couldn't extract data. Switching to manual entry.",
+        });
         console.error('Error processing certificate image:', errorMsg);
-        setProcessingError(errorMsg);
-
-
-        const newCertificate: Certificate = {
-          id: crypto.randomUUID(),
-          title: 'New Scanned Certificate',
-          imageUrl: capturedImage,
-          imageHint: 'scanned certificate',
-          extractedText: 'AI processing failed. Text could not be extracted.',
-          type: 'Certification', // Default type
-          expiryDate: null,
-          pinned: false,
-          notifiedSteps: [],
-        };
         
-        const newId = await addCertificate(newCertificate);
-        onCertificateAdded();
-        setIsOpen(false);
-        router.push(`/certificate/${encodeURIComponent(newId)}`);
+        // Let user fill out manually, but keep the image
+        setExtractedText('AI processing failed. Text could not be extracted.');
+        form.setValue('title', 'New Certificate');
+        form.setValue('type', 'Certification');
+        setIsProcessing(false);
+        setStep('finalize'); // Go to the form for manual entry
+
       } else {
         const { name, expiry, extractedText, type } = result;
 
         setExtractedText(extractedText);
 
-        if (name) {
-          form.setValue('title', name, { shouldValidate: true });
-        }
-        if (type) {
-            form.setValue('type', type);
-        }
+        if (name) form.setValue('title', name, { shouldValidate: true });
+        if (type) form.setValue('type', type);
+        
+        let expiryFound = false;
         if (expiry) {
           try {
               const [year, month, day] = expiry.split('-');
               if (year && month && day) {
                   form.setValue('expiryDate', `${day}/${month}/${year}`);
+                  expiryFound = true;
               }
           } catch (e) {
               console.error("Error parsing date from AI:", e);
           }
         }
+        
+        setIsProcessing(false); // AI call is done.
+
+        if (!expiryFound) {
+            setStep('confirm-expiry'); // Go to dedicated expiry confirmation step
+        }
+        // If expiry was found, we stay on the 'finalize' step, and the form will appear.
       }
     } catch (error) {
       console.error('Error processing certificate image:', error);
-      setProcessingError((error as Error).message || 'An unknown error occurred.');
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'An unexpected error occurred while saving. Please try again.',
+        description: 'An unexpected error occurred during processing. Please try again.',
       });
-      handleRetake();
-    } finally {
       setIsProcessing(false);
+      handleRetake();
     }
   };
 
@@ -256,13 +241,13 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
   
   const resetAll = () => {
     handleRetake();
-    setIsProcessing(false);
+    setIsOpen(false);
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={open => {
-        setIsOpen(open);
         if (!open) resetAll();
+        setIsOpen(open);
     }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[640px]">
@@ -335,9 +320,76 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
           </div>
         )}
 
+        {step === 'confirm-expiry' && capturedImage && (
+            <div className="space-y-4 pt-4">
+                 <DialogHeader>
+                    <DialogTitle>Confirm Expiry Date</DialogTitle>
+                    <DialogDescription>
+                        We couldn&apos;t detect an expiry date. Please enter one or select an option below.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
+                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                </div>
+                 <Form {...form}>
+                     <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
+                         <FormField
+                            control={form.control}
+                            name="expiryDate"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Expiry Date</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        placeholder="DD / MM / YYYY"
+                                        inputMode="numeric"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        onChange={(e) => {
+                                            const inputVal = e.target.value;
+                                            const digitsOnly = inputVal.replace(/\D/g, '');
+                                            let formatted = '';
+                                            if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
+                                            if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
+                                            if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
+                                            field.onChange(formatted);
+                                        }}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <Button type="submit" className="w-full">
+                            Confirm Date &amp; Continue
+                            <ArrowRight className="ml-2" />
+                        </Button>
+                     </form>
+                 </Form>
+                 <div className="relative py-2">
+                    <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">Or</span>
+                    </div>
+                </div>
+                 <div className="grid grid-cols-2 gap-2">
+                     <Button variant="secondary" onClick={() => { form.setValue('expiryDate', null); setStep('finalize'); }}>
+                        N/A (No Expiry)
+                    </Button>
+                     <Button variant="secondary" onClick={() => { form.setValue('expiryDate', '31/12/9999'); setStep('finalize'); }}>
+                        Permanent
+                    </Button>
+                 </div>
+            </div>
+        )}
+
         {step === 'finalize' && (
            <div className="space-y-6">
-            {capturedImage && <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />}
+            {capturedImage && 
+                <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
+                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                </div>
+            }
             
             {isProcessing && (
                 <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
@@ -346,7 +398,7 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                 </div>
             )}
 
-            {!isProcessing && !processingError && extractedText && (
+            {!isProcessing && extractedText && (
                 <>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -379,17 +431,13 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                                     <FormControl>
                                       <RadioGroupItem value="Certification" />
                                     </FormControl>
-                                    <FormLabel className="font-normal">
-                                      Certification
-                                    </FormLabel>
+                                    <FormLabel className="font-normal">Certification</FormLabel>
                                   </FormItem>
                                   <FormItem className="flex items-center space-x-3 space-y-0">
                                     <FormControl>
                                       <RadioGroupItem value="Orientation" />
                                     </FormControl>
-                                    <FormLabel className="font-normal">
-                                      Orientation
-                                    </FormLabel>
+                                    <FormLabel className="font-normal">Orientation</FormLabel>
                                   </FormItem>
                                 </RadioGroup>
                               </FormControl>
@@ -413,15 +461,9 @@ export function AddCertificateDialog({ onCertificateAdded, children }: AddCertif
                                             const inputVal = e.target.value;
                                             const digitsOnly = inputVal.replace(/\D/g, '');
                                             let formatted = '';
-                                            if (digitsOnly.length > 0) {
-                                                formatted = digitsOnly.slice(0, 2);
-                                            }
-                                            if (digitsOnly.length > 2) {
-                                                formatted += '/' + digitsOnly.slice(2, 4);
-                                            }
-                                            if (digitsOnly.length > 4) {
-                                                formatted += '/' + digitsOnly.slice(4, 8);
-                                            }
+                                            if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
+                                            if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
+                                            if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
                                             field.onChange(formatted);
                                         }}
                                     />
