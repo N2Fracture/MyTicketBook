@@ -15,13 +15,15 @@ import {
   DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
-import { Plus, MoreVertical, Search, ArrowUpDown } from 'lucide-react';
+import { Plus, MoreVertical, Search, ArrowUpDown, Bell } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface HeaderProps {
   addCertificateCallback: () => void;
@@ -32,6 +34,24 @@ interface HeaderProps {
 }
 
 export default function Header({ addCertificateCallback, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
+  const { toast } = useToast();
+
+  const handleTestNotification = () => {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'TEST_NOTIFICATION' });
+      toast({
+        title: 'Test Notification Sent',
+        description: 'Check your device notifications.',
+      });
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Service Worker not active',
+        description: 'Cannot send notification. Try reloading the page.',
+      });
+    }
+  };
+
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40">
       <div className="container mx-auto px-4">
@@ -51,6 +71,13 @@ export default function Header({ addCertificateCallback, searchQuery, setSearchQ
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
+                <AddCertificateDialog onCertificateAdded={addCertificateCallback}>
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Plus className="mr-2" />
+                        Add Certificate
+                    </DropdownMenuItem>
+                </AddCertificateDialog>
+
                 <Popover>
                     <PopoverTrigger asChild>
                         <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
@@ -90,12 +117,12 @@ export default function Header({ addCertificateCallback, searchQuery, setSearchQ
                     </DropdownMenuPortal>
                 </DropdownMenuSub>
                 
-                <AddCertificateDialog onCertificateAdded={addCertificateCallback}>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        <Plus className="mr-2" />
-                        Add Certificate
-                    </DropdownMenuItem>
-                </AddCertificateDialog>
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem onClick={handleTestNotification}>
+                    <Bell className="mr-2" />
+                    Test Notification
+                </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
