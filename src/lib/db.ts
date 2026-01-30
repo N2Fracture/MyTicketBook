@@ -6,7 +6,8 @@ import { initialCertificates } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const STORE_NAME = 'certificates';
-const DB_VERSION = 1;
+const SNOOZE_STORE_NAME = 'snoozed-notifications';
+const DB_VERSION = 2;
 
 interface CertificateDB extends DBSchema {
   [STORE_NAME]: {
@@ -14,6 +15,10 @@ interface CertificateDB extends DBSchema {
     value: Certificate;
     indexes: { 'by-title': string; 'by-expiryDate': string };
   };
+  [SNOOZE_STORE_NAME]: {
+    key: number;
+    value: any;
+  }
 }
 
 async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
@@ -23,6 +28,9 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
         const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
         store.createIndex('by-title', 'title');
         store.createIndex('by-expiryDate', 'expiryDate');
+      }
+      if (oldVersion < 2) {
+        db.createObjectStore(SNOOZE_STORE_NAME, { keyPath: 'id', autoIncrement: true });
       }
     },
   });
