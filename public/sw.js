@@ -1,38 +1,16 @@
-// This service worker handles background tasks like notifications and web share targets.
+// Use importScripts to load the idb library from a CDN
+importScripts('https://cdn.jsdelivr.net/npm/idb@8/build/iife/index.js');
 
 const DB_NAME = 'certificate-vault-db';
 const CERTIFICATES_STORE = 'certificates';
-const DB_VERSION = 7;
-const SHARE_CACHE_NAME = 'shared-files-cache';
-const SHARED_IMAGE_KEY = '/shared-image';
+const DB_VERSION = 7; 
 
-/**
- * Provides a promise-based interface to IndexedDB.
- * This is a raw implementation to avoid external dependencies in the service worker.
- */
-const idb = {
-    open: () => new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-    }),
-    getAll: (db) => new Promise((resolve, reject) => {
-        const transaction = db.transaction(CERTIFICATES_STORE, 'readonly');
-        const store = transaction.objectStore(CERTIFICATES_STORE);
-        const request = store.getAll();
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-    }),
-    put: (db, item) => new Promise((resolve, reject) => {
-        const transaction = db.transaction(CERTIFICATES_STORE, 'readwrite');
-        const store = transaction.objectStore(CERTIFICATES_STORE);
-        const request = store.put(item);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-    }),
-};
+// Simplified DB access for the worker
+async function getDb() {
+  // idb is now available as a global
+  return idb.openDB(DB_NAME, DB_VERSION);
+}
 
-// Standard service worker lifecycle events
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
@@ -41,113 +19,87 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(clients.claim());
 });
 
-/**
- * Intercepts fetch requests. Specifically used to handle POST requests from the Web Share Target API.
- */
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Check if it's a share request to the root URL
+  // Intercept the POST request from the Share Target API
   if (event.request.method === 'POST' && url.pathname === '/') {
-    event.respondWith(
-      (async () => {
+    event.respondWith((async () => {
+      try {
         const formData = await event.request.formData();
         const file = formData.get('file');
-
-        if (file) {
-          const cache = await caches.open(SHARE_CACHE_NAME);
-          const response = new Response(file, {
-            headers: { 'Content-Type': file.type, 'Content-Length': file.size },
-          });
-          await cache.put(SHARED_IMAGE_KEY, response);
+        if (!file) {
+          return new Response('File not found in form data.', { status: 400 });
         }
-        
-        // Redirect to the home page to process the shared image
+        // Store the shared file in a temporary cache
+        const cache = await caches.open('shared-files-cache');
+        await cache.put('/shared-image', new Response(file));
+        // Redirect to the home page; the app will handle picking up the file
         return Response.redirect('/', 303);
-      })()
-    );
+      } catch (error) {
+        console.error('Error handling shared file:', error);
+        return new Response('Error processing shared file.', { status: 500 });
+      }
+    })());
+    return;
   }
+
+  // For other requests, you might add cache-first strategies here if needed
+  event.respondWith(fetch(event.request));
 });
 
-/**
- * Handles periodic background sync events to check for certificate expirations.
- */
+
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
     event.waitUntil(checkAndSendNotifications());
   }
 });
 
-/**
- * Handles clicks on notifications, focusing or opening the app to the relevant certificate.
- */
-self.addEventListener('notificationclick', event => {
-    event.notification.close();
-    const urlToOpen = event.notification.data.url || '/';
-    event.waitUntil(
-        clients.matchAll({
-            type: 'window',
-            includeUncontrolled: true
-        }).then(clientList => {
-            if (clientList.length > 0) {
-                let client = clientList[0];
-                for (let i = 0; i < clientList.length; i++) {
-                    if (clientList[i].focused) {
-                        client = clientList[i];
-                    }
-                }
-                client.navigate(urlToOpen);
-                return client.focus();
-            }
-            return clients.openWindow(urlToOpen);
-        })
-    );
-});
-
-/**
- * Checks all certificates in the database and sends notifications for those nearing expiry.
- */
 async function checkAndSendNotifications() {
-  const db = await idb.open();
-  const certificates = await idb.getAll(db);
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
+  try {
+    const db = await getDb();
+    const certificates = await db.getAll(CERTIFICATES_STORE);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
 
-  for (const cert of certificates) {
-    if (!cert.expiryDate) continue;
+    for (const cert of certificates) {
+      if (!cert.expiryDate) continue;
 
-    const expiry = new Date(cert.expiryDate);
-    const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays < 0) continue;
+      const expiry = new Date(cert.expiryDate);
+      const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
-    const lowerTitle = cert.title.toLowerCase();
-    const isSpecialCert = (lowerTitle.includes('first aid') || lowerTitle.includes('h2s')) && cert.type === 'Certification';
-    
-    const notificationThresholds = isSpecialCert
-        ? [60, 30, 7, 1]  // Ladder for special certifications
-        : [30, 7, 1];     // Ladder for all other types
+      // Define notification ladders
+      let notificationThresholds = [30, 7, 1]; // Default for Orientations
+      
+      const lowerText = cert.extractedText ? cert.extractedText.toLowerCase() : '';
+      if (cert.type === 'Certification' && (lowerText.includes('first aid') || lowerText.includes('h2s'))) {
+        notificationThresholds = [60, 30, 7, 1];
+      }
 
-    for (const days of notificationThresholds) {
-      if (diffDays <= days && !(cert.notifiedSteps || []).includes(days)) {
-        
-        let message = `Your "${cert.title}" certificate expires in ${diffDays} day${diffDays > 1 ? 's' : ''}.`;
-        if (diffDays === 0) {
-          message = `Your "${cert.title}" certificate expires today.`;
+      for (const days of notificationThresholds) {
+        if (diffDays > 0 && diffDays <= days && !cert.notifiedSteps.includes(days)) {
+          self.registration.showNotification('Certificate Expiring Soon', {
+            body: `Your certificate "${cert.title}" expires in ${diffDays} days.`,
+            data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
+            tag: `cert-expiry-${cert.id}-${days}` // Use a tag to prevent duplicate notifications
+          });
+          
+          // Mark this notification as sent
+          cert.notifiedSteps.push(days);
+          await db.put(CERTIFICATES_STORE, cert);
+          
+          break; // Only send one notification per check
         }
-
-        self.registration.showNotification('Certificate Expiring Soon', {
-          body: message,
-          data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
-          icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V'
-        });
-        
-        if (!cert.notifiedSteps) {
-            cert.notifiedSteps = [];
-        }
-        cert.notifiedSteps.push(days);
-        await idb.put(db, cert);
-        
-        break; // Only send one notification per check to avoid spamming the user
       }
     }
+  } catch (error) {
+    console.error('Failed to check for expirations:', error);
   }
 }
+
+// Handle notification clicks
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil(
+        clients.openWindow(event.notification.data.url || '/')
+    );
+});
