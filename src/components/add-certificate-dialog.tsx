@@ -17,7 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, FileText } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -309,7 +309,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         Upload from File
                     </Button>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*,application/pdf" className="hidden" />
+                <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*" className="hidden" />
             </div>
         )}
 
@@ -349,20 +349,18 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'confirm' && capturedImage && (
           <div className="space-y-4">
-             {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
-                <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground aspect-video">
-                    <FileText className="h-16 w-16" />
-                    <p className="mt-4 text-sm font-medium">PDF file ready for processing</p>
-                </div>
-            ) : (
-                <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
-            )}
+            <div className="relative w-full aspect-video bg-background rounded-md overflow-hidden flex items-center justify-center border">
+              <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md object-contain" />
+            </div>
+            <DialogDescription className="text-center">
+              A preview of your captured image.
+            </DialogDescription>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={handleRetake}>
                 <RefreshCcw className="mr-2" /> Retake
               </Button>
               <Button onClick={handleProcessImage}>
-                <Check className="mr-2" /> {capturedImage.startsWith('data:application/pdf') ? 'Use PDF' : 'Use Photo'}
+                <Check className="mr-2" /> Confirm and Process
               </Button>
             </div>
           </div>
@@ -377,14 +375,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     </DialogDescription>
                 </DialogHeader>
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
-                        <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
-                            <FileText className="h-16 w-16" />
-                            <p className="mt-4 text-sm font-medium">PDF file</p>
-                        </div>
-                    ) : (
-                        <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
-                    )}
+                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
                 </div>
                  <Form {...form}>
                      <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
@@ -442,14 +433,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
            <div className="space-y-6">
             {capturedImage && 
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                     {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
-                        <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
-                            <FileText className="h-16 w-16" />
-                             <p className="mt-4 text-sm font-medium">PDF file</p>
-                        </div>
-                    ) : (
-                        <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
-                    )}
+                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
                 </div>
             }
             
@@ -550,5 +534,3 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     </Dialog>
   );
 }
-
-    
