@@ -81,25 +81,4 @@
   body {
     @apply bg-background text-foreground;
   }
-  
-  .is-landscape-fullscreen header,
-  .is-landscape-fullscreen .certificate-details-content {
-    display: none;
-  }
-
-  .is-landscape-fullscreen .certificate-image-container {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background: #000;
-    border-radius: 0;
-    border: none;
-  }
-
-  .is-landscape-fullscreen .certificate-image-container .close-fullscreen-btn {
-    display: flex;
-  }
-  .certificate-image-container .close-fullscreen-btn {
-    display: none;
-  }
 }

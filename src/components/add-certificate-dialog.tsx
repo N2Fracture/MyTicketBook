@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,7 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, Smartphone } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -25,7 +25,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
-import { useOrientation } from '@/hooks/use-orientation';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -72,7 +71,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const viewfinderRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const router = useRouter();
-  const isLandscape = useOrientation();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -99,38 +97,49 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   }, [initialImage, open]);
 
+  const startCamera = useCallback(async () => {
+    // Stop any existing tracks first
+    if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: 'environment',
+                aspectRatio: { ideal: 1.6 },
+                width: { ideal: 1920 },
+            },
+        });
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+        }
+    } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+            variant: 'destructive',
+            title: 'Camera access denied',
+            description: 'Please grant camera permission in your browser settings.',
+        });
+    }
+  }, [toast]);
+
   useEffect(() => {
     if (open && step === 'scan') {
-      const getCameraPermission = async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: 'environment',
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-            },
-          });
-          setHasCameraPermission(true);
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-          }
-        } catch (error) {
-          console.error('Error accessing camera:', error);
-          setHasCameraPermission(false);
-          toast({
-            variant: 'destructive',
-            title: 'Camera not available',
-            description: 'Please use Gallery Import',
-          });
-          setStep('method');
-        }
-      };
-      getCameraPermission();
+      startCamera();
     } else if (!open || step !== 'scan') {
-      const stream = videoRef.current?.srcObject as MediaStream;
-      stream?.getTracks().forEach(track => track.stop());
+      // Cleanup camera stream when dialog is closed or step changes
+      if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+      }
     }
-  }, [open, step, toast]);
+  }, [open, step, startCamera]);
+
 
     const handleCapture = () => {
         const video = videoRef.current;
@@ -315,7 +324,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         if (!open) resetAll(true);
         else onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-[90vw] sm:max-h-[90vh] lg:max-w-4xl">
+      <DialogContent className="sm:max-w-[90vw] lg:max-w-4xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Certificate</DialogTitle>
         </DialogHeader>
@@ -339,49 +348,51 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'scan' && (
           <div className="space-y-4">
-            {!isLandscape ? (
-                 <div className="aspect-video flex flex-col items-center justify-center text-center bg-muted rounded-md p-4">
-                    <Smartphone className="h-16 w-16 mb-4 text-muted-foreground animate-pulse" />
-                    <p className="text-lg font-medium text-muted-foreground">Please rotate your device to landscape for the best scanning experience.</p>
-                </div>
-            ) : (
-                <div className="w-full aspect-video flex flex-row items-stretch justify-center gap-2">
-                    <div className="relative flex-grow h-full bg-muted rounded-md overflow-hidden flex items-center justify-center">
-                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-                        {hasCameraPermission && (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 pointer-events-none">
-                                <div
-                                    ref={viewfinderRef}
-                                    className={cn(
-                                        "w-[95%] aspect-[1.6/1] max-h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
-                                        isFlashing && "border-green-500 bg-green-500/20"
-                                    )}
-                                >
-                                    <div className="text-white bg-black/50 px-4 py-2 rounded-lg">
-                                        <p>Align certificate within the smart guide</p>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                         {hasCameraPermission === false && (
-                            <Alert variant="destructive" className="w-auto m-4">
-                            <Camera className="h-4 w-4" />
-                            <AlertTitle>Camera Access Denied</AlertTitle>
-                            <AlertDescription>Please allow camera access in your browser settings.</AlertDescription>
-                            </Alert>
-                        )}
-                        {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
-                    </div>
-                    <div className="flex flex-col justify-center items-center p-2">
-                        <Button onClick={handleCapture} disabled={!hasCameraPermission} className="h-20 w-20 rounded-full">
-                            <Camera className="h-10 w-10" />
-                            <span className="sr-only">Capture</span>
-                        </Button>
-                    </div>
-                </div>
-            )}
-             <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
+            <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden flex items-center justify-center">
+              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+              
+              {hasCameraPermission === null && (
+                  <div className="absolute inset-0 flex items-center justify-center text-muted-foreground bg-black/50">
+                      <Loader2 className="h-8 w-8 animate-spin" />
+                  </div>
+              )}
+
+              {hasCameraPermission === false && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+                      <Alert variant="destructive" className="mb-4">
+                          <Camera className="h-4 w-4" />
+                          <AlertTitle>Camera Access Denied</AlertTitle>
+                          <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
+                      </Alert>
+                      <Button onClick={startCamera}><RefreshCcw className="mr-2" /> Try Again</Button>
+                  </div>
+              )}
+
+              {hasCameraPermission && (
+                  <>
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div
+                              ref={viewfinderRef}
+                              className={cn(
+                                  "w-[90%] aspect-[1.6/1] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
+                                  isFlashing && "border-green-500 bg-green-500/20"
+                              )}
+                          >
+                              <p className="text-white bg-black/50 px-4 py-2 rounded-lg">Align document within frame</p>
+                          </div>
+                      </div>
+
+                      <div className="absolute bottom-6 flex justify-center w-full">
+                          <Button onClick={handleCapture} className="h-20 w-20 rounded-full" size="icon">
+                              <Camera className="h-10 w-10" />
+                              <span className="sr-only">Capture</span>
+                          </Button>
+                      </div>
+                  </>
+              )}
+            </div>
+            <div className="flex justify-start">
+              <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
             </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>

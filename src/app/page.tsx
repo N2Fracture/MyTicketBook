@@ -200,6 +200,7 @@ function HomePageContent() {
             setAddDialogOpen(isOpen);
             if (!isOpen) {
                 setSharedImage(null);
+                document.body.style.pointerEvents = 'auto';
             }
         }}
         onCertificateAdded={onCertificateAdded}
