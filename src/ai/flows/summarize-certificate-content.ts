@@ -66,11 +66,11 @@ const processCertificateImageFlow = ai.defineFlow(
     outputSchema: ProcessCertificateImageOutputSchema,
   },
   async input => {
-    try {
-        const {output} = await processImagePrompt(input);
-        return output!;
-    } catch (e) {
-        return { error: (e as Error).message };
+    // This will now throw an error on failure, which will be caught by the client component.
+    const {output} = await processImagePrompt(input);
+    if (!output) {
+      throw new Error("AI processing failed to produce an output.");
     }
+    return output;
   }
 );

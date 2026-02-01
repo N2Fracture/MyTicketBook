@@ -193,64 +193,95 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setProcessingMessage('Analyzing your document...');
     setStep('finalize');
 
-    const fallbackToManual = (reason: string) => {
+    const saveAsUnprocessed = async (reason: string) => {
+        if (!capturedImage) return;
+
         toast({
-            title: 'Scan Failed',
-            description: `${reason} Switching to manual entry.`,
-            variant: 'destructive'
+            title: 'AI Processing Failed',
+            description: `${reason}. Saving certificate as "Unprocessed Scan".`,
+            variant: 'destructive',
+            duration: 5000,
         });
-        setExtractedText('AI processing failed. Please enter details manually.');
-        form.setValue('title', 'New Certificate');
-        setIsProcessing(false);
-        setStep('finalize');
+
+        const unprocessedCert: Certificate = {
+            id: crypto.randomUUID(),
+            title: 'Unprocessed Scan',
+            imageUrl: capturedImage,
+            imageHint: 'unprocessed scan',
+            extractedText: `AI processing failed: ${reason}. Details must be entered manually.`,
+            type: 'Certification',
+            expiryDate: null,
+            pinned: false,
+            notifiedSteps: [],
+        };
+
+        try {
+            await addCertificate(unprocessedCert);
+            onCertificateAdded();
+        } catch (dbError) {
+            console.error("Failed to save unprocessed certificate to DB", dbError);
+            toast({ variant: 'destructive', title: 'Database Error', description: 'Could not save the fallback certificate.' });
+        } finally {
+            resetAll(true);
+        }
     };
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        fallbackToManual('You are offline.');
+        await saveAsUnprocessed('You are offline');
         return;
     }
 
     try {
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
-      );
+        const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
+        );
 
-      const result = await Promise.race([
-        processCertificateImage({ imageDataUri: capturedImage }),
-        timeoutPromise
-      ]) as ProcessCertificateImageOutput;
+        const result = await Promise.race([
+            processCertificateImage({ imageDataUri: capturedImage }),
+            timeoutPromise
+        ]) as ProcessCertificateImageOutput;
 
-
-      if (result.error || !result.extractedText) {
-          throw new Error(result.error || "AI processing failed with no message.");
-      }
-      
-      const { name, expiry, extractedText, type } = result;
-      setExtractedText(extractedText);
-      if (name) form.setValue('title', name, { shouldValidate: true });
-      if (type) form.setValue('type', type);
-      
-      let expiryFound = false;
-      if (expiry) {
-        try {
-            const [year, month, day] = expiry.split('-');
-            if (year && month && day) {
-                form.setValue('expiryDate', `${day}/${month}/${year}`);
-                expiryFound = true;
-            }
-        } catch (e) {
-            console.error("Error parsing date from AI:", e);
+        if (!result || !result.extractedText) {
+            throw new Error("AI did not return structured text.");
         }
-      }
-      
-      setIsProcessing(false);
-      if (!expiryFound) {
-          setStep('confirm-expiry');
-      }
 
+        const { name, expiry, extractedText, type } = result;
+        setExtractedText(extractedText);
+        if (name) form.setValue('title', name, { shouldValidate: true });
+        if (type) form.setValue('type', type);
+        
+        let expiryFound = false;
+        if (expiry) {
+            try {
+                const [year, month, day] = expiry.split('-');
+                if (year && month && day) {
+                    form.setValue('expiryDate', `${day}/${month}/${year}`);
+                    expiryFound = true;
+                }
+            } catch (e) {
+                console.error("Error parsing date from AI:", e);
+            }
+        }
+        
+        setIsProcessing(false);
+        if (!expiryFound) {
+            setStep('confirm-expiry');
+        }
     } catch (error: any) {
-      console.error('Error processing certificate image:', error);
-      fallbackToManual(error.message || 'An unexpected error occurred.');
+        const errorMessage = error.message || 'An unknown error occurred.';
+        console.error(`Gemini API call failed. Raw error:`, error);
+        
+        let specificReason = 'An unexpected error occurred';
+        if (errorMessage.includes('429')) {
+            specificReason = 'AI Quota Reached - Please wait 60 seconds';
+        } else if (errorMessage.includes('400')) {
+            specificReason = 'Invalid data sent to AI (Bad Request)';
+            console.error('Full AI Error for 400:', JSON.stringify(error, null, 2));
+        } else if (error.name === 'Error' && errorMessage.includes('timed out')) {
+            specificReason = 'The request to the AI service timed out';
+        }
+        
+        await saveAsUnprocessed(specificReason);
     }
   };
 
