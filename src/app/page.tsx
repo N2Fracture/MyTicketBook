@@ -92,7 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.3.1 Loaded - Clean Frame');
+    console.log('Certificate Vault v1.3.3 Loaded - Manual Fallback');
     fetchCertificates();
   }, [fetchCertificates]);
   

@@ -1,4 +1,4 @@
-// v1.3.1 - Implemented Single-Frame viewfinder and unified crop logic.
+// v1.3.3 - Implemented Manual Fallback workflow for AI failures.
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -193,41 +193,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setProcessingMessage('Analyzing your document...');
     setStep('finalize');
 
-    const saveAsUnprocessed = async (reason: string) => {
-        if (!capturedImage) return;
-
+    const handleManualFallback = (reason?: string) => {
         toast({
-            title: 'AI Processing Failed',
-            description: `${reason}. Saving certificate as "Unprocessed Scan".`,
+            title: 'AI busy',
+            description: reason ? `${reason}. Please enter details manually.` : 'Please enter details manually.',
             variant: 'destructive',
             duration: 5000,
         });
-
-        const unprocessedCert: Certificate = {
-            id: crypto.randomUUID(),
-            title: 'Unprocessed Scan',
-            imageUrl: capturedImage,
-            imageHint: 'unprocessed scan',
-            extractedText: `AI processing failed: ${reason}. Details must be entered manually.`,
-            type: 'Certification',
-            expiryDate: null,
-            pinned: false,
-            notifiedSteps: [],
-        };
-
-        try {
-            await addCertificate(unprocessedCert);
-            onCertificateAdded();
-        } catch (dbError) {
-            console.error("Failed to save unprocessed certificate to DB", dbError);
-            toast({ variant: 'destructive', title: 'Database Error', description: 'Could not save the fallback certificate.' });
-        } finally {
-            resetAll(true);
-        }
+        setExtractedText(reason ? `AI processing failed: ${reason}. Please enter details manually.` : 'AI processing failed. Please enter details manually.');
+        form.reset({ title: '', expiryDate: '', type: 'Certification' });
+        setIsProcessing(false);
     };
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        await saveAsUnprocessed('You are offline');
+        handleManualFallback('You are offline');
         return;
     }
 
@@ -273,15 +252,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         
         let specificReason = 'An unexpected error occurred';
         if (errorMessage.includes('429')) {
-            specificReason = 'AI Quota Reached - Please wait 60 seconds';
+            specificReason = 'AI Quota Reached';
         } else if (errorMessage.includes('400')) {
             specificReason = 'Invalid data sent to AI (Bad Request)';
-            console.error('Full AI Error for 400:', JSON.stringify(error, null, 2));
         } else if (error.name === 'Error' && errorMessage.includes('timed out')) {
-            specificReason = 'The request to the AI service timed out';
+            specificReason = 'The AI service timed out';
         }
         
-        await saveAsUnprocessed(specificReason);
+        handleManualFallback(specificReason);
     }
   };
 
