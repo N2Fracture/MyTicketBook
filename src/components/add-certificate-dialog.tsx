@@ -16,7 +16,6 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +23,6 @@ import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
-import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -59,16 +57,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
-  const [isFlashing, setIsFlashing] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const viewfinderRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -85,7 +81,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setExtractedText(null);
     setProcessingMessage('Analyzing your document...');
     form.reset();
-    document.body.style.pointerEvents = 'auto';
     if (closeDialog) {
         onOpenChange(false);
     }
@@ -99,17 +94,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   }, [initialImage, open]);
 
   const startCamera = useCallback(async () => {
-    // Stop any existing tracks first
-    if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-        videoRef.current.srcObject = null;
-    }
-
     try {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 facingMode: 'environment',
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
             },
         });
         setHasCameraPermission(true);
@@ -143,52 +133,16 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     const handleCapture = () => {
         const video = videoRef.current;
         const canvas = canvasRef.current;
-        const viewfinder = viewfinderRef.current;
-
-        if (video && canvas && viewfinder && video.srcObject) {
-            setIsFlashing(true);
-            setTimeout(() => setIsFlashing(false), 300);
-
-            const stream = video.srcObject as MediaStream;
-            const track = stream.getVideoTracks()[0];
-            const settings = track.getSettings();
-
-            const videoWidth = settings.width || video.videoWidth;
-            const videoHeight = settings.height || video.videoHeight;
-
-            const videoRect = video.getBoundingClientRect();
-            const viewfinderRect = viewfinder.getBoundingClientRect();
-
-            const scaleX = videoWidth / videoRect.width;
-            const scaleY = videoHeight / videoRect.height;
-
-            const cropLeft = viewfinderRect.left - videoRect.left;
-            const cropTop = viewfinderRect.top - videoRect.top;
-
-            const sx = cropLeft * scaleX;
-            const sy = cropTop * scaleY;
-            const sWidth = viewfinderRect.width * scaleX;
-            const sHeight = viewfinderRect.height * scaleY;
-
-            canvas.width = sWidth;
-            canvas.height = sHeight;
-            
+        if (video && canvas) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
             const context = canvas.getContext('2d');
-            if (!context) return;
-            
-            context.clearRect(0, 0, canvas.width, canvas.height);
-
-            context.drawImage(
-                video,
-                sx, sy, sWidth, sHeight,
-                0, 0, sWidth, sHeight
-            );
-
-            const dataUri = canvas.toDataURL('image/webp', 0.8);
-            setCapturedImage(dataUri);
-
-            toast({ title: 'Vault V3.2.1 - Corrected' });
-            setStep('confirm');
+            if(context){
+                context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+                const dataUri = canvas.toDataURL('image/webp', 0.8);
+                setCapturedImage(dataUri);
+                setStep('confirm');
+            }
         }
     };
   
@@ -276,8 +230,10 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   };
 
   const handleRetake = () => {
-    resetAll(false);
-    setStep('method');
+    setCapturedImage(null);
+    setExtractedText(null);
+    form.reset();
+    setStep('scan');
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
@@ -311,11 +267,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   };
 
   return (
-    <Dialog open={open} onOpenChange={open => {
-        if (!open) resetAll(true);
-        else onOpenChange(open);
-    }}>
-      <DialogContent className="sm:max-w-[90vw] lg:max-w-4xl max-h-[90dvh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Certificate</DialogTitle>
         </DialogHeader>
@@ -339,51 +292,21 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'scan' && (
           <div className="space-y-4">
-            <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden flex items-center justify-center">
+            <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
               <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-              
-              {hasCameraPermission === null && (
-                  <div className="absolute inset-0 flex items-center justify-center text-muted-foreground bg-black/50">
-                      <Loader2 className="h-8 w-8 animate-spin" />
-                  </div>
-              )}
-
-              {hasCameraPermission === false && (
+              {!hasCameraPermission && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
-                      <Alert variant="destructive" className="mb-4">
-                          <Camera className="h-4 w-4" />
-                          <AlertTitle>Camera Access Required</AlertTitle>
-                          <AlertDescription>Tap to enable camera.</AlertDescription>
-                      </Alert>
-                      <Button onClick={startCamera}><Camera className="mr-2" /> Enable Camera</Button>
+                      <p className="text-destructive font-medium mb-4">Camera access denied.</p>
+                      <Button onClick={startCamera}>Try Again</Button>
                   </div>
-              )}
-
-              {hasCameraPermission && (
-                  <>
-                      <div className="absolute inset-0 pointer-events-none">
-                          <div
-                              ref={viewfinderRef}
-                              className={cn(
-                                  "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] aspect-[1.6/1] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
-                                  isFlashing && "border-green-500 bg-green-500/20"
-                              )}
-                          >
-                              <p className="text-white bg-black/50 px-4 py-2 rounded-lg">Align document within frame</p>
-                          </div>
-                      </div>
-
-                      <div className="absolute bottom-6 flex justify-center w-full">
-                          <Button onClick={handleCapture} className="h-20 w-20 rounded-full" size="icon">
-                              <Camera className="h-10 w-10" />
-                              <span className="sr-only">Capture</span>
-                          </Button>
-                      </div>
-                  </>
               )}
             </div>
-            <div className="flex justify-start">
+            <div className="flex justify-between">
               <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
+              <Button onClick={handleCapture} disabled={!hasCameraPermission}>
+                <Camera className="mr-2" />
+                Capture
+              </Button>
             </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
@@ -391,10 +314,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'confirm' && capturedImage && (
           <div className="space-y-4">
-            <div className="relative w-full aspect-video bg-background rounded-md overflow-hidden flex items-center justify-center border">
-              <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md object-contain" />
-            </div>
-            <DialogDescription className="text-center">
+            <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+            <DialogDescription>
               A preview of your captured image. If it looks correct, confirm to process.
             </DialogDescription>
             <div className="flex justify-end gap-2">
@@ -416,9 +337,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         We couldn&apos;t detect an expiry date. Please enter one or select an option below.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
-                </div>
+                <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
                  <Form {...form}>
                      <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
                          <FormField
@@ -472,13 +391,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         )}
 
         {step === 'finalize' && (
-           <div className="space-y-6">
-            {capturedImage && 
-                <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
-                </div>
-            }
-            
+           <div className="space-y-4">
             {isProcessing && (
                 <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -489,7 +402,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             {!isProcessing && extractedText && (
                 <>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                         <FormField
                           control={form.control}
                           name="title"
