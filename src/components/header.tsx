@@ -58,7 +58,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
           </div>
           
           <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon">
                       <MoreVertical />

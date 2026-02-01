@@ -134,11 +134,44 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (video && canvas) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+            // Crop a 1.6:1 landscape rectangle from the center of the video feed.
+            const sourceWidth = video.videoWidth; // e.g. 1280
+            const sourceHeight = video.videoHeight; // e.g. 720
+            const targetAspectRatio = 1.6;
+
+            let cropWidth, cropHeight, cropX, cropY;
+
+            // Determine crop dimensions based on the video's aspect ratio
+            if ((sourceWidth / sourceHeight) > targetAspectRatio) {
+                // Video is wider than target, so crop the width
+                cropHeight = sourceHeight;
+                cropWidth = sourceHeight * targetAspectRatio;
+                cropX = (sourceWidth - cropWidth) / 2;
+                cropY = 0;
+            } else {
+                // Video is taller than target, so crop the height
+                cropWidth = sourceWidth;
+                cropHeight = sourceWidth / targetAspectRatio;
+                cropX = 0;
+                cropY = (sourceHeight - cropHeight) / 2;
+            }
+
+            canvas.width = cropWidth;
+            canvas.height = cropHeight;
             const context = canvas.getContext('2d');
             if(context){
-                context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+                // Use 9-argument drawImage to crop from the center
+                context.drawImage(
+                    video,
+                    cropX,      // source x
+                    cropY,      // source y
+                    cropWidth,  // source width
+                    cropHeight, // source height
+                    0,          // destination x
+                    0,          // destination y
+                    cropWidth,  // destination width
+                    cropHeight  // destination height
+                );
                 const dataUri = canvas.toDataURL('image/webp', 0.8);
                 setCapturedImage(dataUri);
                 setStep('confirm');
@@ -267,7 +300,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+        onOpenChange(isOpen);
+        if (!isOpen) {
+            document.body.style.pointerEvents = 'auto';
+        }
+    }}>
       <DialogContent className="sm:max-w-xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Certificate</DialogTitle>
@@ -294,6 +332,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
           <div className="space-y-4">
             <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
               <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+               <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+                Align Certificate Horizontally
+              </div>
               {!hasCameraPermission && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
                       <p className="text-destructive font-medium mb-4">Camera access denied.</p>
