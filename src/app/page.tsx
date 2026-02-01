@@ -92,6 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
+    console.log('Certificate Vault v1.1.0 Loaded - UI Stable');
     fetchCertificates();
   }, [fetchCertificates]);
   

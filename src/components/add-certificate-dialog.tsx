@@ -1,3 +1,4 @@
+// v1.1.0 - Implemented Surgical Center-Crop (1.6:1) and UI Pointer-Event Fix.
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
