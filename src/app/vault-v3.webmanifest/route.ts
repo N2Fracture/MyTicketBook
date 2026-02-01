@@ -1,9 +1,9 @@
 import { MetadataRoute } from 'next';
 
-export default function manifest(): MetadataRoute.Manifest {
-  return {
+export function GET(): Response {
+  const manifest: MetadataRoute.Manifest = {
     name: 'Certificate Vault',
-    short_name: 'Vault',
+    short_name: 'Vault V3',
     description: 'Your secure and simple certificate manager.',
     start_url: '/',
     display: 'standalone',
@@ -23,17 +23,22 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     share_target: {
-      action: '/',
+      action: '/add-certificate',
       method: 'POST',
       enctype: 'multipart/form-data',
       params: {
         files: [
           {
             name: 'file',
-            accept: ['image/*', 'application/pdf'],
+            accept: ['image/*'],
           },
         ],
       },
     },
   };
+  return new Response(JSON.stringify(manifest), {
+    headers: {
+        'Content-Type': 'application/manifest+json',
+    },
+  });
 }

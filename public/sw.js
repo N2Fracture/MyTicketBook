@@ -1,94 +1,74 @@
-importScripts('https://unpkg.com/idb@8.0.0/build/iife/index.js');
+/// <reference lib="webworker" />
 
-const CACHE_NAME = 'certificate-vault-cache-v8';
+import { openDB } from 'idb';
 
-const PRECACHE_URLS = [
+const CACHE_NAME = 'certificate-vault-cache-v9'; // Incremented cache version
+const PRECACHE_ASSETS = [
     '/',
-    '/manifest.webmanifest',
+    '/offline.html'
 ];
 
-let db;
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) => {
+            return cache.addAll(PRECACHE_ASSETS);
+        })
+    );
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys().then((cacheNames) => {
+            return Promise.all(
+                cacheNames.map((cacheName) => {
+                    if (cacheName !== CACHE_NAME) {
+                        return caches.delete(cacheName);
+                    }
+                })
+            );
+        })
+    );
+    self.clients.claim();
+});
+
 async function getDb() {
-    if (!db) {
-        db = await idb.openDB('certificate-vault-db', 7);
-    }
-    return db;
+  return await openDB('certificate-vault-db', 7);
 }
 
 
-self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(PRECACHE_URLS))
-            .then(() => self.skipWaiting())
-    );
-});
+async function checkAndSendNotifications() {
+    const db = await getDb();
+    const certificates = await db.getAll('certificates');
+    const now = new Date();
 
-self.addEventListener('activate', event => {
-    const currentCaches = [CACHE_NAME, 'shared-files-cache'];
-    event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return cacheNames.filter(cacheName => !currentCaches.includes(cacheName));
-        }).then(cachesToDelete => {
-            return Promise.all(cachesToDelete.map(cacheToDelete => {
-                return caches.delete(cacheToDelete);
-            }));
-        }).then(() => self.clients.claim())
-    );
-});
+    for (const cert of certificates) {
+        if (!cert.expiryDate) continue;
 
+        const expiry = new Date(cert.expiryDate);
+        const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
-self.addEventListener('fetch', (event) => {
-    const url = new URL(event.request.url);
+        let notificationThresholds = [30, 7, 1]; // Default for Orientations
+        const lowerText = (cert.extractedText || '').toLowerCase();
+        
+        if (cert.type === 'Certification' && (lowerText.includes('first aid') || lowerText.includes('h2s'))) {
+            notificationThresholds = [60, 30, 7, 1];
+        }
 
-    // 1. Handle shared files from the Web Share Target API
-    if (event.request.method === 'POST' && url.pathname === '/') {
-        event.respondWith(Response.redirect('/?shared=true', 303));
-
-        event.waitUntil(async function() {
-            try {
-                const formData = await event.request.formData();
-                const file = formData.get('file'); // 'file' is the name from manifest.ts
-                if (!file) return;
-
-                const cache = await caches.open('shared-files-cache');
-                await cache.put('/shared-image', new Response(file));
-            } catch (e) {
-                console.error('Error handling shared file:', e);
-            }
-        }());
-        return;
-    }
-
-    // 2. Ignore other non-GET requests (like POSTs to the AI service)
-    if (event.request.method !== 'GET') {
-        return;
-    }
-
-    // 3. For GET requests, use a cache-first strategy
-    event.respondWith(
-        caches.open(CACHE_NAME).then(async (cache) => {
-            const cachedResponse = await cache.match(event.request);
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-
-            try {
-                const networkResponse = await fetch(event.request);
-                if (networkResponse.ok) {
-                    cache.put(event.request, networkResponse.clone());
-                }
-                return networkResponse;
-            } catch (error) {
-                console.error('Service Worker fetch failed:', error);
-                return new Response('Network error', {
-                    status: 408,
-                    headers: { 'Content-Type': 'text/plain' },
+        for (const days of notificationThresholds) {
+            if (diffDays > 0 && diffDays <= days && !cert.notifiedSteps.includes(days)) {
+                self.registration.showNotification('Certificate Expiring Soon', {
+                    body: `Your certificate "${cert.title}" expires in ${diffDays} days.`,
+                    data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
+                    icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V'
                 });
+                cert.notifiedSteps.push(days);
+                await db.put('certificates', cert);
+                break; 
             }
-        })
-    );
-});
+        }
+    }
+}
 
 
 self.addEventListener('periodicsync', (event) => {
@@ -99,73 +79,66 @@ self.addEventListener('periodicsync', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const urlToOpen = new URL(event.notification.data.url, self.location.origin).href;
-
+    const urlToOpen = event.notification.data.url || '/';
     event.waitUntil(
-        clients.matchAll({
-            type: 'window',
-            includeUncontrolled: true,
-        }).then((clientList) => {
-            if (clientList.length > 0) {
-                let client = clientList[0];
-                for (let i = 0; i < clientList.length; i++) {
-                    if (clientList[i].focused) {
-                        client = clientList[i];
-                    }
-                }
-                return client.focus().then(c => c.navigate(urlToOpen));
-            }
-            return clients.openWindow(urlToOpen);
-        })
+        self.clients.openWindow(urlToOpen)
     );
 });
 
 
-async function checkAndSendNotifications() {
-  const db = await getDb();
-  if (!db) return;
-    
-  const certificates = await db.getAll('certificates');
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
+async function handleSharedFile(event) {
+    const formData = await event.request.formData();
+    const file = formData.get('file');
 
-  for (const cert of certificates) {
-    if (!cert.expiryDate) continue;
+    if (file) {
+        const cache = await caches.open('shared-files-cache');
+        await cache.put('/shared-image', new Response(file));
 
-    const expiry = new Date(cert.expiryDate);
-    const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-    let notificationThresholds;
-    const lowerTitle = cert.title.toLowerCase();
-
-    if (cert.type === 'Certification' && (lowerTitle.includes('first aid') || lowerTitle.includes('h2s'))) {
-        notificationThresholds = [60, 30, 7, 1];
-    } else {
-        notificationThresholds = [30, 7, 1];
-    }
-    
-    for (const days of notificationThresholds) {
-      if (diffDays <= days && !cert.notifiedSteps.includes(days)) {
-        
-        let message = `Your certificate "${cert.title}" expires in ${diffDays} days.`;
-        if (diffDays === 0) {
-            message = `Your certificate "${cert.title}" expires today.`;
-        } else if (diffDays < 0) {
-            message = `Your certificate "${cert.title}" expired ${Math.abs(diffDays)} days ago.`;
+        const redirectUrl = '/?shared=true';
+        try {
+            return Response.redirect(redirectUrl, 303);
+        } catch (e) {
+            console.error('Response.redirect failed, using fallback redirect.', e);
+            return new Response(null, {
+                status: 303,
+                headers: {
+                    'Location': redirectUrl,
+                },
+            });
         }
-        
-        self.registration.showNotification('Certificate Expiry Alert', {
-          body: message,
-          data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
-          icon: '/icon-192.png',
-          badge: '/badge.png',
-        });
-        
-        cert.notifiedSteps.push(days);
-        await db.put('certificates', cert);
-        
-        break; 
-      }
     }
-  }
+    return fetch(event.request);
 }
+
+self.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url);
+
+    if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
+        return event.respondWith(handleSharedFile(event));
+    }
+
+    if (event.request.method !== 'GET') {
+        return; 
+    }
+
+    event.respondWith(
+        caches.match(event.request).then((cachedResponse) => {
+            const fetchPromise = fetch(event.request).then(
+                (networkResponse) => {
+                    if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+                        const responseToCache = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => {
+                            cache.put(event.request, responseToCache);
+                        });
+                    }
+                    return networkResponse;
+                }
+            ).catch(error => {
+                console.error("Service Worker Fetch Error:", error);
+                return caches.match('/offline.html');
+            });
+
+            return cachedResponse || fetchPromise;
+        })
+    );
+});

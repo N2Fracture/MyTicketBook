@@ -7,7 +7,7 @@ import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 export const metadata: Metadata = {
   title: 'Certificate Vault',
   description: 'Your secure and simple certificate manager.',
-  manifest: '/manifest.webmanifest',
+  manifest: '/vault-v3.webmanifest',
   icons: {
     apple: 'https://placehold.co/180x180/0a192f/ffffff?text=V',
   },
