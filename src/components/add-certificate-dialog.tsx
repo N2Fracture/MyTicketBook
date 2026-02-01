@@ -85,6 +85,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setExtractedText(null);
     setProcessingMessage('Analyzing your document...');
     form.reset();
+    document.body.style.pointerEvents = 'auto';
     if (closeDialog) {
         onOpenChange(false);
     }
@@ -109,8 +110,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 facingMode: 'environment',
-                aspectRatio: { ideal: 1.6 },
-                width: { ideal: 1920 },
             },
         });
         setHasCameraPermission(true);
@@ -145,18 +144,17 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const video = videoRef.current;
         const canvas = canvasRef.current;
         const viewfinder = viewfinderRef.current;
-        const stream = video?.srcObject as MediaStream;
 
-        if (video && canvas && viewfinder && stream) {
+        if (video && canvas && viewfinder && video.srcObject) {
             setIsFlashing(true);
             setTimeout(() => setIsFlashing(false), 300);
 
+            const stream = video.srcObject as MediaStream;
             const track = stream.getVideoTracks()[0];
             const settings = track.getSettings();
 
             const videoWidth = settings.width || video.videoWidth;
             const videoHeight = settings.height || video.videoHeight;
-            const isPortrait = videoHeight > videoWidth;
 
             const videoRect = video.getBoundingClientRect();
             const viewfinderRect = viewfinder.getBoundingClientRect();
@@ -172,20 +170,13 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             const sWidth = viewfinderRect.width * scaleX;
             const sHeight = viewfinderRect.height * scaleY;
 
+            canvas.width = sWidth;
+            canvas.height = sHeight;
+            
             const context = canvas.getContext('2d');
             if (!context) return;
             
             context.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (isPortrait) {
-                canvas.width = sHeight;
-                canvas.height = sWidth;
-                context.translate(sHeight, 0);
-                context.rotate(Math.PI / 2);
-            } else {
-                canvas.width = sWidth;
-                canvas.height = sHeight;
-            }
 
             context.drawImage(
                 video,
@@ -361,20 +352,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
                       <Alert variant="destructive" className="mb-4">
                           <Camera className="h-4 w-4" />
-                          <AlertTitle>Camera Access Denied</AlertTitle>
-                          <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
+                          <AlertTitle>Camera Access Required</AlertTitle>
+                          <AlertDescription>Tap to enable camera.</AlertDescription>
                       </Alert>
-                      <Button onClick={startCamera}><RefreshCcw className="mr-2" /> Try Again</Button>
+                      <Button onClick={startCamera}><Camera className="mr-2" /> Enable Camera</Button>
                   </div>
               )}
 
               {hasCameraPermission && (
                   <>
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="absolute inset-0 pointer-events-none">
                           <div
                               ref={viewfinderRef}
                               className={cn(
-                                  "w-[90%] aspect-[1.6/1] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
+                                  "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] aspect-[1.6/1] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
                                   isFlashing && "border-green-500 bg-green-500/20"
                               )}
                           >
