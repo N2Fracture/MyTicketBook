@@ -92,7 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.2.0 (Ergo-Update) Loaded');
+    console.log('Certificate Vault v1.1.0 Loaded - UI Stable');
     fetchCertificates();
   }, [fetchCertificates]);
   
