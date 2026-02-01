@@ -69,12 +69,16 @@ const processCertificateImageFlow = ai.defineFlow(
     inputSchema: ProcessCertificateImageInputSchema,
     outputSchema: ProcessCertificateImageOutputSchema,
   },
-  async input => {
-    // This will now throw an error on failure, which will be caught by the client component.
-    const {output} = await processImagePrompt(input);
-    if (!output) {
-      throw new Error("AI processing failed to produce an output.");
+  async (input): Promise<ProcessCertificateImageOutput> => {
+    try {
+      const {output} = await processImagePrompt(input);
+      if (!output) {
+        return { error: "AI processing failed to produce an output." };
+      }
+      return output;
+    } catch (e: any) {
+      // The Genkit/Google AI API error contains useful info in the message.
+      return { error: e.message || "An unknown AI error occurred." };
     }
-    return output;
   }
 );

@@ -188,14 +188,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
   
-  const handleProcessImage = async () => {
-    if (!capturedImage) return;
-
-    setIsProcessing(true);
-    setProcessingMessage('Analyzing your document...');
-    setStep('finalize');
-
-    const handleManualFallback = (reason?: string) => {
+   const handleManualFallback = useCallback((reason?: string) => {
         toast({
             title: 'AI busy',
             description: reason ? `${reason}. Please enter details manually.` : 'Please enter details manually.',
@@ -203,27 +196,45 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             duration: 5000,
         });
         setExtractedText(reason ? `AI processing failed: ${reason}. Please enter details manually.` : 'AI processing failed. Please enter details manually.');
-        form.reset({ title: '', expiryDate: '', type: 'Certification' });
+        form.reset({ title: '', expiryDate: '', type: 'Certification', notes: '' });
         setIsProcessing(false);
-    };
+    }, [toast, form]);
 
+  const handleProcessImage = async () => {
+    if (!capturedImage) return;
+
+    setIsProcessing(true);
+    setProcessingMessage('Analyzing your document...');
+    setStep('finalize');
+    
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
         handleManualFallback('You are offline');
         return;
     }
 
-    try {
-        const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
-        );
+    const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
+    );
 
+    try {
         const result = await Promise.race([
             processCertificateImage({ imageDataUri: capturedImage }),
             timeoutPromise
         ]) as ProcessCertificateImageOutput;
 
-        if (!result || !result.extractedText) {
-            throw new Error("AI did not return structured text.");
+        if (result.error || !result.extractedText) {
+            const errorMessage = result.error || "AI did not return structured data.";
+            console.error(`Gemini API call failed. Error:`, errorMessage);
+
+            let specificReason = 'An unexpected error occurred';
+            if (errorMessage.includes('429')) {
+                specificReason = 'AI Quota Reached. Please wait and try again.';
+            } else if (errorMessage.includes('400')) {
+                specificReason = 'Invalid data sent to AI (Bad Request)';
+            }
+            
+            handleManualFallback(specificReason);
+            return;
         }
 
         const { name, expiry, extractedText, type, notes } = result;
@@ -249,16 +260,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         if (!expiryFound) {
             setStep('confirm-expiry');
         }
-    } catch (error: any) {
+    } catch (error: any) { // This will now primarily catch the timeout
         const errorMessage = error.message || 'An unknown error occurred.';
-        console.error(`Gemini API call failed. Raw error:`, error);
+        console.error(`Client-side processing error:`, error);
         
         let specificReason = 'An unexpected error occurred';
-        if (errorMessage.includes('429')) {
-            specificReason = 'AI Quota Reached';
-        } else if (errorMessage.includes('400')) {
-            specificReason = 'Invalid data sent to AI (Bad Request)';
-        } else if (error.name === 'Error' && errorMessage.includes('timed out')) {
+        if (error.name === 'Error' && errorMessage.includes('timed out')) {
             specificReason = 'The AI service timed out';
         }
         
