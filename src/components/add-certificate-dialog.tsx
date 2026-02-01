@@ -1,4 +1,4 @@
-// v1.1.0 - Implemented Surgical Center-Crop (1.6:1) and UI Pointer-Event Fix.
+// v1.3.0 - Implemented Adaptive Crop for Card/Page formats.
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
