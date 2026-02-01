@@ -1,4 +1,4 @@
-// v1.3.0 - Implemented Adaptive Crop for Card/Page formats.
+// v1.3.1 - Implemented Single-Frame viewfinder and unified crop logic.
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -25,6 +25,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
+import { useOrientation } from '@/hooks/use-orientation';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -64,10 +65,13 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
   const [cropMode, setCropMode] = useState<'card' | 'page'>('card');
+  const isLandscape = useOrientation();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const viewfinderRef = useRef<HTMLDivElement>(null);
+
   const { toast } = useToast();
   const router = useRouter();
 
@@ -86,6 +90,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     form.reset();
     if (closeDialog) {
         onOpenChange(false);
+        document.body.style.pointerEvents = 'auto';
     }
   };
   
@@ -124,7 +129,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     if (open && step === 'scan') {
       startCamera();
     } else if (!open || step !== 'scan') {
-      // Cleanup camera stream when dialog is closed or step changes
       if (videoRef.current?.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => track.stop());
@@ -136,46 +140,29 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     const handleCapture = () => {
         const video = videoRef.current;
         const canvas = canvasRef.current;
-        if (video && canvas) {
-            const sourceWidth = video.videoWidth; // e.g., 1280
-            const sourceHeight = video.videoHeight; // e.g., 720
+        const viewfinder = viewfinderRef.current;
+
+        if (video && canvas && viewfinder) {
+            const videoRect = video.getBoundingClientRect();
+            const viewfinderRect = viewfinder.getBoundingClientRect();
+
+            const scaleX = video.videoWidth / videoRect.width;
+            const scaleY = video.videoHeight / videoRect.height;
             
-            const targetAspectRatio = cropMode === 'card' ? 1.6 : (1 / 1.4);
+            const sx = (viewfinderRect.left - videoRect.left) * scaleX;
+            const sy = (viewfinderRect.top - videoRect.top) * scaleY;
+            const sWidth = viewfinderRect.width * scaleX;
+            const sHeight = viewfinderRect.height * scaleY;
 
-            let cropWidth, cropHeight, cropX, cropY;
-
-            const sourceAspectRatio = sourceWidth / sourceHeight;
-
-            if (sourceAspectRatio > targetAspectRatio) {
-                // Source is wider than target crop, so we crop the width.
-                cropHeight = sourceHeight;
-                cropWidth = sourceHeight * targetAspectRatio;
-                cropX = (sourceWidth - cropWidth) / 2;
-                cropY = 0;
-            } else {
-                // Source is taller than target crop (or same ratio)
-                cropWidth = sourceWidth;
-                cropHeight = sourceWidth / targetAspectRatio;
-                cropX = 0;
-                cropY = (sourceHeight - cropHeight) / 2;
-            }
-            
-            canvas.width = cropWidth;
-            canvas.height = cropHeight;
+            canvas.width = sWidth;
+            canvas.height = sHeight;
 
             const context = canvas.getContext('2d');
             if(context){
-                // Use 9-argument drawImage to crop from the center
                 context.drawImage(
                     video,
-                    cropX,      // source x
-                    cropY,      // source y
-                    cropWidth,  // source width
-                    cropHeight, // source height
-                    0,          // destination x
-                    0,          // destination y
-                    cropWidth,  // destination width
-                    cropHeight  // destination height
+                    sx, sy, sWidth, sHeight,
+                    0, 0, sWidth, sHeight
                 );
                 const dataUri = canvas.toDataURL('image/webp', 0.8);
                 setCapturedImage(dataUri);
@@ -314,7 +301,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] overflow-y-auto", step === 'scan' && 'sm:max-w-4xl w-full p-0 sm:p-0')}>
+      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] overflow-y-auto", step === 'scan' && 'sm:max-w-4xl w-full p-0 sm:p-0 h-[85vh]')}>
         
         {step !== 'scan' && (
             <DialogHeader>
@@ -340,67 +327,51 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         )}
 
         {step === 'scan' && (
-          <div className="space-y-0">
-            <div className="relative w-full aspect-video bg-black sm:rounded-t-lg overflow-hidden">
-                <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-10" autoPlay playsInline muted />
-    
-                {/* Container for overlays, which allows clicks to pass through */}
-                <div className="absolute inset-0 z-20 pointer-events-none">
-                    {/* The viewfinder frame */}
-                    <div
-                    className={cn(
-                        "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/90 shadow-[0_0_15px_rgba(0,0,0,0.7)] transition-all duration-300",
-                        cropMode === 'card' ? 'w-[85%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
-                    )}
+          <div className="w-full h-full flex flex-col bg-black sm:rounded-lg overflow-hidden">
+                <div className="relative w-full flex-1 overflow-hidden pointer-events-none">
+                    <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0" autoPlay playsInline muted />
+                    
+                    <div 
+                        ref={viewfinderRef}
+                        className={cn(
+                            "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/90 shadow-[0_0_15px_rgba(0,0,0,0.7)] transition-all duration-300",
+                             cropMode === 'card' ? 'w-[85%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
+                        )}
                     />
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs font-medium px-2 py-1 rounded-full">
+                        Align Certificate Horizontally
+                    </div>
                 </div>
 
-                {/* Left side: Format Toggle Buttons */}
-                <div className="absolute z-30 left-6 top-1/2 -translate-y-1/2 flex flex-col gap-4">
-                    <Button
-                        variant={cropMode === 'card' ? 'secondary' : 'ghost'}
-                        onClick={() => setCropMode('card')}
-                        className="h-16 w-16 p-0 text-white bg-black/40 hover:bg-black/60 border-white/50 backdrop-blur-sm pointer-events-auto"
-                        aria-label="Card Format"
-                    >
-                        <RectangleHorizontal size={32} />
+                <div className="w-full bg-background/10 backdrop-blur-sm flex items-center justify-around p-4 gap-4">
+                    <Button variant="ghost" size="icon" className="text-white w-16 h-16 pointer-events-auto" onClick={() => setStep('method')}>
+                        <X size={32} />
+                        <span className="sr-only">Close Camera</span>
                     </Button>
-                    <Button
-                        variant={cropMode === 'page' ? 'secondary' : 'ghost'}
-                        onClick={() => setCropMode('page')}
-                        className="h-16 w-16 p-0 text-white bg-black/40 hover:bg-black/60 border-white/50 backdrop-blur-sm pointer-events-auto"
-                        aria-label="Page Format"
-                    >
-                        <RectangleVertical size={32} />
-                    </Button>
-                </div>
-
-                {/* Right side: Shutter button */}
-                <div className="absolute z-30 right-6 top-1/2 -translate-y-1/2">
                     <Button
                         onClick={handleCapture}
                         disabled={!hasCameraPermission}
-                        className="group w-20 h-20 rounded-full bg-white/30 backdrop-blur-sm p-1.5 pointer-events-auto active:bg-white/50"
+                        className="group w-20 h-20 rounded-full bg-white/30 p-1.5 pointer-events-auto active:bg-white/50"
                         aria-label="Capture photo"
                     >
                         <div className="w-full h-full rounded-full bg-white transition-transform duration-100 ease-in-out group-active:scale-90" />
                     </Button>
+                    <Button
+                        variant="ghost"
+                        onClick={() => setCropMode(mode => mode === 'card' ? 'page' : 'card')}
+                        className="w-16 h-16 p-0 text-white pointer-events-auto"
+                        aria-label="Toggle Crop Mode"
+                    >
+                        {cropMode === 'card' ? <RectangleHorizontal size={32}/> : <RectangleVertical size={32}/>}
+                    </Button>
                 </div>
 
-                {/* Top right: Close button */}
-                <Button variant="ghost" size="icon" className="absolute top-4 right-4 z-30 pointer-events-auto text-white bg-black/40 hover:bg-black/60" onClick={() => setStep('method')}>
-                    <X />
-                    <span className="sr-only">Close Camera</span>
-                </Button>
-
-                {/* Fallback for no camera permission */}
                 {!hasCameraPermission && (
                     <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-background/90 p-4 text-center pointer-events-auto">
                         <p className="text-destructive font-medium mb-4">Camera access denied.</p>
                         <Button onClick={startCamera}>Try Again</Button>
                     </div>
                 )}
-            </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
         )}
