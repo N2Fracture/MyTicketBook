@@ -17,13 +17,14 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, RectangleHorizontal, RectangleVertical } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -62,6 +63,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
+  const [cropMode, setCropMode] = useState<'card' | 'page'>('card');
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -135,30 +137,32 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (video && canvas) {
-            // Crop a 1.6:1 landscape rectangle from the center of the video feed.
-            const sourceWidth = video.videoWidth; // e.g. 1280
-            const sourceHeight = video.videoHeight; // e.g. 720
-            const targetAspectRatio = 1.6;
+            const sourceWidth = video.videoWidth; // e.g., 1280
+            const sourceHeight = video.videoHeight; // e.g., 720
+            
+            const targetAspectRatio = cropMode === 'card' ? 1.6 : (1 / 1.4);
 
             let cropWidth, cropHeight, cropX, cropY;
 
-            // Determine crop dimensions based on the video's aspect ratio
-            if ((sourceWidth / sourceHeight) > targetAspectRatio) {
-                // Video is wider than target, so crop the width
+            const sourceAspectRatio = sourceWidth / sourceHeight;
+
+            if (sourceAspectRatio > targetAspectRatio) {
+                // Source is wider than target crop, so we crop the width.
                 cropHeight = sourceHeight;
                 cropWidth = sourceHeight * targetAspectRatio;
                 cropX = (sourceWidth - cropWidth) / 2;
                 cropY = 0;
             } else {
-                // Video is taller than target, so crop the height
+                // Source is taller than target crop (or same ratio)
                 cropWidth = sourceWidth;
                 cropHeight = sourceWidth / targetAspectRatio;
                 cropX = 0;
                 cropY = (sourceHeight - cropHeight) / 2;
             }
-
+            
             canvas.width = cropWidth;
             canvas.height = cropHeight;
+
             const context = canvas.getContext('2d');
             if(context){
                 // Use 9-argument drawImage to crop from the center
@@ -334,14 +338,29 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
               <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
               <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                Align Certificate Horizontally
+                Align certificate inside the box
               </div>
+              <div
+                className={cn(
+                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-dashed border-white/70 pointer-events-none transition-all duration-300",
+                    cropMode === 'card' ? 'w-[90%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
+                )}
+              />
               {!hasCameraPermission && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
                       <p className="text-destructive font-medium mb-4">Camera access denied.</p>
                       <Button onClick={startCamera}>Try Again</Button>
                   </div>
               )}
+               <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCropMode(cropMode === 'card' ? 'page' : 'card')}
+                className="absolute bottom-5 left-5 z-10 bg-black/30 hover:bg-black/50 border-white/50 text-white"
+              >
+                {cropMode === 'card' ? <RectangleHorizontal /> : <RectangleVertical />}
+                <span className="sr-only">Toggle Format to {cropMode === 'card' ? 'Page' : 'Card'}</span>
+              </Button>
             </div>
             <div className="flex justify-between">
               <Button variant="outline" onClick={() => setStep('method')}>Back</Button>

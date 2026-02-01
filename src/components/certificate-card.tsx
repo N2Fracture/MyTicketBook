@@ -50,13 +50,13 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
         )}
     >
       <CardHeader className="p-0">
-        <div className="aspect-[3/2] w-full relative">
+        <div className="aspect-[3/2] w-full relative bg-secondary">
           <Image
             src={certificate.imageUrl}
             alt={`Thumbnail for ${certificate.title}`}
             data-ai-hint={certificate.imageHint}
             fill
-            className="object-cover"
+            className="object-contain"
           />
            {certificate.pinned && (
              <div className="absolute top-2 left-2 bg-primary/80 backdrop-blur-sm p-1.5 rounded-full shadow-lg">
