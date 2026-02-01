@@ -130,64 +130,79 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   }, [open, step, toast]);
 
-  const handleCapture = () => {
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    const viewfinder = viewfinderRef.current;
+    const handleCapture = () => {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        const viewfinder = viewfinderRef.current;
+        const stream = video?.srcObject as MediaStream;
 
-    if (video && canvas && viewfinder) {
-      // Flash viewfinder for visual feedback
-      setIsFlashing(true);
-      setTimeout(() => setIsFlashing(false), 300);
+        if (video && canvas && viewfinder && stream) {
+            setIsFlashing(true);
+            setTimeout(() => setIsFlashing(false), 300);
 
-      // Get natural video dimensions
-      const videoWidth = video.videoWidth;
-      const videoHeight = video.videoHeight;
+            const track = stream.getVideoTracks()[0];
+            const settings = track.getSettings();
 
-      // Get displayed video and viewfinder dimensions
-      const videoRect = video.getBoundingClientRect();
-      const viewfinderRect = viewfinder.getBoundingClientRect();
+            // Get natural video dimensions from track settings for accuracy
+            const videoWidth = settings.width || video.videoWidth;
+            const videoHeight = settings.height || video.videoHeight;
+            const isPortrait = videoHeight > videoWidth;
 
-      // Calculate the scaling factors between the video's natural size and its displayed size
-      const scaleX = videoWidth / videoRect.width;
-      const scaleY = videoHeight / videoRect.height;
-      
-      // Calculate crop coordinates relative to the video element's display
-      const cropX = viewfinderRect.left - videoRect.left;
-      const cropY = viewfinderRect.top - videoRect.top;
-      
-      // Calculate the source coordinates on the natural video for cropping
-      const sx = cropX * scaleX;
-      const sy = cropY * scaleY;
-      const sWidth = viewfinderRect.width * scaleX;
-      const sHeight = viewfinderRect.height * scaleY;
-      
-      // Set canvas to the size of the cropped area
-      canvas.width = sWidth;
-      canvas.height = sHeight;
+            // Get displayed video and viewfinder dimensions
+            const videoRect = video.getBoundingClientRect();
+            const viewfinderRect = viewfinder.getBoundingClientRect();
 
-      const context = canvas.getContext('2d');
-      if (context) {
-        // Use the 9-argument drawImage to crop the video to the viewfinder area
-        context.drawImage(
-          video,
-          sx,       // Source X
-          sy,       // Source Y
-          sWidth,   // Source Width
-          sHeight,  // Source Height
-          0,        // Destination X
-          0,        // Destination Y
-          sWidth,   // Destination Width
-          sHeight   // Destination Height
-        );
-      }
-      
-      // Export canvas to WebP with 80% quality
-      const dataUri = canvas.toDataURL('image/webp', 0.8);
-      setCapturedImage(dataUri);
-      setStep('confirm');
-    }
-  };
+            // Calculate scaling factors
+            const scaleX = videoWidth / videoRect.width;
+            const scaleY = videoHeight / videoRect.height;
+
+            // Calculate crop coordinates relative to the video element's display
+            const cropLeft = viewfinderRect.left - videoRect.left;
+            const cropTop = viewfinderRect.top - videoRect.top;
+
+            // Map crop coordinates to the natural video resolution
+            const sx = cropLeft * scaleX;
+            const sy = cropTop * scaleY;
+            const sWidth = viewfinderRect.width * scaleX;
+            const sHeight = viewfinderRect.height * scaleY;
+
+            const context = canvas.getContext('2d');
+            if (!context) return;
+            
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            // If the sensor is portrait, we rotate the canvas to produce a landscape image
+            if (isPortrait) {
+                canvas.width = sHeight;
+                canvas.height = sWidth;
+                context.translate(sHeight, 0);
+                context.rotate(Math.PI / 2);
+            } else {
+                canvas.width = sWidth;
+                canvas.height = sHeight;
+            }
+
+            // Draw the cropped and potentially rotated image onto the canvas
+            context.drawImage(
+                video,
+                sx,       // Source X from video
+                sy,       // Source Y from video
+                sWidth,   // Source Width from video
+                sHeight,  // Source Height from video
+                0,        // Destination X on canvas
+                0,        // Destination Y on canvas
+                sWidth,   // Destination Width (will be drawn onto transformed context)
+                sHeight   // Destination Height (will be drawn onto transformed context)
+            );
+
+            // Export final canvas to WebP
+            const dataUri = canvas.toDataURL('image/webp', 0.8);
+            setCapturedImage(dataUri);
+
+            toast({ title: 'Vault V3.2.1 - Corrected' });
+            setStep('confirm');
+        }
+    };
   
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -344,7 +359,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       <div
                         ref={viewfinderRef}
                         className={cn(
-                            "w-[95%] h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
+                            "w-[95%] aspect-[1.6/1] max-h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
                             isFlashing && "border-green-500 bg-green-500/20"
                         )}
                       >

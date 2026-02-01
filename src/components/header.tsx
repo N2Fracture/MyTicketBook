@@ -47,7 +47,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
 
   return (
-    <header className="bg-card shadow-sm sticky top-0 z-40">
+    <header className="bg-card shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center gap-2">
