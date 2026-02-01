@@ -7,7 +7,7 @@ import Link from 'next/link';
 import type { Certificate } from '@/lib/types';
 import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, Pin, PinOff, MoreVertical } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff, MoreVertical, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import EditCertificateForm from '@/components/edit-certificate-form';
 import {
@@ -28,6 +28,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import { useOrientation } from '@/hooks/use-orientation';
+import { cn } from '@/lib/utils';
 
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -36,6 +38,7 @@ export default function CertificateDetailsPage() {
     const router = useRouter();
     const { toast } = useToast();
     const id = params.id as string;
+    const isLandscape = useOrientation();
 
     const fetchCertificate = useCallback(async () => {
         if (id) {
@@ -114,15 +117,13 @@ export default function CertificateDetailsPage() {
     };
 
     return (
-        <main className="min-h-screen bg-background">
+        <main className={cn("min-h-screen bg-background", isLandscape && "is-landscape-fullscreen")}>
             <header className="bg-card shadow-sm sticky top-0 z-40">
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center py-4">
-                        <Button variant="outline" size="icon" asChild>
-                            <Link href="/">
-                                <ArrowLeft />
-                                <span className="sr-only">Home</span>
-                            </Link>
+                        <Button variant="outline" size="icon" onClick={() => router.back()}>
+                            <ArrowLeft />
+                            <span className="sr-only">Back</span>
                         </Button>
                         <div className="flex gap-2">
                              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
@@ -187,13 +188,15 @@ export default function CertificateDetailsPage() {
 
             <div className="container mx-auto p-4 md:p-8">
                 <div className="max-w-4xl mx-auto">
-                    <h1 className="text-3xl md:text-4xl font-bold mb-2">{certificate.title}</h1>
-                    {certificate.expiryDate && (
-                        <p className="text-muted-foreground text-lg mb-6">
-                            Expires on {getFormattedExpiryDate(certificate.expiryDate)}
-                        </p>
-                    )}
-                    <div className="aspect-[4/3] w-full relative rounded-lg overflow-hidden border">
+                    <div className="certificate-details-content">
+                        <h1 className="text-3xl md:text-4xl font-bold mb-2">{certificate.title}</h1>
+                        {certificate.expiryDate && (
+                            <p className="text-muted-foreground text-lg mb-6">
+                                Expires on {getFormattedExpiryDate(certificate.expiryDate)}
+                            </p>
+                        )}
+                    </div>
+                    <div className="aspect-[4/3] w-full relative rounded-lg overflow-hidden border certificate-image-container">
                         <Image
                             src={certificate.imageUrl}
                             alt={certificate.title}
@@ -201,6 +204,10 @@ export default function CertificateDetailsPage() {
                             fill
                             className="object-contain"
                         />
+                        <Button variant="ghost" size="icon" className="close-fullscreen-btn absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/75 text-white hover:text-white" onClick={() => router.back()}>
+                            <X />
+                            <span className="sr-only">Close Fullscreen</span>
+                        </Button>
                     </div>
                 </div>
             </div>

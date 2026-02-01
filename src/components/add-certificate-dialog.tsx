@@ -17,7 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, Smartphone } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -25,6 +25,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
+import { useOrientation } from '@/hooks/use-orientation';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -71,6 +72,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const viewfinderRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const router = useRouter();
+  const isLandscape = useOrientation();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -124,7 +126,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         }
       };
       getCameraPermission();
-    } else if (!open) {
+    } else if (!open || step !== 'scan') {
       const stream = videoRef.current?.srcObject as MediaStream;
       stream?.getTracks().forEach(track => track.stop());
     }
@@ -143,24 +145,19 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             const track = stream.getVideoTracks()[0];
             const settings = track.getSettings();
 
-            // Get natural video dimensions from track settings for accuracy
             const videoWidth = settings.width || video.videoWidth;
             const videoHeight = settings.height || video.videoHeight;
             const isPortrait = videoHeight > videoWidth;
 
-            // Get displayed video and viewfinder dimensions
             const videoRect = video.getBoundingClientRect();
             const viewfinderRect = viewfinder.getBoundingClientRect();
 
-            // Calculate scaling factors
             const scaleX = videoWidth / videoRect.width;
             const scaleY = videoHeight / videoRect.height;
 
-            // Calculate crop coordinates relative to the video element's display
             const cropLeft = viewfinderRect.left - videoRect.left;
             const cropTop = viewfinderRect.top - videoRect.top;
 
-            // Map crop coordinates to the natural video resolution
             const sx = cropLeft * scaleX;
             const sy = cropTop * scaleY;
             const sWidth = viewfinderRect.width * scaleX;
@@ -171,7 +168,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             
             context.clearRect(0, 0, canvas.width, canvas.height);
 
-            // If the sensor is portrait, we rotate the canvas to produce a landscape image
             if (isPortrait) {
                 canvas.width = sHeight;
                 canvas.height = sWidth;
@@ -182,20 +178,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 canvas.height = sHeight;
             }
 
-            // Draw the cropped and potentially rotated image onto the canvas
             context.drawImage(
                 video,
-                sx,       // Source X from video
-                sy,       // Source Y from video
-                sWidth,   // Source Width from video
-                sHeight,  // Source Height from video
-                0,        // Destination X on canvas
-                0,        // Destination Y on canvas
-                sWidth,   // Destination Width (will be drawn onto transformed context)
-                sHeight   // Destination Height (will be drawn onto transformed context)
+                sx, sy, sWidth, sHeight,
+                0, 0, sWidth, sHeight
             );
 
-            // Export final canvas to WebP
             const dataUri = canvas.toDataURL('image/webp', 0.8);
             setCapturedImage(dataUri);
 
@@ -327,7 +315,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         if (!open) resetAll(true);
         else onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-[640px]">
+      <DialogContent className="sm:max-w-[90vw] sm:max-h-[90vh] lg:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Add a New Certificate</DialogTitle>
         </DialogHeader>
@@ -351,39 +339,49 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'scan' && (
           <div className="space-y-4">
-            <div className="relative w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
-              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-              
-              {hasCameraPermission && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 pointer-events-none">
-                      <div
-                        ref={viewfinderRef}
-                        className={cn(
-                            "w-[95%] aspect-[1.6/1] max-h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
-                            isFlashing && "border-green-500 bg-green-500/20"
+            {!isLandscape ? (
+                 <div className="aspect-video flex flex-col items-center justify-center text-center bg-muted rounded-md p-4">
+                    <Smartphone className="h-16 w-16 mb-4 text-muted-foreground animate-pulse" />
+                    <p className="text-lg font-medium text-muted-foreground">Please rotate your device to landscape for the best scanning experience.</p>
+                </div>
+            ) : (
+                <div className="w-full aspect-video flex flex-row items-stretch justify-center gap-2">
+                    <div className="relative flex-grow h-full bg-muted rounded-md overflow-hidden flex items-center justify-center">
+                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                        {hasCameraPermission && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 pointer-events-none">
+                                <div
+                                    ref={viewfinderRef}
+                                    className={cn(
+                                        "w-[95%] aspect-[1.6/1] max-h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
+                                        isFlashing && "border-green-500 bg-green-500/20"
+                                    )}
+                                >
+                                    <div className="text-white bg-black/50 px-4 py-2 rounded-lg">
+                                        <p>Align certificate within the smart guide</p>
+                                    </div>
+                                </div>
+                            </div>
                         )}
-                      >
-                          <div className="text-white bg-black/50 px-4 py-2 rounded-lg">
-                              <p>Align certificate within the frame</p>
-                          </div>
-                      </div>
-                  </div>
-              )}
-
-              {hasCameraPermission === false && (
-                <Alert variant="destructive" className="w-auto m-4">
-                  <Camera className="h-4 w-4" />
-                  <AlertTitle>Camera Access Denied</AlertTitle>
-                  <AlertDescription>Please allow camera access in your browser settings.</AlertDescription>
-                </Alert>
-              )}
-              {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
-            </div>
-            <div className="flex justify-end gap-2">
+                         {hasCameraPermission === false && (
+                            <Alert variant="destructive" className="w-auto m-4">
+                            <Camera className="h-4 w-4" />
+                            <AlertTitle>Camera Access Denied</AlertTitle>
+                            <AlertDescription>Please allow camera access in your browser settings.</AlertDescription>
+                            </Alert>
+                        )}
+                        {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
+                    </div>
+                    <div className="flex flex-col justify-center items-center p-2">
+                        <Button onClick={handleCapture} disabled={!hasCameraPermission} className="h-20 w-20 rounded-full">
+                            <Camera className="h-10 w-10" />
+                            <span className="sr-only">Capture</span>
+                        </Button>
+                    </div>
+                </div>
+            )}
+             <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
-                <Button onClick={handleCapture} disabled={!hasCameraPermission} className="w-full">
-                <Camera className="mr-2" /> Capture
-                </Button>
             </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
@@ -395,7 +393,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
               <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md object-contain" />
             </div>
             <DialogDescription className="text-center">
-              A preview of your captured image.
+              A preview of your captured image. If it looks correct, confirm to process.
             </DialogDescription>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={handleRetake}>
