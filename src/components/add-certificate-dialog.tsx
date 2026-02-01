@@ -24,6 +24,7 @@ import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -62,10 +63,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
+  const [isFlashing, setIsFlashing] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const viewfinderRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -130,38 +133,56 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const handleCapture = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (video && canvas) {
-      // Get the intrinsic dimensions of the video
+    const viewfinder = viewfinderRef.current;
+
+    if (video && canvas && viewfinder) {
+      // Flash viewfinder for visual feedback
+      setIsFlashing(true);
+      setTimeout(() => setIsFlashing(false), 300);
+
+      // Get natural video dimensions
       const videoWidth = video.videoWidth;
       const videoHeight = video.videoHeight;
 
-      // Define the crop region based on the viewfinder's relative size (95% width, 90% height)
-      const cropWidth = videoWidth * 0.95;
-      const cropHeight = videoHeight * 0.90;
-      const cropX = (videoWidth - cropWidth) / 2;
-      const cropY = (videoHeight - cropHeight) / 2;
+      // Get displayed video and viewfinder dimensions
+      const videoRect = video.getBoundingClientRect();
+      const viewfinderRect = viewfinder.getBoundingClientRect();
 
-      // Set the canvas to the size of the cropped area
-      canvas.width = cropWidth;
-      canvas.height = cropHeight;
+      // Calculate the scaling factors between the video's natural size and its displayed size
+      const scaleX = videoWidth / videoRect.width;
+      const scaleY = videoHeight / videoRect.height;
+      
+      // Calculate crop coordinates relative to the video element's display
+      const cropX = viewfinderRect.left - videoRect.left;
+      const cropY = viewfinderRect.top - videoRect.top;
+      
+      // Calculate the source coordinates on the natural video for cropping
+      const sx = cropX * scaleX;
+      const sy = cropY * scaleY;
+      const sWidth = viewfinderRect.width * scaleX;
+      const sHeight = viewfinderRect.height * scaleY;
+      
+      // Set canvas to the size of the cropped area
+      canvas.width = sWidth;
+      canvas.height = sHeight;
 
       const context = canvas.getContext('2d');
       if (context) {
-        // Draw the cropped portion of the video onto the canvas
+        // Use the 9-argument drawImage to crop the video to the viewfinder area
         context.drawImage(
-            video,
-            cropX,      // Source X
-            cropY,      // Source Y
-            cropWidth,  // Source Width
-            cropHeight, // Source Height
-            0,          // Destination X
-            0,          // Destination Y
-            cropWidth,  // Destination Width
-            cropHeight  // Destination Height
+          video,
+          sx,       // Source X
+          sy,       // Source Y
+          sWidth,   // Source Width
+          sHeight,  // Source Height
+          0,        // Destination X
+          0,        // Destination Y
+          sWidth,   // Destination Width
+          sHeight   // Destination Height
         );
       }
       
-      // Convert the canvas content to a WebP image with 80% quality
+      // Export canvas to WebP with 80% quality
       const dataUri = canvas.toDataURL('image/webp', 0.8);
       setCapturedImage(dataUri);
       setStep('confirm');
@@ -320,7 +341,13 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
               
               {hasCameraPermission && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 pointer-events-none">
-                      <div className="w-[95%] h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center">
+                      <div
+                        ref={viewfinderRef}
+                        className={cn(
+                            "w-[95%] h-[90%] border-4 border-dashed border-white/80 rounded-xl flex items-center justify-center transition-colors duration-200",
+                            isFlashing && "border-green-500 bg-green-500/20"
+                        )}
+                      >
                           <div className="text-white bg-black/50 px-4 py-2 rounded-lg">
                               <p>Align certificate within the frame</p>
                           </div>

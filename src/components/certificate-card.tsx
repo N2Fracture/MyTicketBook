@@ -96,5 +96,3 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     </Card>
   );
 }
-
-    
