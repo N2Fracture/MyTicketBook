@@ -50,7 +50,11 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     <Card 
         className={cn(
           "overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col",
-          isExpiringCert && "border-2 border-[hsl(var(--chart-4))]"
+          isExpiringCert
+            ? "border-2 border-[hsl(var(--chart-4))]"
+            : certificate.type === 'Certification'
+            ? "border-2 border-primary"
+            : "border-2 border-border"
         )}
     >
       <CardHeader className="p-0">
@@ -92,3 +96,5 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     </Card>
   );
 }
+
+    

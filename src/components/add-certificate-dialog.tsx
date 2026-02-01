@@ -131,11 +131,38 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (video && canvas) {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      // Get the intrinsic dimensions of the video
+      const videoWidth = video.videoWidth;
+      const videoHeight = video.videoHeight;
+
+      // Define the crop region based on the viewfinder's relative size (95% width, 90% height)
+      const cropWidth = videoWidth * 0.95;
+      const cropHeight = videoHeight * 0.90;
+      const cropX = (videoWidth - cropWidth) / 2;
+      const cropY = (videoHeight - cropHeight) / 2;
+
+      // Set the canvas to the size of the cropped area
+      canvas.width = cropWidth;
+      canvas.height = cropHeight;
+
       const context = canvas.getContext('2d');
-      context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-      const dataUri = canvas.toDataURL('image/jpeg');
+      if (context) {
+        // Draw the cropped portion of the video onto the canvas
+        context.drawImage(
+            video,
+            cropX,      // Source X
+            cropY,      // Source Y
+            cropWidth,  // Source Width
+            cropHeight, // Source Height
+            0,          // Destination X
+            0,          // Destination Y
+            cropWidth,  // Destination Width
+            cropHeight  // Destination Height
+        );
+      }
+      
+      // Convert the canvas content to a WebP image with 80% quality
+      const dataUri = canvas.toDataURL('image/webp', 0.8);
       setCapturedImage(dataUri);
       setStep('confirm');
     }
@@ -322,7 +349,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
         {step === 'confirm' && capturedImage && (
           <div className="space-y-4">
-             {capturedImage.startsWith('data:application/pdf') ? (
+             {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
                 <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground aspect-video">
                     <FileText className="h-16 w-16" />
                     <p className="mt-4 text-sm font-medium">PDF file ready for processing</p>
@@ -350,7 +377,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     </DialogDescription>
                 </DialogHeader>
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                    {capturedImage.startsWith('data:application/pdf') ? (
+                    {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
                         <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
                             <FileText className="h-16 w-16" />
                             <p className="mt-4 text-sm font-medium">PDF file</p>
@@ -415,7 +442,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
            <div className="space-y-6">
             {capturedImage && 
                 <div className="w-full aspect-video rounded-lg overflow-hidden border relative">
-                     {capturedImage.startsWith('data:application/pdf') ? (
+                     {capturedImage.startsWith('data:application/pdf') || capturedImage.startsWith('data:image/webp') ? (
                         <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md text-muted-foreground h-full">
                             <FileText className="h-16 w-16" />
                              <p className="mt-4 text-sm font-medium">PDF file</p>
@@ -523,3 +550,5 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     </Dialog>
   );
 }
+
+    
