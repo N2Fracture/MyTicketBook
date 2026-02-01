@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import type { Certificate } from '@/lib/types';
 import { getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
@@ -41,8 +42,13 @@ function HomePageContent() {
   const [sharedImage, setSharedImage] = useState<string | null>(null);
 
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   
   useEffect(() => {
+    const isShared = searchParams.get('shared');
+    if (!isShared) return;
+
     const checkSharedImage = async () => {
         try {
             if (!('caches' in window)) return;
@@ -50,21 +56,22 @@ function HomePageContent() {
             const response = await cache.match('/shared-image');
             if (response) {
                 const blob = await response.blob();
-                const dataUri = await new Promise(resolve => {
+                const dataUri = await new Promise<string>(resolve => {
                     const reader = new FileReader();
                     reader.onload = () => resolve(reader.result as string);
                     reader.readAsDataURL(blob);
                 });
-                setSharedImage(dataUri as string);
+                setSharedImage(dataUri);
                 setAddDialogOpen(true);
                 cache.delete('/shared-image');
+                router.replace('/', { scroll: false });
             }
         } catch (error) {
             console.error('Error checking for shared image:', error);
         }
     };
     checkSharedImage();
-  }, []);
+  }, [searchParams, router]);
 
   const fetchCertificates = useCallback(async () => {
     setIsLoading(true);
