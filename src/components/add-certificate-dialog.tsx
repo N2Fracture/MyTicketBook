@@ -17,7 +17,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, RectangleHorizontal, RectangleVertical } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, RectangleHorizontal, RectangleVertical, X } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -303,18 +303,24 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         resetAll(true);
     }
   };
+  
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+        document.body.style.pointerEvents = 'auto';
+    }
+    onOpenChange(isOpen);
+  };
+
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-        if (!isOpen) {
-            document.body.style.pointerEvents = 'auto';
-        }
-        onOpenChange(isOpen);
-    }}>
-      <DialogContent className="sm:max-w-xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Add a New Certificate</DialogTitle>
-        </DialogHeader>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] overflow-y-auto", step === 'scan' && 'sm:max-w-4xl w-full p-0 sm:p-0')}>
+        
+        {step !== 'scan' && (
+            <DialogHeader>
+              <DialogTitle>Add a New Certificate</DialogTitle>
+            </DialogHeader>
+        )}
 
         {step === 'method' && (
             <div className="p-8 text-center space-y-4">
@@ -334,47 +340,73 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         )}
 
         {step === 'scan' && (
-          <div className="space-y-4">
-            <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
-              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                Align certificate inside the box
-              </div>
-              <div
-                className={cn(
-                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-dashed border-white/70 pointer-events-none transition-all duration-300",
-                    cropMode === 'card' ? 'w-[90%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
+          <div className="space-y-0">
+            <div className="relative w-full aspect-video bg-black sm:rounded-t-lg overflow-hidden">
+                <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-10" autoPlay playsInline muted />
+    
+                {/* Container for overlays, which allows clicks to pass through */}
+                <div className="absolute inset-0 z-20 pointer-events-none">
+                    {/* The viewfinder frame */}
+                    <div
+                    className={cn(
+                        "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/90 shadow-[0_0_15px_rgba(0,0,0,0.7)] transition-all duration-300",
+                        cropMode === 'card' ? 'w-[85%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
+                    )}
+                    />
+                </div>
+
+                {/* Left side: Format Toggle Buttons */}
+                <div className="absolute z-30 left-6 top-1/2 -translate-y-1/2 flex flex-col gap-4">
+                    <Button
+                        variant={cropMode === 'card' ? 'secondary' : 'ghost'}
+                        onClick={() => setCropMode('card')}
+                        className="h-16 w-16 p-0 text-white bg-black/40 hover:bg-black/60 border-white/50 backdrop-blur-sm pointer-events-auto"
+                        aria-label="Card Format"
+                    >
+                        <RectangleHorizontal size={32} />
+                    </Button>
+                    <Button
+                        variant={cropMode === 'page' ? 'secondary' : 'ghost'}
+                        onClick={() => setCropMode('page')}
+                        className="h-16 w-16 p-0 text-white bg-black/40 hover:bg-black/60 border-white/50 backdrop-blur-sm pointer-events-auto"
+                        aria-label="Page Format"
+                    >
+                        <RectangleVertical size={32} />
+                    </Button>
+                </div>
+
+                {/* Right side: Shutter button */}
+                <div className="absolute z-30 right-6 top-1/2 -translate-y-1/2">
+                    <Button
+                        onClick={handleCapture}
+                        disabled={!hasCameraPermission}
+                        className="group w-20 h-20 rounded-full bg-white/30 backdrop-blur-sm p-1.5 pointer-events-auto active:bg-white/50"
+                        aria-label="Capture photo"
+                    >
+                        <div className="w-full h-full rounded-full bg-white transition-transform duration-100 ease-in-out group-active:scale-90" />
+                    </Button>
+                </div>
+
+                {/* Top right: Close button */}
+                <Button variant="ghost" size="icon" className="absolute top-4 right-4 z-30 pointer-events-auto text-white bg-black/40 hover:bg-black/60" onClick={() => setStep('method')}>
+                    <X />
+                    <span className="sr-only">Close Camera</span>
+                </Button>
+
+                {/* Fallback for no camera permission */}
+                {!hasCameraPermission && (
+                    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-background/90 p-4 text-center pointer-events-auto">
+                        <p className="text-destructive font-medium mb-4">Camera access denied.</p>
+                        <Button onClick={startCamera}>Try Again</Button>
+                    </div>
                 )}
-              />
-              {!hasCameraPermission && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
-                      <p className="text-destructive font-medium mb-4">Camera access denied.</p>
-                      <Button onClick={startCamera}>Try Again</Button>
-                  </div>
-              )}
-               <Button
-                variant="outline"
-                size="icon"
-                onClick={() => setCropMode(cropMode === 'card' ? 'page' : 'card')}
-                className="absolute bottom-5 left-5 z-10 bg-black/30 hover:bg-black/50 border-white/50 text-white"
-              >
-                {cropMode === 'card' ? <RectangleHorizontal /> : <RectangleVertical />}
-                <span className="sr-only">Toggle Format to {cropMode === 'card' ? 'Page' : 'Card'}</span>
-              </Button>
-            </div>
-            <div className="flex justify-between">
-              <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
-              <Button onClick={handleCapture} disabled={!hasCameraPermission}>
-                <Camera className="mr-2" />
-                Capture
-              </Button>
             </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
         )}
 
         {step === 'confirm' && capturedImage && (
-          <div className="space-y-4">
+          <div className="space-y-4 pt-6">
             <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
             <DialogDescription>
               A preview of your captured image. If it looks correct, confirm to process.
@@ -452,7 +484,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         )}
 
         {step === 'finalize' && (
-           <div className="space-y-4">
+           <div className="space-y-4 pt-6">
             {isProcessing && (
                 <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
                     <Loader2 className="h-5 w-5 animate-spin" />
