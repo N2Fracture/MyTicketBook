@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DialogFooter } from './ui/dialog';
+import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -23,14 +24,13 @@ const formSchema = z.object({
       if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
         return false;
       }
-      const today = new Date();
-      today.setHours(0,0,0,0);
-      return date >= today;
+      return true;
     } catch {
       return false;
     }
-  }, { message: 'Please enter a valid future date in DD/MM/YYYY format.' }),
+  }, { message: 'Please enter a valid date in DD/MM/YYYY format.' }),
   type: z.enum(['Orientation', 'Certification']),
+  notes: z.string().optional().nullable(),
 });
 
 interface EditCertificateFormProps {
@@ -46,6 +46,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
         title: '',
         expiryDate: '',
         type: 'Certification',
+        notes: '',
     }
   });
 
@@ -61,6 +62,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
       title: certificate.title,
       expiryDate: formattedExpiryDate,
       type: certificate.type,
+      notes: certificate.notes || '',
     });
   }, [certificate, form.reset]);
 
@@ -70,6 +72,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
       title: values.title,
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
+      notes: values.notes || null,
     };
     onUpdate(updatedCertificate);
   };
@@ -77,7 +80,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
-        <div className="p-6 space-y-6 flex-1">
+        <div className="p-6 space-y-6 flex-1 overflow-y-auto">
             <FormField
               control={form.control}
               name="title"
@@ -159,6 +162,24 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
                     <FormMessage />
                     </FormItem>
                 )}
+            />
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                  <FormItem>
+                      <FormLabel className="text-base">Notes (URL, Phone, etc.)</FormLabel>
+                      <FormControl>
+                          <Textarea
+                            placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
+                            className="min-h-[80px] resize-y"
+                            {...field}
+                            value={field.value ?? ''}
+                          />
+                      </FormControl>
+                      <FormMessage />
+                  </FormItem>
+              )}
             />
         </div>
         <DialogFooter className="p-6 pt-0 bg-card sticky bottom-0 border-t">

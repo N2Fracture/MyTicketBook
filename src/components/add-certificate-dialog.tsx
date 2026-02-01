@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { useOrientation } from '@/hooks/use-orientation';
+import { Textarea } from '@/components/ui/textarea';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -47,6 +48,7 @@ const formSchema = z.object({
   type: z.enum(['Orientation', 'Certification'], {
     required_error: 'You must select a type.',
   }),
+  notes: z.string().optional().nullable(),
 });
 
 interface AddCertificateDialogProps {
@@ -77,7 +79,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { title: '', expiryDate: '', type: 'Certification' },
+    defaultValues: { title: '', expiryDate: '', type: 'Certification', notes: '' },
   });
 
   const resetAll = (closeDialog: boolean = true) => {
@@ -224,10 +226,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             throw new Error("AI did not return structured text.");
         }
 
-        const { name, expiry, extractedText, type } = result;
+        const { name, expiry, extractedText, type, notes } = result;
         setExtractedText(extractedText);
         if (name) form.setValue('title', name, { shouldValidate: true });
         if (type) form.setValue('type', type);
+        if (notes) form.setValue('notes', notes);
         
         let expiryFound = false;
         if (expiry) {
@@ -283,6 +286,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       extractedText,
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
+      notes: values.notes || null,
       pinned: false,
       notifiedSteps: [],
     };
@@ -545,6 +549,24 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 <FormMessage />
                                 </FormItem>
                             )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="notes"
+                          render={({ field }) => (
+                              <FormItem>
+                                  <FormLabel>Notes (URL, Phone, etc.)</FormLabel>
+                                  <FormControl>
+                                      <Textarea
+                                        placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
+                                        className="min-h-[60px] resize-y"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                      />
+                                  </FormControl>
+                                  <FormMessage />
+                              </FormItem>
+                          )}
                         />
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => resetAll(false)}>

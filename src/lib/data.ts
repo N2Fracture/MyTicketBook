@@ -16,6 +16,7 @@ export const initialCertificates: Certificate[] = [
     expiryDate: null,
     pinned: false,
     notifiedSteps: [],
+    notes: 'Graduated with honors. Key projects included a compiler and a neural network from scratch.',
   },
   {
     id: '2',
@@ -27,6 +28,7 @@ export const initialCertificates: Certificate[] = [
     expiryDate: '2026-09-14',
     pinned: true,
     notifiedSteps: [],
+    notes: 'Certification ID: 123456. Contact PMI for verification.',
   },
   {
     id: '3',
@@ -38,6 +40,7 @@ export const initialCertificates: Certificate[] = [
     expiryDate: '2025-01-20',
     pinned: false,
     notifiedSteps: [],
+    notes: null,
   },
    {
     id: '4',
@@ -49,6 +52,7 @@ export const initialCertificates: Certificate[] = [
     expiryDate: '2023-12-01',
     pinned: false,
     notifiedSteps: [],
+    notes: 'Award presented at the annual gala.',
   },
   {
     id: '5',
@@ -60,5 +64,6 @@ export const initialCertificates: Certificate[] = [
     expiryDate: '2024-06-01',
     pinned: false,
     notifiedSteps: [],
+    notes: null,
   },
 ];

@@ -155,7 +155,7 @@ export default function CertificateDetailsPage() {
                                         Edit
                                     </Button>
                                 </SheetTrigger>
-                                <SheetContent className="sm:max-w-lg w-[90vw] p-0">
+                                <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
                                     <SheetHeader className="p-6 pb-0">
                                         <SheetTitle>Edit Certificate</SheetTitle>
                                     </SheetHeader>
@@ -229,6 +229,12 @@ export default function CertificateDetailsPage() {
                             priority
                         />
                     </div>
+                     {certificate.notes && (
+                        <div className="mt-8">
+                            <h2 className="text-xl font-semibold mb-2 border-b pb-2">Notes</h2>
+                            <p className="text-muted-foreground whitespace-pre-wrap mt-4">{certificate.notes}</p>
+                        </div>
+                    )}
                 </div>
             </div>
         </main>

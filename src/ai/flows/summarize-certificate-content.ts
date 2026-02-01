@@ -21,6 +21,7 @@ const ProcessCertificateImageOutputSchema = z.object({
   expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
   extractedText: z.string().describe('The full text extracted from the certificate document.').optional(),
   type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.').optional(),
+  notes: z.string().describe('Any extra relevant information found on the certificate, like a company name, phone number, or URL.').optional(),
   error: z.string().optional(),
 });
 export type ProcessCertificateImageOutput = z.infer<typeof ProcessCertificateImageOutputSchema>;
@@ -37,9 +38,10 @@ const processImagePrompt = ai.definePrompt({
     expiry: z.string().optional().nullable().describe("The expiration date of the certificate in YYYY-MM-DD format. If no date is found, this field should be null."),
     extractedText: z.string().describe('The full text extracted from the certificate document.'),
     type: z.enum(['Orientation', 'Certification']).describe('The type of the certificate.'),
+    notes: z.string().describe('Any extra relevant information found on the certificate, like a company name, phone number, or URL.').optional(),
   })},
   prompt: `You are an expert at processing documents. First, perform OCR on the following document to extract all text.
-Then, from the extracted text, find the Certificate Name and the Expiry Date.
+Then, from the extracted text, find the Certificate Name, the Expiry Date, and any other relevant information like company names, phone numbers, or URLs.
 Also, categorize the document as either 'Orientation' or 'Certification'.
 - Use 'Orientation' if the text contains keywords like 'Site Access', 'Induction', 'Orientation', 'Safety Awareness', or 'Visitor'.
 - Use 'Certification' if the text contains keywords like 'Ticket', 'License', 'Journeyman', 'Trade', 'Competency', or 'Expiry'.
@@ -50,11 +52,13 @@ Return ONLY a JSON object with the structure:
   "name": "string",
   "expiry": "string | null",
   "extractedText": "string",
-  "type": "'Certification' | 'Orientation'"
+  "type": "'Certification' | 'Orientation'",
+  "notes": "string | undefined"
 }
 
 The date should be in YYYY-MM-DD format. If no date is found, the expiry field should be null.
 The extractedText field should contain all the text you found in the document.
+The notes field should contain any extra useful information like a URL, phone number, or company name.
 
 Document: {{media url=imageDataUri}}`,
 });

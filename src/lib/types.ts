@@ -8,4 +8,5 @@ export type Certificate = {
   expiryDate?: string | null;
   pinned?: boolean;
   notifiedSteps: number[];
+  notes?: string | null;
 };
