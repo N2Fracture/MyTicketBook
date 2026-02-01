@@ -79,7 +79,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
         <div className="p-6 space-y-6 flex-1 overflow-y-auto">
             <FormField
               control={form.control}
@@ -181,12 +181,13 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
                   </FormItem>
               )}
             />
+            <div className="h-5" />
         </div>
-        <DialogFooter className="p-6 pt-0 bg-card sticky bottom-0 border-t">
+        <DialogFooter className="p-6 pt-0 bg-card border-t shrink-0">
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit">Save Changes</Button>
+          <Button type="submit" size="lg">Save Changes</Button>
         </DialogFooter>
       </form>
     </Form>

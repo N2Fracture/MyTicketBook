@@ -212,25 +212,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         return;
     }
 
-    const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('AI processing timed out after 8 seconds.')), 8000)
-    );
-
     try {
-        const result = await Promise.race([
-            processCertificateImage({ imageDataUri: capturedImage }),
-            timeoutPromise
-        ]) as ProcessCertificateImageOutput;
+        const result = await processCertificateImage({ imageDataUri: capturedImage });
 
         if (result.error || !result.extractedText) {
             const errorMessage = result.error || "AI did not return structured data.";
             console.error(`Gemini API call failed. Error:`, errorMessage);
 
             let specificReason = 'An unexpected error occurred';
-            if (errorMessage.includes('429')) {
+             if (errorMessage.includes('429')) {
                 specificReason = 'AI Quota Reached. Please wait and try again.';
             } else if (errorMessage.includes('400')) {
                 specificReason = 'Invalid data sent to AI (Bad Request)';
+            } else if (errorMessage.includes('timed out')) {
+                 specificReason = 'The AI service timed out';
             }
             
             handleManualFallback(specificReason);
@@ -260,12 +255,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         if (!expiryFound) {
             setStep('confirm-expiry');
         }
-    } catch (error: any) { // This will now primarily catch the timeout
+    } catch (error: any) {
         const errorMessage = error.message || 'An unknown error occurred.';
         console.error(`Client-side processing error:`, error);
         
         let specificReason = 'An unexpected error occurred';
-        if (error.name === 'Error' && errorMessage.includes('timed out')) {
+         if (errorMessage.includes('timed out')) {
             specificReason = 'The AI service timed out';
         }
         
@@ -321,32 +316,15 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] overflow-y-auto", step === 'scan' && 'sm:max-w-4xl w-full p-0 sm:p-0 h-[85vh]')}>
+      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] p-0 flex flex-col", step === 'scan' && 'sm:max-w-4xl w-full sm:p-0 h-[85vh]')}>
         
         {step !== 'scan' && (
-            <DialogHeader>
+            <DialogHeader className="p-6 pb-4 border-b shrink-0">
               <DialogTitle>Add a New Certificate</DialogTitle>
             </DialogHeader>
         )}
 
-        {step === 'method' && (
-            <div className="p-8 text-center space-y-4">
-                <h3 className="text-lg font-medium">How would you like to add your certificate?</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => setStep('scan')}>
-                        <Camera className="h-8 w-8 mb-2" />
-                        Scan with Camera
-                    </Button>
-                    <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()} disabled={isFileReading}>
-                       {isFileReading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8 mb-2" />}
-                        Upload from File
-                    </Button>
-                </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*" className="hidden" />
-            </div>
-        )}
-
-        {step === 'scan' && (
+        {step === 'scan' ? (
           <div className="w-full h-full flex flex-col bg-black sm:rounded-lg overflow-hidden">
                 <div className="relative w-full flex-1 overflow-hidden pointer-events-none">
                     <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0" autoPlay playsInline muted />
@@ -394,198 +372,212 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 )}
             <canvas ref={canvasRef} className="hidden" />
           </div>
-        )}
-
-        {step === 'confirm' && capturedImage && (
-          <div className="space-y-4 pt-6">
-            <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
-            <DialogDescription>
-              A preview of your captured image. If it looks correct, confirm to process.
-            </DialogDescription>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={handleRetake}>
-                <RefreshCcw className="mr-2" /> Retake
-              </Button>
-              <Button onClick={handleProcessImage}>
-                <Check className="mr-2" /> Confirm and Process
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 'confirm-expiry' && capturedImage && (
-            <div className="space-y-4 pt-4">
-                 <DialogHeader>
-                    <DialogTitle>Confirm Expiry Date</DialogTitle>
-                    <DialogDescription>
-                        We couldn&apos;t detect an expiry date. Please enter one or select an option below.
-                    </DialogDescription>
-                </DialogHeader>
-                <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
-                 <Form {...form}>
-                     <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
-                         <FormField
-                            control={form.control}
-                            name="expiryDate"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                <FormLabel>Expiry Date</FormLabel>
-                                <FormControl>
-                                    <Input
-                                        placeholder="DD / MM / YYYY"
-                                        inputMode="numeric"
-                                        {...field}
-                                        value={field.value ?? ''}
-                                        onChange={(e) => {
-                                            const inputVal = e.target.value;
-                                            const digitsOnly = inputVal.replace(/\D/g, '');
-                                            let formatted = '';
-                                            if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
-                                            if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
-                                            if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
-                                            field.onChange(formatted);
-                                        }}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <Button type="submit" className="w-full">
-                            Confirm Date &amp; Continue
-                            <ArrowRight className="ml-2" />
-                        </Button>
-                     </form>
-                 </Form>
-                 <div className="relative py-2">
-                    <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">Or</span>
+        ) : step === 'finalize' ? (
+            <div className="flex-1 flex flex-col overflow-y-hidden">
+                {isProcessing ? (
+                    <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md m-6">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <span>{processingMessage}</span>
                     </div>
-                </div>
-                 <div className="grid grid-cols-2 gap-2">
-                     <Button variant="secondary" onClick={() => { form.setValue('expiryDate', null); setStep('finalize'); }}>
-                        N/A (No Expiry)
-                    </Button>
-                     <Button variant="secondary" onClick={() => { form.setValue('expiryDate', '31/12/9999'); setStep('finalize'); }}>
-                        Permanent
-                    </Button>
-                 </div>
+                ) : extractedText ? (
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+                            <div className="p-6 space-y-4 flex-1 overflow-y-auto">
+                                <FormField
+                                  control={form.control}
+                                  name="title"
+                                  render={({ field }) => (
+                                      <FormItem>
+                                          <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
+                                          <FormControl>
+                                              <Input placeholder="e.g., B.S. in Computer Science" {...field} />
+                                          </FormControl>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name="type"
+                                  render={({ field }) => (
+                                    <FormItem className="space-y-3">
+                                      <FormLabel>Type</FormLabel>
+                                      <FormControl>
+                                        <RadioGroup
+                                          onValueChange={field.onChange}
+                                          defaultValue={field.value}
+                                          className="flex flex-col space-y-1"
+                                        >
+                                          <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                              <RadioGroupItem value="Certification" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">Certification</FormLabel>
+                                          </FormItem>
+                                          <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                              <RadioGroupItem value="Orientation" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">Orientation</FormLabel>
+                                          </FormItem>
+                                        </RadioGroup>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                 <FormField
+                                    control={form.control}
+                                    name="expiryDate"
+                                    render={({ field }) => (
+                                        <FormItem className="flex flex-col">
+                                        <FormLabel>Expiry Date (Optional)</FormLabel>
+                                        <FormControl>
+                                            <Input
+                                                placeholder="DD / MM / YYYY"
+                                                inputMode="numeric"
+                                                {...field}
+                                                value={field.value ?? ''}
+                                                onChange={(e) => {
+                                                    const inputVal = e.target.value;
+                                                    const digitsOnly = inputVal.replace(/\D/g, '');
+                                                    let formatted = '';
+                                                    if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
+                                                    if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
+                                                    if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
+                                                    field.onChange(formatted);
+                                                }}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name="notes"
+                                  render={({ field }) => (
+                                      <FormItem>
+                                          <FormLabel>Notes (URL, Phone, etc.)</FormLabel>
+                                          <FormControl>
+                                              <Textarea
+                                                placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
+                                                className="min-h-[60px] resize-y"
+                                                {...field}
+                                                value={field.value ?? ''}
+                                              />
+                                          </FormControl>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                                />
+                                 <div className="h-5" />
+                            </div>
+                            <DialogFooter className="p-6 border-t shrink-0">
+                                <Button type="button" variant="outline" onClick={() => resetAll(false)}>
+                                    Add Another
+                                </Button>
+                                <Button type="submit" size="lg">Save Certificate</Button>
+                            </DialogFooter>
+                        </form>
+                    </Form>
+                ) : null}
             </div>
-        )}
-
-        {step === 'finalize' && (
-           <div className="space-y-4 pt-6">
-            {isProcessing && (
-                <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>{processingMessage}</span>
-                </div>
-            )}
-
-            {!isProcessing && extractedText && (
-                <>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="title"
-                          render={({ field }) => (
-                              <FormItem>
-                                  <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
-                                  <FormControl>
-                                      <Input placeholder="e.g., B.S. in Computer Science" {...field} />
-                                  </FormControl>
-                                  <FormMessage />
-                              </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="type"
-                          render={({ field }) => (
-                            <FormItem className="space-y-3">
-                              <FormLabel>Type</FormLabel>
-                              <FormControl>
-                                <RadioGroup
-                                  onValueChange={field.onChange}
-                                  defaultValue={field.value}
-                                  className="flex flex-col space-y-1"
-                                >
-                                  <FormItem className="flex items-center space-x-3 space-y-0">
-                                    <FormControl>
-                                      <RadioGroupItem value="Certification" />
-                                    </FormControl>
-                                    <FormLabel className="font-normal">Certification</FormLabel>
-                                  </FormItem>
-                                  <FormItem className="flex items-center space-x-3 space-y-0">
-                                    <FormControl>
-                                      <RadioGroupItem value="Orientation" />
-                                    </FormControl>
-                                    <FormLabel className="font-normal">Orientation</FormLabel>
-                                  </FormItem>
-                                </RadioGroup>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="expiryDate"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                <FormLabel>Expiry Date (Optional)</FormLabel>
-                                <FormControl>
-                                    <Input
-                                        placeholder="DD / MM / YYYY"
-                                        inputMode="numeric"
-                                        {...field}
-                                        value={field.value ?? ''}
-                                        onChange={(e) => {
-                                            const inputVal = e.target.value;
-                                            const digitsOnly = inputVal.replace(/\D/g, '');
-                                            let formatted = '';
-                                            if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
-                                            if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
-                                            if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
-                                            field.onChange(formatted);
-                                        }}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="notes"
-                          render={({ field }) => (
-                              <FormItem>
-                                  <FormLabel>Notes (URL, Phone, etc.)</FormLabel>
-                                  <FormControl>
-                                      <Textarea
-                                        placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
-                                        className="min-h-[60px] resize-y"
-                                        {...field}
-                                        value={field.value ?? ''}
-                                      />
-                                  </FormControl>
-                                  <FormMessage />
-                              </FormItem>
-                          )}
-                        />
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => resetAll(false)}>
-                                Add Another
+        ) : (
+            <div className="flex-1 overflow-y-auto p-6">
+                {step === 'method' && (
+                    <div className="pt-2 text-center space-y-4">
+                        <h3 className="text-lg font-medium">How would you like to add your certificate?</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => setStep('scan')}>
+                                <Camera className="h-8 w-8 mb-2" />
+                                Scan with Camera
                             </Button>
-                            <Button type="submit">Save Certificate</Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
-                </>
-            )}
-           </div>
+                            <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()} disabled={isFileReading}>
+                               {isFileReading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8 mb-2" />}
+                                Upload from File
+                            </Button>
+                        </div>
+                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*" className="hidden" />
+                    </div>
+                )}
+                 {step === 'confirm' && capturedImage && (
+                  <div className="space-y-4">
+                    <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+                    <DialogDescription>
+                      A preview of your captured image. If it looks correct, confirm to process.
+                    </DialogDescription>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={handleRetake}>
+                        <RefreshCcw className="mr-2" /> Retake
+                      </Button>
+                      <Button onClick={handleProcessImage}>
+                        <Check className="mr-2" /> Confirm and Process
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {step === 'confirm-expiry' && capturedImage && (
+                    <div className="space-y-4">
+                         <DialogHeader className="text-left px-0">
+                            <DialogTitle>Confirm Expiry Date</DialogTitle>
+                            <DialogDescription>
+                                We couldn&apos;t detect an expiry date. Please enter one or select an option below.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+                         <Form {...form}>
+                             <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
+                                 <FormField
+                                    control={form.control}
+                                    name="expiryDate"
+                                    render={({ field }) => (
+                                        <FormItem className="flex flex-col">
+                                        <FormLabel>Expiry Date</FormLabel>
+                                        <FormControl>
+                                            <Input
+                                                placeholder="DD / MM / YYYY"
+                                                inputMode="numeric"
+                                                {...field}
+                                                value={field.value ?? ''}
+                                                onChange={(e) => {
+                                                    const inputVal = e.target.value;
+                                                    const digitsOnly = inputVal.replace(/\D/g, '');
+                                                    let formatted = '';
+                                                    if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
+                                                    if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
+                                                    if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
+                                                    field.onChange(formatted);
+                                                }}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                 <Button type="submit" className="w-full">
+                                    Confirm Date &amp; Continue
+                                    <ArrowRight className="ml-2" />
+                                </Button>
+                             </form>
+                         </Form>
+                         <div className="relative py-2">
+                            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-background px-2 text-muted-foreground">Or</span>
+                            </div>
+                        </div>
+                         <div className="grid grid-cols-2 gap-2">
+                             <Button variant="secondary" onClick={() => { form.setValue('expiryDate', null); setStep('finalize'); }}>
+                                N/A (No Expiry)
+                            </Button>
+                             <Button variant="secondary" onClick={() => { form.setValue('expiryDate', '31/12/9999'); setStep('finalize'); }}>
+                                Permanent
+                            </Button>
+                         </div>
+                    </div>
+                )}
+            </div>
         )}
       </DialogContent>
     </Dialog>
