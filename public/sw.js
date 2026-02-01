@@ -1,52 +1,83 @@
-// Use importScripts to load the idb library from a CDN
-importScripts('https://cdn.jsdelivr.net/npm/idb@8/build/iife/index.js');
+// Use importScripts to load the idb library
+importScripts('https://cdn.jsdelivr.net/npm/idb@7/build/iife/index.js');
 
-const DB_NAME = 'certificate-vault-db';
-const CERTIFICATES_STORE = 'certificates';
-const DB_VERSION = 7; 
+const PRECACHE_ASSETS = [
+    '/',
+    '/manifest.webmanifest',
+];
 
-// Simplified DB access for the worker
-async function getDb() {
-  // idb is now available as a global
-  return idb.openDB(DB_NAME, DB_VERSION);
-}
+const SHARE_TARGET_CACHE = 'shared-files-cache';
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+    event.waitUntil(
+        caches.open('precache-v1').then((cache) => {
+            console.log('Service Worker: Caching pre-cache assets');
+            return cache.addAll(PRECACHE_ASSETS);
+        })
+    );
+    self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+    event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  // Intercept the POST request from the Share Target API
-  if (event.request.method === 'POST' && url.pathname === '/') {
-    event.respondWith((async () => {
-      try {
-        const formData = await event.request.formData();
-        const file = formData.get('file');
-        if (!file) {
-          return new Response('File not found in form data.', { status: 400 });
-        }
-        // Store the shared file in a temporary cache
-        const cache = await caches.open('shared-files-cache');
-        await cache.put('/shared-image', new Response(file));
-        // Redirect to the home page; the app will handle picking up the file
-        return Response.redirect('/', 303);
-      } catch (error) {
-        console.error('Error handling shared file:', error);
-        return new Response('Error processing shared file.', { status: 500 });
-      }
-    })());
-    return;
-  }
+    const url = new URL(event.request.url);
 
-  // For other requests, you might add cache-first strategies here if needed
-  event.respondWith(fetch(event.request));
+    // Handle share target POST requests and redirect.
+    if (event.request.method === 'POST' && url.pathname === '/') {
+        event.respondWith(
+            (async () => {
+                const formData = await event.request.formData();
+                const file = formData.get('file');
+                if (file) {
+                    const cache = await caches.open(SHARE_TARGET_CACHE);
+                    await cache.put('/shared-image', new Response(file));
+                }
+                return Response.redirect('/', 303);
+            })()
+        );
+        return;
+    }
+
+    // Ignore non-GET requests. This prevents interference with API calls (e.g., to Gemini).
+    if (event.request.method !== 'GET') {
+        return; // Let the browser handle it.
+    }
+
+    // For GET requests, use a cache-first strategy, with network fallback and dynamic caching.
+    event.respondWith(
+        caches.open('precache-v1').then(async (cache) => {
+            // Try to get the response from the cache.
+            const cachedResponse = await cache.match(event.request);
+            if (cachedResponse) {
+                return cachedResponse;
+            }
+
+            // If it's not in the cache, try to fetch it from the network.
+            try {
+                const networkResponse = await fetch(event.request);
+                
+                // If the fetch is successful, clone the response and store it in the cache.
+                if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+                    cache.put(event.request, networkResponse.clone());
+                }
+
+                return networkResponse;
+            } catch (error) {
+                console.error('Service Worker: Fetch failed.', error);
+                // If the network fails, we let the browser handle it, which will show the default offline error.
+            }
+        })
+    );
 });
 
+
+async function getDb() {
+  // idb is globally available via importScripts
+  return idb.openDB('certificate-vault-db', 7);
+}
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
@@ -54,52 +85,45 @@ self.addEventListener('periodicsync', (event) => {
   }
 });
 
+
 async function checkAndSendNotifications() {
-  try {
-    const db = await getDb();
-    const certificates = await db.getAll(CERTIFICATES_STORE);
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+  const db = await getDb(); 
+  const certificates = await db.getAll('certificates');
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
 
-    for (const cert of certificates) {
-      if (!cert.expiryDate) continue;
+  for (const cert of certificates) {
+    if (!cert.expiryDate) continue;
 
-      const expiry = new Date(cert.expiryDate);
-      const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const expiry = new Date(cert.expiryDate);
+    const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    
+    let notificationThresholds = [30, 7, 1];
+    const lowerTitle = cert.title.toLowerCase();
 
-      // Define notification ladders
-      let notificationThresholds = [30, 7, 1]; // Default for Orientations
-      
-      const lowerText = cert.extractedText ? cert.extractedText.toLowerCase() : '';
-      if (cert.type === 'Certification' && (lowerText.includes('first aid') || lowerText.includes('h2s'))) {
+    if (cert.type === 'Certification' && (lowerTitle.includes('first aid') || lowerTitle.includes('h2s'))) {
         notificationThresholds = [60, 30, 7, 1];
-      }
-
-      for (const days of notificationThresholds) {
-        if (diffDays > 0 && diffDays <= days && !cert.notifiedSteps.includes(days)) {
-          self.registration.showNotification('Certificate Expiring Soon', {
-            body: `Your certificate "${cert.title}" expires in ${diffDays} days.`,
-            data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
-            tag: `cert-expiry-${cert.id}-${days}` // Use a tag to prevent duplicate notifications
-          });
-          
-          // Mark this notification as sent
-          cert.notifiedSteps.push(days);
-          await db.put(CERTIFICATES_STORE, cert);
-          
-          break; // Only send one notification per check
-        }
+    }
+    
+    for (const days of notificationThresholds) {
+      if (diffDays <= days && !cert.notifiedSteps.includes(days)) {
+        self.registration.showNotification('Certificate Expiring Soon', {
+          body: `Your certificate "${cert.title}" expires in ${diffDays} day(s).`,
+          data: { url: `/certificate/${encodeURIComponent(cert.id)}` },
+        });
+        
+        cert.notifiedSteps.push(days);
+        await db.put('certificates', cert);
+        
+        break; 
       }
     }
-  } catch (error) {
-    console.error('Failed to check for expirations:', error);
   }
 }
 
-// Handle notification clicks
 self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    event.waitUntil(
-        clients.openWindow(event.notification.data.url || '/')
-    );
+  event.notification.close();
+  event.waitUntil(
+    clients.openWindow(event.notification.data.url || '/')
+  );
 });
