@@ -1,4 +1,4 @@
-// v1.1.0 - Implemented Surgical Center-Crop (1.6:1) and UI Pointer-Event Fix.
+// v1.2.0 - Ergonomics and Presentation Update.
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -17,13 +17,17 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, Smartphone } from 'lucide-react';
 import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
+import { useOrientation } from '@/hooks/use-orientation';
+import { AnimatePresence, motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
+
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -62,12 +66,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
+  const [showRotateNudge, setShowRotateNudge] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
+  const isLandscape = useOrientation();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -119,8 +125,17 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   }, [toast]);
 
   useEffect(() => {
+    let nudgeTimer: NodeJS.Timeout | undefined;
     if (open && step === 'scan') {
       startCamera();
+      if (!isLandscape) {
+          setShowRotateNudge(true);
+          nudgeTimer = setTimeout(() => {
+              setShowRotateNudge(false);
+          }, 3000);
+      } else {
+          setShowRotateNudge(false);
+      }
     } else if (!open || step !== 'scan') {
       // Cleanup camera stream when dialog is closed or step changes
       if (videoRef.current?.srcObject) {
@@ -128,7 +143,10 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         stream.getTracks().forEach(track => track.stop());
       }
     }
-  }, [open, step, startCamera]);
+    return () => {
+        if (nudgeTimer) clearTimeout(nudgeTimer);
+    };
+  }, [open, step, startCamera, isLandscape]);
 
 
     const handleCapture = () => {
@@ -302,10 +320,10 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => {
-        onOpenChange(isOpen);
         if (!isOpen) {
             document.body.style.pointerEvents = 'auto';
         }
+        onOpenChange(isOpen);
     }}>
       <DialogContent className="sm:max-w-xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
@@ -330,12 +348,25 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         )}
 
         {step === 'scan' && (
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
               <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
                <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs px-2 py-1 rounded">
                 Align Certificate Horizontally
               </div>
+              <AnimatePresence>
+                {showRotateNudge && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/60 text-white px-3 py-1.5 rounded-lg z-20 text-sm flex items-center gap-2"
+                    >
+                        <Smartphone />
+                        <span>Rotate for landscape scan</span>
+                    </motion.div>
+                )}
+              </AnimatePresence>
               {!hasCameraPermission && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
                       <p className="text-destructive font-medium mb-4">Camera access denied.</p>
@@ -343,13 +374,27 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                   </div>
               )}
             </div>
-            <div className="flex justify-between">
+            <div className={cn("flex", isLandscape ? "justify-start" : "justify-between")}>
               <Button variant="outline" onClick={() => setStep('method')}>Back</Button>
-              <Button onClick={handleCapture} disabled={!hasCameraPermission}>
-                <Camera className="mr-2" />
-                Capture
-              </Button>
+               {!isLandscape && (
+                <Button onClick={handleCapture} disabled={!hasCameraPermission}>
+                    <Camera className="mr-2" />
+                    Capture
+                </Button>
+               )}
             </div>
+             {isLandscape && (
+                <div className="absolute right-6 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center">
+                    <Button 
+                        onClick={handleCapture} 
+                        disabled={!hasCameraPermission}
+                        className="w-20 h-20 rounded-full bg-white/80 hover:bg-white focus:ring-4 focus:ring-white/50 border-4 border-white shadow-2xl p-0"
+                        aria-label="Capture photo"
+                    >
+                        <div className="w-full h-full rounded-full border-2 border-slate-800" />
+                    </Button>
+                </div>
+            )}
             <canvas ref={canvasRef} className="hidden" />
           </div>
         )}

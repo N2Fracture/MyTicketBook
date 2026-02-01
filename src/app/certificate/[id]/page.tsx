@@ -6,7 +6,7 @@ import Image from 'next/image';
 import type { Certificate } from '@/lib/types';
 import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, Pin, PinOff, MoreVertical } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff, MoreVertical, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import EditCertificateForm from '@/components/edit-certificate-form';
 import {
@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import { useOrientation } from '@/hooks/use-orientation';
 
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -35,6 +36,7 @@ export default function CertificateDetailsPage() {
     const router = useRouter();
     const { toast } = useToast();
     const id = params.id as string;
+    const isLandscape = useOrientation();
 
     const fetchCertificate = useCallback(async () => {
         if (id) {
@@ -105,6 +107,30 @@ export default function CertificateDetailsPage() {
     if (!certificate) {
         return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
     }
+    
+    if (isLandscape) {
+        return (
+            <div className="fixed inset-0 bg-black z-50">
+                <Image
+                    src={certificate.imageUrl}
+                    alt={certificate.title}
+                    data-ai-hint={certificate.imageHint}
+                    fill
+                    className="object-contain"
+                    priority
+                />
+                <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => router.back()}
+                    className="absolute top-4 right-4 bg-black/50 text-white rounded-full hover:bg-black/70 hover:text-white"
+                >
+                    <X className="h-6 w-6" />
+                    <span className="sr-only">Close</span>
+                </Button>
+            </div>
+        );
+    }
 
     const getFormattedExpiryDate = (expiryDate: string) => {
         const parts = expiryDate.split('-').map(p => parseInt(p, 10));
@@ -117,7 +143,7 @@ export default function CertificateDetailsPage() {
             <header className="bg-card shadow-sm sticky top-0 z-40">
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center py-4">
-                        <Button variant="outline" size="icon" onClick={() => router.push('/')}>
+                        <Button variant="outline" size="icon" onClick={() => router.back()}>
                             <ArrowLeft />
                             <span className="sr-only">Back</span>
                         </Button>
