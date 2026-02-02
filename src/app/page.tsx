@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.6 (Search Layout) Loaded');
+    console.log('Certificate Vault v1.8.7 (Search Layout) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -219,7 +219,9 @@ function HomePageContent() {
   
   useEffect(() => {
     if(searchQuery) {
-        window.scrollTo(0, 0);
+        setTimeout(() => {
+            document.getElementById('results-top')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }, 0);
         sessionStorage.removeItem('scrollPos');
     }
   }, [searchQuery]);
@@ -234,75 +236,77 @@ function HomePageContent() {
       />
       <main className="flex-1 px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          {!isLoading && <ExpiringCertificates certificates={certificates} />}
+          {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <CertificateCardSkeleton />
-              <CertificateCardSkeleton />
-              <CertificateCardSkeleton />
-            </div>
-          ) : filteredCertificates.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <AnimatePresence>
-                {filteredCertificates.map((cert, index) => (
-                   <motion.div
-                    key={cert.id}
-                    layout
-                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                    transition={{ duration: 0.3, delay: index * 0.05 }}
-                    className="w-full h-full"
-                  >
-                    <Link 
-                        href={`/certificate/${encodeURIComponent(cert.id)}`} 
-                        className="h-full block group"
-                        onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
+          <div id="results-top" className="align-self-start">
+            {isLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <CertificateCardSkeleton />
+                <CertificateCardSkeleton />
+                <CertificateCardSkeleton />
+                </div>
+            ) : filteredCertificates.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <AnimatePresence>
+                    {filteredCertificates.map((cert, index) => (
+                    <motion.div
+                        key={cert.id}
+                        layout
+                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                        transition={{ duration: 0.3, delay: index * 0.05 }}
+                        className="w-full h-full"
                     >
-                      <CertificateCard 
-                        certificate={cert} 
-                        onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
-                      />
-                    </Link>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-          ) : (
-            <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
-                {searchQuery ? (
-                    <>
-                        <SearchX className="mx-auto h-12 w-12 text-muted-foreground" />
-                        <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
-                        <p className="text-muted-foreground mt-2">Try a different search term or clear the search.</p>
-                        <Button 
-                            variant="outline" 
-                            className="mt-6" 
-                            onClick={() => { setSearchInput(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }}
+                        <Link 
+                            href={`/certificate/${encodeURIComponent(cert.id)}`} 
+                            className="h-full block group"
+                            onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
                         >
-                            Clear Search
-                        </Button>
-                    </>
-                ) : (
-                    <>
-                        <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
-                        <p className="text-muted-foreground mt-2">
-                            Click the floating '+' button to add your first certificate.
-                        </p>
-                    </>
-                )}
-            </div>
-          )}
+                        <CertificateCard 
+                            certificate={cert} 
+                            onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
+                        />
+                        </Link>
+                    </motion.div>
+                    ))}
+                </AnimatePresence>
+                </div>
+            ) : (
+                <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
+                    {searchQuery ? (
+                        <>
+                            <SearchX className="mx-auto h-12 w-12 text-muted-foreground" />
+                            <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
+                            <p className="text-muted-foreground mt-2">Try a different search term or clear the search.</p>
+                            <Button 
+                                variant="outline" 
+                                className="mt-6" 
+                                onClick={() => { setSearchInput(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }}
+                            >
+                                Clear Search
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
+                            <p className="text-muted-foreground mt-2">
+                                Click the floating '+' button to add your first certificate.
+                            </p>
+                        </>
+                    )}
+                </div>
+            )}
+          </div>
         </div>
       </main>
       <AddCertificateDialog
         open={isAddDialogOpen}
         onOpenChange={(isOpen) => {
-            setAddDialogOpen(isOpen);
             if (!isOpen) {
                 setSharedImage(null);
             }
+            setAddDialogOpen(isOpen);
         }}
         onCertificateAdded={onCertificateAdded}
         initialImage={sharedImage}
