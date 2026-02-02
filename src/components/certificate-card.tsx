@@ -4,10 +4,15 @@ import * as React from 'react';
 import Image from 'next/image';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Clock, Pin, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Clock, Pin, AlertTriangle, ShieldCheck, HardHat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface CertificateCardProps {
   certificate: Certificate;
@@ -59,6 +64,9 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     e.stopPropagation();
     onThumbnailClick();
   };
+  
+  const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
+  const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
 
   return (
     <Card 
@@ -94,16 +102,18 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
             <CardTitle className="text-base font-bold leading-tight truncate" title={certificate.title}>
                 {certificate.title}
             </CardTitle>
-            <Badge
-                className={cn(
-                    'shrink-0 text-white text-[10px] px-1.5 py-0.5',
-                     certificate.type === 'Certification'
-                    ? 'bg-[#3b82f6] hover:bg-[#3b82f6]/80'
-                    : 'bg-[#10b981] hover:bg-[#10b981]/80'
-                )}
-            >
-                {certificate.type}
-            </Badge>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center justify-center shrink-0 h-6 w-6 rounded-md bg-white/[.05] border border-white/[.2]">
+                    <TypeIcon className="h-4 w-4 text-slate-300" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p>{typeTooltip}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
         </div>
         
         {expiryInfo && ExpiryIcon && (
