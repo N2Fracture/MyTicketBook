@@ -64,11 +64,11 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   };
 
   return (
-    <header className="bg-card/70 backdrop-blur-xl border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
-      <div className="flex items-center justify-between h-16 px-4">
+    <header className="bg-card/70 backdrop-blur-xl sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+      <div className="flex items-center justify-between h-20 px-4">
         <div className="flex items-center gap-3">
           <Logo className="h-8 w-8 text-primary" />
-          <h1 className="text-xl font-bold tracking-tight text-foreground font-headline">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Vault
           </h1>
         </div>
@@ -153,7 +153,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.9.4 (Icon Sizing)
+                  <span className="font-semibold text-foreground">Version:</span> v1.9.5 (Header Polish)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
