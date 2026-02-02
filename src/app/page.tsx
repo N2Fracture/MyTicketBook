@@ -92,7 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.4.0 (Header Actions) Loaded');
+    console.log('Certificate Vault v1.4.1 (Pinned Header) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -201,7 +201,6 @@ function HomePageContent() {
             setAddDialogOpen(isOpen);
             if (!isOpen) {
                 setSharedImage(null);
-                document.body.style.pointerEvents = 'auto';
             }
         }}
         onCertificateAdded={onCertificateAdded}

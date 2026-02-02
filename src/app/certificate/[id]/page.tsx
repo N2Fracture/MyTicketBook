@@ -156,7 +156,7 @@ export default function CertificateDetailsPage() {
                                     </Button>
                                 </SheetTrigger>
                                 <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
-                                    <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0">
+                                    <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0 sticky top-0 bg-background z-10">
                                         <SheetTitle>Edit Certificate</SheetTitle>
                                         <Button type="submit" form="edit-cert-form" size="lg">Save</Button>
                                     </SheetHeader>

@@ -92,7 +92,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     form.reset();
     if (closeDialog) {
         onOpenChange(false);
-        document.body.style.pointerEvents = 'auto';
     }
   };
   
@@ -198,6 +197,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         setExtractedText(reason ? `AI processing failed: ${reason}. Please enter details manually.` : 'AI processing failed. Please enter details manually.');
         form.reset({ title: '', expiryDate: '', type: 'Certification', notes: '' });
         setIsProcessing(false);
+        setStep('finalize');
     }, [toast, form]);
 
   const handleProcessImage = async () => {
@@ -319,7 +319,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       <DialogContent className={cn("sm:max-w-xl max-h-[90vh] p-0 flex flex-col", step === 'scan' && 'sm:max-w-4xl w-full sm:p-0 h-[85vh]')}>
         
         {step === 'finalize' ? (
-          <DialogHeader className="p-6 border-b shrink-0 flex flex-row justify-between items-center">
+          <DialogHeader className="p-6 border-b shrink-0 flex flex-row justify-between items-center sticky top-0 bg-background z-10">
             <DialogTitle>Finalize Certificate</DialogTitle>
             <Button type="submit" form={formId} size="lg">Save</Button>
           </DialogHeader>
@@ -378,7 +378,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <canvas ref={canvasRef} className="hidden" />
           </div>
         ) : step === 'finalize' ? (
-            <div className="flex-1 flex flex-col overflow-y-hidden">
+            <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
                     <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md m-6">
                         <Loader2 className="h-5 w-5 animate-spin" />
@@ -386,98 +386,95 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     </div>
                 ) : extractedText ? (
                     <Form {...form}>
-                        <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
-                            <div className="p-6 space-y-4 flex-1 overflow-y-auto">
-                                <FormField
-                                  control={form.control}
-                                  name="title"
-                                  render={({ field }) => (
-                                      <FormItem>
-                                          <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
-                                          <FormControl>
-                                              <Input placeholder="e.g., B.S. in Computer Science" {...field} />
-                                          </FormControl>
-                                          <FormMessage />
-                                      </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name="type"
-                                  render={({ field }) => (
-                                    <FormItem className="space-y-3">
-                                      <FormLabel>Type</FormLabel>
+                        <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4">
+                            <FormField
+                              control={form.control}
+                              name="title"
+                              render={({ field }) => (
+                                  <FormItem>
+                                      <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
                                       <FormControl>
-                                        <RadioGroup
-                                          onValueChange={field.onChange}
-                                          defaultValue={field.value}
-                                          className="flex flex-col space-y-1"
-                                        >
-                                          <FormItem className="flex items-center space-x-3 space-y-0">
-                                            <FormControl>
-                                              <RadioGroupItem value="Certification" />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">Certification</FormLabel>
-                                          </FormItem>
-                                          <FormItem className="flex items-center space-x-3 space-y-0">
-                                            <FormControl>
-                                              <RadioGroupItem value="Orientation" />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">Orientation</FormLabel>
-                                          </FormItem>
-                                        </RadioGroup>
+                                          <Input placeholder="e.g., B.S. in Computer Science" {...field} />
                                       </FormControl>
                                       <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                 <FormField
-                                    control={form.control}
-                                    name="expiryDate"
-                                    render={({ field }) => (
-                                        <FormItem className="flex flex-col">
-                                        <FormLabel>Expiry Date (Optional)</FormLabel>
+                                  </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="type"
+                              render={({ field }) => (
+                                <FormItem className="space-y-3">
+                                  <FormLabel>Type</FormLabel>
+                                  <FormControl>
+                                    <RadioGroup
+                                      onValueChange={field.onChange}
+                                      defaultValue={field.value}
+                                      className="flex flex-col space-y-1"
+                                    >
+                                      <FormItem className="flex items-center space-x-3 space-y-0">
                                         <FormControl>
-                                            <Input
-                                                placeholder="DD / MM / YYYY"
-                                                inputMode="numeric"
-                                                {...field}
-                                                value={field.value ?? ''}
-                                                onChange={(e) => {
-                                                    const inputVal = e.target.value;
-                                                    const digitsOnly = inputVal.replace(/\D/g, '');
-                                                    let formatted = '';
-                                                    if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
-                                                    if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
-                                                    if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
-                                                    field.onChange(formatted);
-                                                }}
-                                            />
+                                          <RadioGroupItem value="Certification" />
                                         </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name="notes"
-                                  render={({ field }) => (
-                                      <FormItem>
-                                          <FormLabel>Notes (URL, Phone, etc.)</FormLabel>
-                                          <FormControl>
-                                              <Textarea
-                                                placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
-                                                className="min-h-[60px] resize-y"
-                                                {...field}
-                                                value={field.value ?? ''}
-                                              />
-                                          </FormControl>
-                                          <FormMessage />
+                                        <FormLabel className="font-normal">Certification</FormLabel>
                                       </FormItem>
-                                  )}
-                                />
-                                 <div className="h-5" />
-                            </div>
+                                      <FormItem className="flex items-center space-x-3 space-y-0">
+                                        <FormControl>
+                                          <RadioGroupItem value="Orientation" />
+                                        </FormControl>
+                                        <FormLabel className="font-normal">Orientation</FormLabel>
+                                      </FormItem>
+                                    </RadioGroup>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="expiryDate"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                    <FormLabel>Expiry Date (Optional)</FormLabel>
+                                    <FormControl>
+                                        <Input
+                                            placeholder="DD / MM / YYYY"
+                                            inputMode="numeric"
+                                            {...field}
+                                            value={field.value ?? ''}
+                                            onChange={(e) => {
+                                                const inputVal = e.target.value;
+                                                const digitsOnly = inputVal.replace(/\D/g, '');
+                                                let formatted = '';
+                                                if (digitsOnly.length > 0) formatted = digitsOnly.slice(0, 2);
+                                                if (digitsOnly.length > 2) formatted += '/' + digitsOnly.slice(2, 4);
+                                                if (digitsOnly.length > 4) formatted += '/' + digitsOnly.slice(4, 8);
+                                                field.onChange(formatted);
+                                            }}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="notes"
+                              render={({ field }) => (
+                                  <FormItem>
+                                      <FormLabel>Notes (URL, Phone, etc.)</FormLabel>
+                                      <FormControl>
+                                          <Textarea
+                                            placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
+                                            className="min-h-[60px] resize-y"
+                                            {...field}
+                                            value={field.value ?? ''}
+                                          />
+                                      </FormControl>
+                                      <FormMessage />
+                                  </FormItem>
+                              )}
+                            />
                         </form>
                     </Form>
                 ) : null}

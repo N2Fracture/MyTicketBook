@@ -76,8 +76,8 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
 
   return (
     <Form {...form}>
-      <form id="edit-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
-        <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
+        <form id="edit-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
             <FormField
               control={form.control}
               name="title"
@@ -178,9 +178,8 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                   </FormItem>
               )}
             />
-            <div className="h-5" />
-        </div>
-      </form>
+        </form>
+      </div>
     </Form>
   );
 }
