@@ -6,7 +6,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
 import { Clock, AlertTriangle, ShieldCheck, HardHat } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
+import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
 import {
   Tooltip,
   TooltipContent,
@@ -20,14 +20,11 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
-  const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'safe' | 'warning' | 'critical' } | null => {
-    if (!expiryDate) return null;
+    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'safe' | 'warning' | 'critical' } | null => {
+    if (!isValidDateString(expiryDate)) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
-
-    if (diffDays === null) {
-      return { text: 'Check Expiry', status: 'critical' };
-    }
+    if (diffDays === null) return null;
 
     if (diffDays < 0) {
       return { text: 'Expired', status: 'critical' };
@@ -35,26 +32,19 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     if (diffDays === 0) {
       return { text: 'Expires today', status: 'critical' };
     }
-    if (diffDays <= 7) {
-      return { text: `${diffDays}d`, status: 'critical' };
-    }
     if (diffDays <= 30) {
       return { text: `${diffDays}d`, status: 'warning' };
     }
-
-    const formattedDate = getFormattedExpiryDate(expiryDate);
-    if (formattedDate === 'Check Expiry') {
-      return { text: 'Check Expiry', status: 'critical' };
-    }
-    return { text: `Expires on ${formattedDate}`, status: 'safe' };
+    
+    return { text: getFormattedExpiryDate(expiryDate), status: 'safe' };
   };
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    safe: { icon: ShieldCheck, classes: 'bg-green-500/10 text-green-400 border-green-500/30' },
-    warning: { icon: Clock, classes: 'bg-amber-400/10 text-amber-400 border-amber-500/30' },
-    critical: { icon: AlertTriangle, classes: 'bg-red-500/10 text-red-400 border-red-500/30' },
+    safe: { icon: ShieldCheck, classes: 'bg-[#059669] text-white border-transparent' },
+    warning: { icon: Clock, classes: 'bg-[#d97706] text-white font-bold border-transparent' },
+    critical: { icon: AlertTriangle, classes: 'bg-[#b91c1c] text-white font-bold border-transparent' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
@@ -123,19 +113,15 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
             </Tooltip>
           </TooltipProvider>
 
-          {expiryInfo && ExpiryIcon && expiryInfo.status !== 'safe' ? (
+          {expiryInfo && ExpiryIcon && (
             <div className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold font-mono",
+              "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
               expiryDisplay[expiryInfo.status].classes
             )}>
               <ExpiryIcon className="h-3 w-3 shrink-0" />
               <span>{expiryInfo.text}</span>
             </div>
-          ) : certificate.expiryDate && getFormattedExpiryDate(certificate.expiryDate) !== 'Check Expiry' ? (
-              <p className="text-xs text-muted-foreground font-mono whitespace-nowrap">
-                  {getFormattedExpiryDate(certificate.expiryDate)}
-              </p>
-          ) : null}
+          )}
         </div>
       </div>
     </Card>
