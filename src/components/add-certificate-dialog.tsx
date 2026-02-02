@@ -149,23 +149,41 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             const videoRect = video.getBoundingClientRect();
             const viewfinderRect = viewfinder.getBoundingClientRect();
 
-            const scaleX = video.videoWidth / videoRect.width;
-            const scaleY = video.videoHeight / videoRect.height;
+            // This logic accounts for 'object-cover' behavior, where the video is
+            // scaled to fill the container and centered, potentially cropping the sides or top/bottom.
+            const scale = Math.max(
+                videoRect.width / video.videoWidth,
+                videoRect.height / video.videoHeight
+            );
             
-            const sx = (viewfinderRect.left - videoRect.left) * scaleX;
-            const sy = (viewfinderRect.top - videoRect.top) * scaleY;
-            const sWidth = viewfinderRect.width * scaleX;
-            const sHeight = viewfinderRect.height * scaleY;
+            const videoRenderedOffsetX = (videoRect.width - video.videoWidth * scale) / 2;
+            const videoRenderedOffsetY = (videoRect.height - video.videoHeight * scale) / 2;
+            
+            const viewfinderOffsetX = viewfinderRect.left - videoRect.left;
+            const viewfinderOffsetY = viewfinderRect.top - videoRect.top;
+            
+            // Calculate the source coordinates in the original video stream
+            const sx = (viewfinderOffsetX - videoRenderedOffsetX) / scale;
+            const sy = (viewfinderOffsetY - videoRenderedOffsetY) / scale;
+            const sWidth = viewfinderRect.width / scale;
+            const sHeight = viewfinderRect.height / scale;
 
             const targetWidth = cropMode === 'card' ? 2000 : 1500;
-            const targetHeight = targetWidth * (sHeight / sWidth);
+            // Preserve the aspect ratio of the viewfinder for the output
+            const targetHeight = targetWidth * (viewfinderRect.height / viewfinderRect.width);
 
             canvas.width = targetWidth;
             canvas.height = targetHeight;
 
             const context = canvas.getContext('2d');
             if(context){
+                // AI Contrast Prep: Make text 'pop' for OCR
+                context.filter = 'contrast(1.1) saturate(1.1)';
+
+                // Clear canvas to ensure no ghost edges remain.
                 context.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw only the pixels from inside the viewfinder onto the canvas
                 context.drawImage(
                     video,
                     sx, sy, sWidth, sHeight,
