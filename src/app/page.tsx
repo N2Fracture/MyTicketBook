@@ -107,7 +107,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.1 (Status & Ergonomics) Loaded');
+    console.log('Certificate Vault v1.8.2 (Mobile Menu Ergonomics) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   

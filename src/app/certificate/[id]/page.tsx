@@ -169,7 +169,7 @@ export default function CertificateDetailsPage() {
 
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon">
+                                    <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
                                         <MoreVertical />
                                         <span className="sr-only">More actions</span>
                                     </Button>
@@ -177,8 +177,8 @@ export default function CertificateDetailsPage() {
                                 <DropdownMenuContent align="end">
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive min-h-[48px] py-3 px-4">
-                                                <Trash2 className="mr-2 h-4 w-4" />
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                                <Trash2 className="h-4 w-4" />
                                                 <span>Delete</span>
                                             </DropdownMenuItem>
                                         </AlertDialogTrigger>
