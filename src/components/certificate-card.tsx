@@ -57,13 +57,14 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
   const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
 
-  const rivetClasses = "absolute w-1.5 h-1.5 rounded-full bg-gradient-to-br from-slate-800 to-slate-900 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.1),_1px_1px_3px_rgba(0,0,0,0.8)] opacity-80";
+  const rivetClasses = "absolute w-2 h-2 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 pointer-events-none z-20 shadow-[inset_1px_1px_2px_rgba(255,255,255,0.7),_1px_1px_2px_rgba(0,0,0,0.6)]";
 
   return (
     <Card 
         className={cn(
           "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
-          "p-5 min-h-[120px]"
+          "p-5 min-h-[120px]",
+          certificate.pinned && "dark:bg-slate-900"
         )}
     >
        {certificate.pinned && (
