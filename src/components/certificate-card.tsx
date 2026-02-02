@@ -63,8 +63,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     <Card 
         className={cn(
           "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
-          "p-5 min-h-[120px]",
-          certificate.pinned && "dark:bg-slate-900"
+          "p-5 min-h-[120px]"
         )}
     >
        {certificate.pinned && (
