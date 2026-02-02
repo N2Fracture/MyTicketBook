@@ -45,8 +45,8 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         
         const isCritical = days <= 7;
         const badgeClasses = isCritical
-            ? 'bg-[#b91c1c] text-white'
-            : 'bg-[#d97706] text-white';
+            ? 'bg-red-950 text-red-500 border border-red-500/60 shadow-inner'
+            : 'bg-amber-950 text-amber-500 border border-amber-500/60 shadow-inner';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
