@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.3.0 (UI Overhaul)');
+    console.log('Certificate Vault v2.3.1 (Header Polish)');
     fetchCertificates();
   }, [fetchCertificates]);
   
