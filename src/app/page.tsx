@@ -165,6 +165,7 @@ function HomePageContent() {
           { name: 'title', weight: 2 },
           { name: 'notes', weight: 1 },
           { name: 'extractedText', weight: 1 },
+          { name: 'type', weight: 1 },
         ],
         threshold: 0.5,
         distance: 100,
@@ -290,7 +291,7 @@ function HomePageContent() {
         
       {zoomedImage && (
         <div
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 cursor-zoom-out"
+            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4 cursor-zoom-out"
             onClick={handleManualZoomClose}
         >
             <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>

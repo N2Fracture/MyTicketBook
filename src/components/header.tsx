@@ -49,6 +49,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    console.log('Searching for:', searchQuery);
     setIsSearchPopoverOpen(false);
     setIsMenuOpen(false);
     if (document.activeElement instanceof HTMLElement) {
