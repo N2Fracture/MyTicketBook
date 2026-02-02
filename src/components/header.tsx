@@ -25,7 +25,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { MoreVertical, Search, ArrowUpDown, Settings, Info, Clock, ArrowDownAZ } from 'lucide-react';
+import { MoreVertical, Search, ArrowUpDown, Settings, Info, Clock, ArrowDownAZ, Bell } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -48,6 +48,50 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
       document.activeElement.blur();
     }
   }, []);
+
+  const handleTestNotification = () => {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'This browser does not support notifications.',
+        });
+        return;
+    }
+
+    if (Notification.permission === 'granted') {
+        navigator.serviceWorker.ready.then(registration => {
+            registration.showNotification('Vault Test Notification', {
+                body: 'If you see this, notifications are working!',
+                icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
+                vibrate: [200, 100, 200],
+                tag: 'test-notification'
+            });
+        });
+        toast({
+            title: 'Notification Sent!',
+            description: 'Check your device notifications.',
+        });
+    } else if (Notification.permission === 'denied') {
+        toast({
+            variant: 'destructive',
+            title: 'Notification Permission Denied',
+            description: 'Please enable notifications in your browser/system settings.',
+        });
+    } else {
+        Notification.requestPermission().then(permission => {
+            if (permission === 'granted') {
+                handleTestNotification(); // Retry
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Permission Not Granted',
+                    description: 'You need to allow notifications to receive alerts.',
+                });
+            }
+        });
+    }
+  };
 
   const SortIcon = () => {
     const iconProps = {
@@ -157,13 +201,17 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.2.2 (7-Day Critical)
+                  <span className="font-semibold text-foreground">Version:</span> v2.2.3 (Notifications Enabled)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
                 </p>
               </div>
-              <DialogFooter>
+              <DialogFooter className="sm:justify-between gap-2">
+                <Button variant="outline" onClick={handleTestNotification}>
+                    <Bell className="mr-2" />
+                    Test Notification
+                </Button>
                 <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
               </DialogFooter>
             </DialogContent>
