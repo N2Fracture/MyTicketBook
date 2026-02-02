@@ -4,7 +4,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Clock, Pin, AlertTriangle, ShieldCheck, HardHat } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldCheck, HardHat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
 import {
@@ -68,20 +68,26 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
   const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
 
+  const rivetClasses = "absolute w-2 h-2 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 pointer-events-none z-20 shadow-[inset_1px_1px_2px_rgba(255,255,255,0.7),_1px_1px_2px_rgba(0,0,0,0.6)]";
+
   return (
     <Card 
         className={cn(
           "relative cursor-pointer transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-px",
-          "p-4 min-h-[120px]", // Use padding and min-height for dynamic sizing
+          "p-4 min-h-[120px]",
           expiryInfo?.status && expiryInfo.status !== 'safe' && "border-l-[3px]",
           expiryInfo?.status === 'critical' && "border-l-red-600 dark:border-l-red-500 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)] dark:shadow-[inset_0_0_15px_rgba(239,68,68,0.2)]",
-          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)] dark:shadow-[inset_0_0_15px_rgba(251,191,36,0.15)]"
+          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)] dark:shadow-[inset_0_0_15px_rgba(251,191,36,0.15)]",
+          certificate.pinned && "dark:bg-background"
         )}
     >
-      {certificate.pinned && (
-         <div className="absolute top-1 right-1 bg-primary/80 backdrop-blur-sm p-1 rounded-full shadow-lg z-10">
-            <Pin className="h-3 w-3 text-primary-foreground" />
-         </div>
+       {certificate.pinned && (
+        <>
+            <div className={`${rivetClasses} top-[6px] left-[6px]`} />
+            <div className={`${rivetClasses} top-[6px] right-[6px]`} />
+            <div className={`${rivetClasses} bottom-[6px] left-[6px]`} />
+            <div className={`${rivetClasses} bottom-[6px] right-[6px]`} />
+        </>
        )}
 
       <div className="flex items-start gap-4">
@@ -101,7 +107,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
 
         {/* TITLE */}
         <div className="flex-1 min-w-0">
-          <CardTitle className="text-[1.1rem] font-bold leading-normal" title={certificate.title}>
+          <CardTitle className="text-[1.1rem] font-bold leading-normal text-white" title={certificate.title}>
               {certificate.title}
           </CardTitle>
         </div>
