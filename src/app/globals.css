@@ -39,9 +39,9 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 222 47% 11%;
+    --background: 215 39% 18%;
     --foreground: 0 0% 100%;
-    --card: 215 33% 17%;
+    --card: 240 6% 10%;
     --card-foreground: 0 0% 100%;
     --popover: 215 33% 17%;
     --popover-foreground: 0 0% 100%;
@@ -81,10 +81,4 @@
   body {
     @apply bg-background text-foreground;
   }
-}
-
-@layer utilities {
-    .chamfered {
-        clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
-    }
 }

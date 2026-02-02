@@ -73,22 +73,16 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   return (
     <Card 
         className={cn(
-          "chamfered",
           "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
-          "p-5 min-h-[120px]",
-          "rounded-none border-0 shadow-none dark:shadow-none",
-          "group-hover:[filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.12))] dark:[filter:drop-shadow(0_10px_15px_rgba(0,0,0,0.5))]",
-          "shadow-[inset_1px_1px_1px_rgba(255,255,255,0.15),_inset_-1px_-1px_1px_rgba(0,0,0,0.5)]",
-          "group-active:shadow-[inset_1px_1px_1px_rgba(255,255,255,0.25),_inset_-1px_-1px_1px_rgba(0,0,0,0.5)]",
-          certificate.pinned && "dark:bg-background"
+          "p-5 min-h-[120px]"
         )}
     >
        {certificate.pinned && (
         <>
-            <div className={`${rivetClasses} top-4 left-4`} />
-            <div className={`${rivetClasses} top-4 right-4`} />
-            <div className={`${rivetClasses} bottom-4 left-4`} />
-            <div className={`${rivetClasses} bottom-4 right-4`} />
+            <div className={`${rivetClasses} top-2.5 left-2.5`} />
+            <div className={`${rivetClasses} top-2.5 right-2.5`} />
+            <div className={`${rivetClasses} bottom-2.5 left-2.5`} />
+            <div className={`${rivetClasses} bottom-2.5 right-2.5`} />
         </>
        )}
 
