@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.2.0 (System Audited) Loaded');
+    console.log('Certificate Vault v2.3.0 (UI Overhaul)');
     fetchCertificates();
   }, [fetchCertificates]);
   
