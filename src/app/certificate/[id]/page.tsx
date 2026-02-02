@@ -23,6 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useOrientation } from '@/hooks/use-orientation';
 import { getFormattedExpiryDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -129,60 +130,61 @@ export default function CertificateDetailsPage() {
 
     return (
         <main className="min-h-screen bg-background">
-            <header className="bg-card shadow-sm sticky top-0 z-40">
-                <div className="container mx-auto px-4">
-                    <div className="flex justify-between items-center py-4">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12">
-                            <ArrowLeft className="h-6 w-6" />
-                            <span className="sr-only">Back</span>
+            <header className={cn(
+                "bg-card/70 backdrop-blur-xl dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
+                "shadow-sm dark:shadow-md dark:shadow-black/20"
+            )}>
+                <div className="flex items-center justify-between h-20 px-4">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12">
+                        <ArrowLeft className="h-7 w-7" />
+                        <span className="sr-only">Back</span>
+                    </Button>
+                    <div className="flex items-center">
+                         <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                            <SheetTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-12 w-12">
+                                    <Edit className="h-7 w-7" />
+                                    <span className="sr-only">Edit Certificate</span>
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
+                                <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0 sticky top-0 bg-background z-10">
+                                    <SheetTitle>Edit Certificate</SheetTitle>
+                                    <Button type="submit" form="edit-cert-form" size="lg">Save</Button>
+                                </SheetHeader>
+                                <EditCertificateForm
+                                    certificate={certificate}
+                                    onUpdate={handleUpdate}
+                                />
+                            </SheetContent>
+                        </Sheet>
+
+                        <Button variant="ghost" size="icon" onClick={handleTogglePin} className="h-12 w-12">
+                            {certificate.pinned ? <PinOff className="h-7 w-7" /> : <Pin className="h-7 w-7" />}
+                            <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
                         </Button>
-                        <div className="flex gap-2 items-center">
-                             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                                <SheetTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-12 w-12">
-                                        <Edit className="h-6 w-6" />
-                                        <span className="sr-only">Edit Certificate</span>
-                                    </Button>
-                                </SheetTrigger>
-                                <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
-                                    <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0 sticky top-0 bg-background z-10">
-                                        <SheetTitle>Edit Certificate</SheetTitle>
-                                        <Button type="submit" form="edit-cert-form" size="lg">Save</Button>
-                                    </SheetHeader>
-                                    <EditCertificateForm
-                                        certificate={certificate}
-                                        onUpdate={handleUpdate}
-                                    />
-                                </SheetContent>
-                            </Sheet>
 
-                            <Button variant="ghost" size="icon" onClick={handleTogglePin} className="h-12 w-12">
-                                {certificate.pinned ? <PinOff className="h-6 w-6" /> : <Pin className="h-6 w-6" />}
-                                <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
-                            </Button>
-
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-12 w-12">
-                                        <Trash2 className="h-6 w-6" />
-                                        <span className="sr-only">Delete Certificate</span>
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        This action cannot be undone. This will permanently delete the certificate
-                                        &quot;{certificate.title}&quot; from your vault.
-                                    </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </div>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-12 w-12">
+                                    <Trash2 className="h-7 w-7" />
+                                    <span className="sr-only">Delete Certificate</span>
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the certificate
+                                    &quot;{certificate.title}&quot; from your vault.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </div>
                 </div>
             </header>
