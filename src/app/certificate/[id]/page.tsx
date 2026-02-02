@@ -132,16 +132,16 @@ export default function CertificateDetailsPage() {
             <header className="bg-card shadow-sm sticky top-0 z-40">
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center py-4">
-                        <Button variant="outline" size="icon" onClick={() => router.back()}>
+                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
                             <ArrowLeft />
                             <span className="sr-only">Back</span>
                         </Button>
                         <div className="flex gap-2 items-center">
                              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                                 <SheetTrigger asChild>
-                                    <Button>
-                                        <Edit className="mr-2" />
-                                        Edit
+                                    <Button variant="ghost" size="icon">
+                                        <Edit />
+                                        <span className="sr-only">Edit Certificate</span>
                                     </Button>
                                 </SheetTrigger>
                                 <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
@@ -164,7 +164,7 @@ export default function CertificateDetailsPage() {
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button variant="ghost" size="icon">
-                                        <Trash2 className="text-destructive"/>
+                                        <Trash2 />
                                         <span className="sr-only">Delete Certificate</span>
                                     </Button>
                                 </AlertDialogTrigger>
