@@ -46,6 +46,16 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSearchPopoverOpen(false);
+    setIsMenuOpen(false);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
 
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
@@ -59,7 +69,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
           </div>
           
           <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
-            <DropdownMenu modal={false}>
+            <DropdownMenu modal={false} open={isMenuOpen} onOpenChange={setIsMenuOpen}>
               <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon">
                       <MoreVertical />
@@ -83,13 +93,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                           </DropdownMenuItem>
                       </PopoverTrigger>
                       <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
-                          <form onSubmit={(e) => {
-                                e.preventDefault();
-                                if (document.activeElement instanceof HTMLElement) {
-                                    document.activeElement.blur();
-                                }
-                                setIsSearchPopoverOpen(false);
-                            }}>
+                          <form onSubmit={handleSearchSubmit}>
                               <div className="relative">
                                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                                   <Input
