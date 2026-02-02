@@ -51,12 +51,22 @@ function HomePageContent() {
   const router = useRouter();
   
   useEffect(() => {
+    const scrollPos = sessionStorage.getItem('scrollPos');
+    if (scrollPos && !isNaN(Number(scrollPos))) {
+        setTimeout(() => {
+            window.scrollTo(0, parseInt(scrollPos, 10));
+            sessionStorage.removeItem('scrollPos');
+        }, 50);
+    }
+  }, []);
+
+  useEffect(() => {
     const isShared = searchParams.get('shared');
     if (!isShared) return;
 
     const checkSharedImage = async () => {
         try {
-            if (!('caches' in window)) return;
+            if (!('caches'in window)) return;
             const cache = await caches.open('shared-files-cache');
             const response = await cache.match('/shared-image');
             if (response) {
@@ -97,7 +107,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.7.3 (Back-Swipe Fix) Loaded');
+    console.log('Certificate Vault v1.8.0 (Scroll Memory & Categories) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -111,6 +121,8 @@ function HomePageContent() {
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
+    sessionStorage.removeItem('scrollPos');
+    window.scrollTo(0, 0);
   };
     
   const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
@@ -194,6 +206,13 @@ function HomePageContent() {
       return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
     });
   }, [certificates, searchQuery, sortBy]);
+  
+  useEffect(() => {
+    if(searchQuery) {
+        window.scrollTo(0, 0);
+        sessionStorage.removeItem('scrollPos');
+    }
+  }, [searchQuery]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -226,7 +245,11 @@ function HomePageContent() {
                     transition={{ duration: 0.3, delay: index * 0.05 }}
                     className="w-full h-full"
                   >
-                    <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="h-full block group">
+                    <Link 
+                        href={`/certificate/${encodeURIComponent(cert.id)}`} 
+                        className="h-full block group"
+                        onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
+                    >
                       <CertificateCard 
                         certificate={cert} 
                         onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
