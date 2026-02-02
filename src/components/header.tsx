@@ -66,7 +66,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
 
   return (
     <header className={cn(
-        "bg-card/70 backdrop-blur-xl dark:bg-[#1e293b]/80 dark:backdrop-blur-md sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
+        "bg-card/70 backdrop-blur-xl dark:bg-[#0f172a] dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
         "shadow-sm dark:shadow-md dark:shadow-black/20"
     )}>
       <div className="flex items-center justify-between h-20">
@@ -157,7 +157,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.1.8 (Alerts Maintained)
+                  <span className="font-semibold text-foreground">Version:</span> v2.0.1 (Polished UI)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
