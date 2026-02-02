@@ -20,7 +20,7 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
-    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'safe' | 'warning' | 'critical' } | null => {
+    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' } | null => {
     if (!isValidDateString(expiryDate)) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
@@ -36,15 +36,14 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
       return { text: `${diffDays}d`, status: 'warning' };
     }
     
-    return { text: getFormattedExpiryDate(expiryDate), status: 'safe' };
+    return null;
   };
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    safe: { icon: ShieldCheck, classes: 'bg-[#059669] text-white border-transparent' },
-    warning: { icon: Clock, classes: 'bg-[#d97706] text-white font-bold border-transparent' },
-    critical: { icon: AlertTriangle, classes: 'bg-[#b91c1c] text-white font-bold border-transparent' },
+    warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-400 border-amber-500/50' },
+    critical: { icon: AlertTriangle, classes: 'bg-red-500/10 text-red-400 border-red-500/50' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
