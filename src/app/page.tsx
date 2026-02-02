@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.0.3 (Categorized Sort) Loaded');
+    console.log('Certificate Vault v2.2.0 (System Audited) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -287,7 +287,7 @@ function HomePageContent() {
                                     >
                                         <Link 
                                             href={`/certificate/${encodeURIComponent(cert.id)}`} 
-                                            className="block group transition-all duration-150 active:scale-[0.98] active:shadow-2xl"
+                                            className="block group transition-all duration-150 active:scale-[0.98] active:brightness-90"
                                         >
                                         <CertificateCard 
                                             certificate={cert} 
