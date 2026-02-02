@@ -342,10 +342,10 @@ function HomePageContent() {
       />
        <Button
         onClick={() => setAddDialogOpen(true)}
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full bg-primary shadow-lg text-primary-foreground transition-transform hover:scale-110 active:scale-95 z-40"
+        className="group fixed bottom-8 right-8 h-16 w-16 rounded-2xl bg-slate-700 shadow-onyx text-white border-[1.5px] border-white/20 transition-transform duration-150 hover:scale-105 active:scale-95 active:translate-y-0.5 z-40"
         aria-label="Add Certificate"
       >
-        <Plus className="h-8 w-8" />
+        <Plus className="h-8 w-8 transition-colors group-active:text-amber-400" />
       </Button>
         
       {zoomedImage && (
