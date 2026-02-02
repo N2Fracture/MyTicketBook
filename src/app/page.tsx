@@ -13,6 +13,7 @@ import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import Fuse from 'fuse.js';
 
 function CertificateCardSkeleton() {
   return (
@@ -92,7 +93,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.5.0 (Search Ergonomics) Loaded');
+    console.log('Certificate Vault v1.5.0 (Fuzzy Search) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -109,10 +110,29 @@ function HomePageContent() {
   };
 
   const filteredCertificates = useMemo(() => {
-    const sorted = [...certificates].sort((a, b) => {
+    let results: Certificate[];
+
+    if (!searchQuery) {
+      results = [...certificates];
+    } else {
+      const fuse = new Fuse(certificates, {
+        keys: [
+          { name: 'title', weight: 2 },
+          { name: 'notes', weight: 1 },
+          { name: 'extractedText', weight: 1 },
+        ],
+        threshold: 0.3,
+      });
+      results = fuse.search(searchQuery).map(result => result.item);
+    }
+
+    return results.sort((a, b) => {
+      // Pinned items first when default sort is active
       if (sortBy === 'default') {
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
+        // If not searching, apply secondary default sort. If searching, preserve Fuse's relevance sort for non-pinned items.
+        if (searchQuery) return 0;
       }
 
       if (sortBy === 'title') {
@@ -124,7 +144,8 @@ function HomePageContent() {
         if (!b.expiryDate) return -1;
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
-
+      
+      // Default sort for non-search view
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
@@ -136,14 +157,6 @@ function HomePageContent() {
       if (!b.expiryDate) return -1;
       return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
     });
-
-    if (!searchQuery) {
-      return sorted;
-    }
-    
-    return sorted.filter(cert =>
-      cert.title.toLowerCase().includes(searchQuery.toLowerCase())
-    );
   }, [certificates, searchQuery, sortBy]);
 
   return (
