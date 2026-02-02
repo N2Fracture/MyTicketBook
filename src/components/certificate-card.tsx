@@ -48,9 +48,9 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    warning: { icon: Clock, classes: 'text-amber-500 border border-amber-500' },
-    critical: { icon: AlertTriangle, classes: 'text-red-500 border border-red-500' },
-    safe: { icon: null, classes: 'bg-slate-600 text-slate-200 border border-slate-400/50 shadow-inner' },
+    warning: { icon: Clock, classes: 'text-amber-500' },
+    critical: { icon: AlertTriangle, classes: 'text-red-500' },
+    safe: { icon: null, classes: 'text-slate-400' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
@@ -97,15 +97,14 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           />
         </div>
 
-        {/* TITLE */}
+        {/* TITLE & TYPE */}
         <div className="flex-1 min-w-0">
           <CardTitle className="text-[1.1rem] font-bold leading-normal text-foreground" title={certificate.title}>
               {certificate.title}
           </CardTitle>
         </div>
 
-        {/* UTILITY LANE */}
-        <div className="flex flex-col items-end gap-2 shrink-0">
+        <div className="shrink-0">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -118,18 +117,18 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-
-          {expiryInfo && (
-            <div className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
-              expiryDisplay[expiryInfo.status].classes
-            )}>
-              {ExpiryIcon && <ExpiryIcon className="h-3 w-3 shrink-0" />}
-              <span>{expiryInfo.text}</span>
-            </div>
-          )}
         </div>
       </div>
+      
+      {expiryInfo && (
+        <div className={cn(
+          "absolute bottom-5 right-5 inline-flex items-center gap-1.5 text-sm font-semibold",
+          expiryDisplay[expiryInfo.status].classes
+        )}>
+          {ExpiryIcon && <ExpiryIcon className="h-4 w-4 shrink-0" />}
+          <span>{expiryInfo.text}</span>
+        </div>
+      )}
     </Card>
   );
 }
