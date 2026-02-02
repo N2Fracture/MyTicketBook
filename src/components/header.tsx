@@ -49,31 +49,35 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   }, []);
 
   const SortIcon = () => {
+    const iconProps = {
+        className: "h-7 w-7",
+        strokeWidth: 2.5
+    };
     switch (sortBy) {
         case 'title':
-            return <ArrowDownAZ className="h-6 w-6" />;
+            return <ArrowDownAZ {...iconProps} />;
         case 'expiryDate':
-            return <Clock className="h-6 w-6" />;
+            return <Clock {...iconProps} />;
         default:
-            return <ArrowUpDown className="h-6 w-6" />;
+            return <ArrowUpDown {...iconProps} />;
     }
   };
 
   return (
     <header className="bg-card/70 backdrop-blur-xl border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
-      <div className="flex items-center h-16 px-4">
-        <div className="flex items-center gap-3 flex-grow">
+      <div className="flex items-center justify-between h-16 px-4">
+        <div className="flex items-center gap-3">
           <Logo className="h-8 w-8 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground font-headline">
+          <h1 className="text-xl font-bold tracking-tight text-foreground font-headline">
             Vault
           </h1>
         </div>
         
-        <div className="flex items-center">
+        <div className="flex items-center gap-2 shrink-0">
           <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
               <PopoverTrigger asChild>
-                  <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
-                      <Search className="h-6 w-6" />
+                  <Button variant="ghost" className="h-14 w-14 rounded-full flex-shrink-0">
+                      <Search className="h-7 w-7" strokeWidth={2.5} />
                       <span className="sr-only">Search</span>
                   </Button>
               </PopoverTrigger>
@@ -99,7 +103,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
+              <Button variant="ghost" className="h-14 w-14 rounded-full flex-shrink-0">
                 <SortIcon />
                 <span className="sr-only">Sort by</span>
               </Button>
@@ -116,8 +120,8 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
           <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
-                      <MoreVertical className="h-6 w-6" />
+                  <Button variant="ghost" className="h-14 w-14 rounded-full flex-shrink-0">
+                      <MoreVertical className="h-7 w-7" strokeWidth={2.5} />
                       <span className="sr-only">Open menu</span>
                   </Button>
               </DropdownMenuTrigger>
@@ -149,7 +153,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.9.3 (Header Polish)
+                  <span className="font-semibold text-foreground">Version:</span> v1.9.4 (Icon Sizing)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
