@@ -1,36 +1,26 @@
 'use client';
 
 import Image from 'next/image';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Calendar, Clock, Pin } from 'lucide-react';
+import { Clock, Pin } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
-import { getDaysUntilExpiry } from '@/lib/utils';
+import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
 
 interface CertificateCardProps {
   certificate: Certificate;
 }
 
 export default function CertificateCard({ certificate }: CertificateCardProps) {
-  const getFormattedExpiryDate = (expiryDate: string) => {
-    const parts = expiryDate.split('-').map(p => parseInt(p, 10));
-    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-    return expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  };
-
   const getExpiryInfo = (expiryDate: string | null | undefined) => {
     if (!expiryDate) return null;
 
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+    const diffDays = getDaysUntilExpiry(expiryDate);
 
-    const parts = expiryDate.split('-').map(p => parseInt(p, 10));
-    const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-    expiry.setHours(0, 0, 0, 0);
-
-    const diffTime = expiry.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    if (diffDays === null) {
+      return { text: 'Check Expiry', variant: 'destructive' as const };
+    }
 
     if (diffDays < 0) {
       return { text: 'Expired', variant: 'destructive' as const };
@@ -38,7 +28,12 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     if (diffDays <= 30) {
       return { text: `Expires in ${diffDays}d`, variant: 'destructive' as const };
     }
-    return { text: `Expires on ${getFormattedExpiryDate(expiryDate)}`, variant: 'default' as const };
+
+    const formattedDate = getFormattedExpiryDate(expiryDate);
+    if (formattedDate === 'Check Expiry') {
+      return { text: 'Check Expiry', variant: 'destructive' as const };
+    }
+    return { text: `Expires on ${formattedDate}`, variant: 'default' as const };
   };
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
@@ -83,8 +78,13 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
             <CardTitle className="text-lg font-semibold leading-tight mb-2 truncate" title={certificate.title}>
                 {certificate.title}
             </CardTitle>
+            {certificate.notes ? (
+              <p className="text-sm text-muted-foreground line-clamp-2">{certificate.notes}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground italic">No notes provided</p>
+            )}
         </div>
-        <div className="h-5" />
+        <div />
       </CardContent>
     </Card>
   );

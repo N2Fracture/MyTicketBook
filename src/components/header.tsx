@@ -158,7 +158,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.5.1 (Search Sensitivity)
+                  <span className="font-semibold text-foreground">Version:</span> v1.6.1 (Hardened UI)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.

@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { useOrientation } from '@/hooks/use-orientation';
+import { getFormattedExpiryDate } from '@/lib/utils';
 
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -131,12 +132,6 @@ export default function CertificateDetailsPage() {
             </div>
         );
     }
-    
-    const getFormattedExpiryDate = (expiryDate: string) => {
-        const parts = expiryDate.split('-').map(p => parseInt(p, 10));
-        const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
-        return expiry.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-    };
 
     return (
         <main className="min-h-screen bg-background">
@@ -212,9 +207,13 @@ export default function CertificateDetailsPage() {
                 <div className="max-w-4xl mx-auto">
                     <div>
                         <h1 className="text-3xl md:text-4xl font-bold mb-2">{certificate.title}</h1>
-                        {certificate.expiryDate && (
+                        {certificate.expiryDate ? (
                             <p className="text-muted-foreground text-lg mb-6">
                                 Expires on {getFormattedExpiryDate(certificate.expiryDate)}
+                            </p>
+                        ) : (
+                             <p className="text-muted-foreground text-lg mb-6 italic">
+                                No expiry date provided
                             </p>
                         )}
                     </div>
@@ -229,12 +228,14 @@ export default function CertificateDetailsPage() {
                             priority
                         />
                     </div>
-                     {certificate.notes && (
-                        <div className="mt-8">
-                            <h2 className="text-xl font-semibold mb-2 border-b pb-2">Notes</h2>
+                    <div className="mt-8">
+                        <h2 className="text-xl font-semibold mb-2 border-b pb-2">Notes</h2>
+                        {certificate.notes ? (
                             <p className="text-muted-foreground whitespace-pre-wrap mt-4">{certificate.notes}</p>
-                        </div>
-                    )}
+                        ) : (
+                            <p className="text-muted-foreground italic mt-4">No notes provided.</p>
+                        )}
+                    </div>
                 </div>
             </div>
         </main>

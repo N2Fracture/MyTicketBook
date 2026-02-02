@@ -14,16 +14,24 @@ interface ExpiringCertificatesProps {
 export default function ExpiringCertificates({ certificates }: ExpiringCertificatesProps) {
     const expiringSoon = certificates
         .filter(c => {
-            if (!c.expiryDate) return false;
             const days = getDaysUntilExpiry(c.expiryDate);
-            return days >= 0 && days <= 30;
+            return days !== null && days >= 0 && days <= 30;
         })
-        .sort((a, b) => new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime());
+        .sort((a, b) => {
+            const daysA = getDaysUntilExpiry(a.expiryDate);
+            const daysB = getDaysUntilExpiry(b.expiryDate);
+            if (daysA === null) return 1;
+            if (daysB === null) return -1;
+            return daysA - daysB;
+        });
 
-    const expiringWithin7Days = expiringSoon.filter(c => getDaysUntilExpiry(c.expiryDate!) <= 7);
+    const expiringWithin7Days = expiringSoon.filter(c => {
+        const days = getDaysUntilExpiry(c.expiryDate!);
+        return days !== null && days <= 7;
+    });
     const expiringWithin30Days = expiringSoon.filter(c => {
         const days = getDaysUntilExpiry(c.expiryDate!);
-        return days > 7 && days <= 30;
+        return days !== null && days > 7 && days <= 30;
     });
 
     if (expiringSoon.length === 0) {
@@ -32,8 +40,9 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
 
     const renderCertificateItem = (cert: Certificate) => {
         const days = getDaysUntilExpiry(cert.expiryDate!);
+        if (days === null) return null;
         return (
-            <Link href={`/certificate/${cert.id}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
+            <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
                 <div className="flex justify-between items-center">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
                     <Badge variant={days <= 7 ? "destructive" : "default"}>

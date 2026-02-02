@@ -5,10 +5,42 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function getDaysUntilExpiry(expiryDate: string): number {
+function isValidDateString(dateString: string | null | undefined): dateString is string {
+    if (!dateString) return false;
+    // Basic regex for YYYY-MM-DD
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        return false;
+    }
+    const date = new Date(dateString);
+    // Check if the date is valid and not an incorrect date parsed from something like '2024-02-31'
+    const [year, month, day] = dateString.split('-').map(Number);
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+export function getDaysUntilExpiry(expiryDate: string | null | undefined): number | null {
+    if (!isValidDateString(expiryDate)) {
+        return null;
+    }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const expiry = new Date(expiryDate);
+    
+    const expiry = new Date(expiryDate); // Parsed as UTC midnight
+    
     const diffTime = expiry.getTime() - today.getTime();
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 };
+
+export function getFormattedExpiryDate(expiryDate: string | null | undefined): string {
+    if (!isValidDateString(expiryDate)) {
+        return 'Check Expiry';
+    }
+    
+    const expiry = new Date(expiryDate); // Parsed as UTC midnight
+    
+    return expiry.toLocaleDateString(undefined, { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        timeZone: 'UTC' // important to display the date as it was intended
+    });
+}
