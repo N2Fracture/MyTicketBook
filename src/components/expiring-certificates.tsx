@@ -4,7 +4,6 @@ import type { Certificate } from '@/lib/types';
 import { BellRing, Clock, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { getDaysUntilExpiry } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
@@ -44,19 +43,19 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         if (days === null) return null;
         
         const isCritical = days <= 7;
-        const badgeClasses = isCritical
-            ? 'text-red-500 border border-red-500'
-            : 'text-amber-500 border border-amber-500';
+        const expiryClasses = isCritical
+            ? 'text-red-500'
+            : 'text-amber-500';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
             <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
                 <div className="flex justify-between items-center">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
-                    <Badge className={cn("font-mono font-semibold", badgeClasses)}>
-                        <Icon className="mr-1.5 h-3 w-3" />
-                        {days === 0 ? 'Expires today' : `${days}d`}
-                    </Badge>
+                    <div className={cn("inline-flex items-center gap-1.5 text-base font-semibold", expiryClasses)}>
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{days === 0 ? 'Expires today' : `${days}d`}</span>
+                    </div>
                 </div>
             </Link>
         );
