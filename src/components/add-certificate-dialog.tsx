@@ -157,15 +157,19 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             const sWidth = viewfinderRect.width * scaleX;
             const sHeight = viewfinderRect.height * scaleY;
 
-            canvas.width = sWidth;
-            canvas.height = sHeight;
+            const targetWidth = cropMode === 'card' ? 2000 : 1500;
+            const targetHeight = targetWidth * (sHeight / sWidth);
+
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
 
             const context = canvas.getContext('2d');
             if(context){
+                context.clearRect(0, 0, canvas.width, canvas.height);
                 context.drawImage(
                     video,
                     sx, sy, sWidth, sHeight,
-                    0, 0, sWidth, sHeight
+                    0, 0, targetWidth, targetHeight
                 );
 
                 setShowFlash(true);
