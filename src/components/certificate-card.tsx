@@ -122,7 +122,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
       
       {expiryInfo && (
         <div className={cn(
-          "absolute bottom-5 right-5 inline-flex items-center gap-1.5 text-sm font-semibold",
+          "absolute bottom-5 right-5 inline-flex items-center gap-1.5 text-base font-semibold",
           expiryDisplay[expiryInfo.status].classes
         )}>
           {ExpiryIcon && <ExpiryIcon className="h-4 w-4 shrink-0" />}
