@@ -42,8 +42,8 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    warning: { icon: Clock, classes: 'bg-[#d97706]/10 border-[#d97706] text-[#d97706]' },
-    critical: { icon: AlertTriangle, classes: 'bg-[#b91c1c]/10 border-[#b91c1c] text-[#b91c1c]' },
+    warning: { icon: Clock, classes: 'bg-[#d97706] text-white' },
+    critical: { icon: AlertTriangle, classes: 'bg-[#b91c1c] text-white' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
@@ -62,8 +62,8 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   return (
     <Card 
         className={cn(
-          "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
-          "p-5 min-h-[120px]"
+          "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px",
+          "p-5 min-h-[120px] border border-solid border-white/5"
         )}
     >
        {certificate.pinned && (
@@ -114,7 +114,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
 
           {expiryInfo && ExpiryIcon && (
             <div className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
+              "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
               expiryDisplay[expiryInfo.status].classes
             )}>
               <ExpiryIcon className="h-3 w-3 shrink-0" />
