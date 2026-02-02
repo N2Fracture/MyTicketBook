@@ -129,7 +129,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.3.1 (Header Polish)
+                  <span className="font-semibold text-foreground">Version:</span> v2.3.1 (Header Polish) - Stable
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
