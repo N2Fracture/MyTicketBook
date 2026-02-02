@@ -47,9 +47,9 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    safe: { icon: ShieldCheck, color: 'text-green-600' },
-    warning: { icon: Clock, color: 'text-amber-500' },
-    critical: { icon: AlertTriangle, color: 'text-red-600' },
+    safe: { icon: ShieldCheck, color: 'text-green-600 dark:text-green-500' },
+    warning: { icon: Clock, color: 'text-amber-500 dark:text-amber-400' },
+    critical: { icon: AlertTriangle, color: 'text-red-600 dark:text-red-500' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
@@ -66,8 +66,8 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           "relative cursor-pointer transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-px h-full",
           "flex flex-row items-center gap-4 p-4",
           expiryInfo?.status !== 'safe' && "border-l-[3px]",
-          expiryInfo?.status === 'critical' && "border-l-red-600 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)]",
-          expiryInfo?.status === 'warning' && "border-l-amber-500 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)]"
+          expiryInfo?.status === 'critical' && "border-l-red-600 dark:border-l-red-500 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)] dark:shadow-[inset_0_0_15px_rgba(239,68,68,0.2)]",
+          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)] dark:shadow-[inset_0_0_15px_rgba(251,191,36,0.15)]"
         )}
     >
       {certificate.pinned && (

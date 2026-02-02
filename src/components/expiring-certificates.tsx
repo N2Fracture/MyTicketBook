@@ -44,7 +44,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         if (days === null) return null;
         
         const isCritical = days <= 7;
-        const badgeColor = isCritical ? 'bg-red-600 hover:bg-red-600/80' : 'bg-amber-500 hover:bg-amber-500/80';
+        const badgeColor = isCritical ? 'bg-red-600 hover:bg-red-600/80 dark:bg-red-500 dark:hover:bg-red-500/80' : 'bg-amber-500 hover:bg-amber-500/80 dark:bg-amber-400 dark:hover:bg-amber-400/80';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
@@ -61,19 +61,19 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
     }
 
     return (
-        <Card className="mb-8 relative overflow-hidden bg-white/70 dark:bg-zinc-900/70 backdrop-blur-lg shadow-lg border border-white/20">
-             <div className="absolute inset-0 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)] pointer-events-none z-10" />
-            <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500 z-10" />
+        <Card className="mb-8 relative overflow-hidden shadow-lg dark:shadow-onyx">
+             <div className="absolute inset-0 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)] dark:shadow-[inset_0_0_10px_rgba(239,68,68,0.2)] pointer-events-none z-10" />
+            <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500 dark:bg-red-400 z-10" />
             <CardHeader className="flex-row items-center gap-4 space-y-0 pb-4">
-                <div className="p-2.5 rounded-full bg-red-100 dark:bg-red-900/30">
-                    <BellRing className="h-5 w-5 text-red-600" />
+                <div className="p-2.5 rounded-full bg-red-100 dark:bg-red-500/20">
+                    <BellRing className="h-5 w-5 text-red-600 dark:text-red-400" />
                 </div>
                 <CardTitle>Expiring Soon</CardTitle>
             </CardHeader>
             <CardContent>
                 {expiringWithin7Days.length > 0 && (
                     <div className='mb-4'>
-                        <h4 className="text-sm font-semibold mb-2 text-red-600">In the next 7 days</h4>
+                        <h4 className="text-sm font-semibold mb-2 text-red-600 dark:text-red-400">In the next 7 days</h4>
                         <div className="space-y-1">
                             {expiringWithin7Days.map(renderCertificateItem)}
                         </div>
@@ -81,7 +81,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                 )}
                  {expiringWithin30Days.length > 0 && (
                     <div>
-                        <h4 className="text-sm font-semibold mb-2 text-amber-500">In the next 30 days</h4>
+                        <h4 className="text-sm font-semibold mb-2 text-amber-500 dark:text-amber-400">In the next 30 days</h4>
                          <div className="space-y-1">
                             {expiringWithin30Days.map(renderCertificateItem)}
                         </div>

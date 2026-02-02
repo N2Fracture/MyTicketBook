@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.9.2 (Sorting Logic) Loaded');
+    console.log('Certificate Vault v2.0.0 (Onyx Vault) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -311,7 +311,7 @@ function HomePageContent() {
                 <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
                     {searchQuery ? (
                         <>
-                            <SearchX className="mx-auto h-12 w-12 text-muted-foreground" />
+                            <SearchX className="mx-auto h-12 w-12 text-muted-foreground dark:text-slate-400" />
                             <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
                             <p className="text-muted-foreground mt-2">Try a different search term or clear the search.</p>
                             <Button 
