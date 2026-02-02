@@ -283,11 +283,11 @@ function HomePageContent() {
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: -20, scale: 0.95 }}
                                         transition={{ duration: 0.3, delay: index * 0.05 }}
-                                        className="w-full h-full"
+                                        className="w-full"
                                     >
                                         <Link 
                                             href={`/certificate/${encodeURIComponent(cert.id)}`} 
-                                            className="h-full block group transition-all duration-150 active:scale-[0.98] active:shadow-2xl"
+                                            className="block group transition-all duration-150 active:scale-[0.98] active:shadow-2xl"
                                         >
                                         <CertificateCard 
                                             certificate={cert} 

@@ -39,7 +39,7 @@ export function getFormattedExpiryDate(expiryDate: string | null | undefined): s
     
     return expiry.toLocaleDateString(undefined, { 
         year: 'numeric', 
-        month: 'long', 
+        month: 'short', 
         day: 'numeric',
         timeZone: 'UTC' // important to display the date as it was intended
     });
