@@ -134,16 +134,16 @@ export default function CertificateDetailsPage() {
                 "bg-card/70 backdrop-blur-xl dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
                 "shadow-sm dark:shadow-md dark:shadow-black/20"
             )}>
-                <div className="flex items-center justify-between h-20 px-4">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12">
-                        <ArrowLeft className="h-7 w-7" />
+                <div className="flex items-center justify-between h-20">
+                    <Button variant="ghost" onClick={() => router.back()} className="h-full w-[70px] rounded-none flex-shrink-0 transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                        <ArrowLeft className="h-7 w-7" strokeWidth={2.5} />
                         <span className="sr-only">Back</span>
                     </Button>
-                    <div className="flex items-center">
+                    <div className="flex items-center self-stretch shrink-0">
                          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                             <SheetTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-12 w-12">
-                                    <Edit className="h-7 w-7" />
+                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                                    <Edit className="h-7 w-7" strokeWidth={2.5} />
                                     <span className="sr-only">Edit Certificate</span>
                                 </Button>
                             </SheetTrigger>
@@ -159,15 +159,15 @@ export default function CertificateDetailsPage() {
                             </SheetContent>
                         </Sheet>
 
-                        <Button variant="ghost" size="icon" onClick={handleTogglePin} className="h-12 w-12">
-                            {certificate.pinned ? <PinOff className="h-7 w-7" /> : <Pin className="h-7 w-7" />}
+                        <Button variant="ghost" onClick={handleTogglePin} className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                            {certificate.pinned ? <PinOff className="h-7 w-7" strokeWidth={2.5} /> : <Pin className="h-7 w-7" strokeWidth={2.5} />}
                             <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
                         </Button>
 
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-12 w-12">
-                                    <Trash2 className="h-7 w-7" />
+                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                                    <Trash2 className="h-7 w-7" strokeWidth={2.5} />
                                     <span className="sr-only">Delete Certificate</span>
                                 </Button>
                             </AlertDialogTrigger>
