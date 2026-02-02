@@ -97,7 +97,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.7.1 (Scannable Cards) Loaded');
+    console.log('Certificate Vault v1.7.3 (Back-Swipe Fix) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -112,6 +112,35 @@ function HomePageContent() {
     fetchCertificates();
     setAddDialogOpen(false);
   };
+    
+  const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
+    if (image) {
+      window.history.pushState({ zoomed: true }, '');
+    }
+    setZoomedImage(image);
+  };
+  
+  const handleManualZoomClose = () => {
+    if (window.history.state?.zoomed) {
+      window.history.back();
+    } else {
+      setZoomedImage(null);
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (zoomedImage) {
+        setZoomedImage(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [zoomedImage]);
 
   const filteredCertificates = useMemo(() => {
     let results: Certificate[];
@@ -200,7 +229,7 @@ function HomePageContent() {
                     <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="h-full block group">
                       <CertificateCard 
                         certificate={cert} 
-                        onThumbnailClick={() => setZoomedImage({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
+                        onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
                       />
                     </Link>
                   </motion.div>
@@ -239,7 +268,7 @@ function HomePageContent() {
       {zoomedImage && (
         <div
             className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 cursor-zoom-out"
-            onClick={() => setZoomedImage(null)}
+            onClick={handleManualZoomClose}
         >
             <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
                 <Image
@@ -256,7 +285,7 @@ function HomePageContent() {
                 variant="ghost" 
                 size="icon" 
                 className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white hover:text-white rounded-full h-12 w-12 cursor-pointer"
-                onClick={() => setZoomedImage(null)}
+                onClick={handleManualZoomClose}
             >
                 <X />
                 <span className="sr-only">Close</span>
