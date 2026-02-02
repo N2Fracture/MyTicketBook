@@ -64,9 +64,9 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   };
 
   return (
-    <header className="bg-card/70 backdrop-blur-xl sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-between h-20 pl-4">
-        <div className="flex items-center gap-3">
+    <header className="bg-card/70 backdrop-blur-xl sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b">
+      <div className="flex items-center justify-between h-20">
+        <div className="flex items-center gap-3 ml-5">
           <Logo className="h-8 w-8 text-primary" />
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Vault
@@ -76,7 +76,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
         <div className="flex items-center self-stretch shrink-0">
           <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
               <PopoverTrigger asChild>
-                  <Button variant="ghost" className="h-full w-16 rounded-none flex-shrink-0">
+                  <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 transition-colors hover:bg-black/5 active:bg-black/10">
                       <Search className="h-7 w-7" strokeWidth={2.5} />
                       <span className="sr-only">Search</span>
                   </Button>
@@ -103,7 +103,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-full w-16 rounded-none flex-shrink-0 border-l">
+              <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10">
                 <SortIcon />
                 <span className="sr-only">Sort by</span>
               </Button>
@@ -120,7 +120,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
           <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-full w-16 rounded-none flex-shrink-0 border-l">
+                  <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10">
                       <MoreVertical className="h-7 w-7" strokeWidth={2.5} />
                       <span className="sr-only">Open menu</span>
                   </Button>
@@ -153,7 +153,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.9.6 (Button Ergonomics)
+                  <span className="font-semibold text-foreground">Version:</span> v1.9.7 (High-Profile Header)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
