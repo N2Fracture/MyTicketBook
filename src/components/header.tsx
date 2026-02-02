@@ -9,13 +9,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
     Popover,
@@ -25,11 +20,9 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import { MoreVertical, Search, ArrowUpDown, Settings, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -45,126 +38,118 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleSearchSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log('Searching for:', searchQuery);
     setIsSearchPopoverOpen(false);
-    setIsMenuOpen(false);
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-  }, [searchQuery]);
+  }, []);
 
   return (
-    <header className="bg-card/80 backdrop-blur-lg border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
+    <header className="bg-card/70 backdrop-blur-xl border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center py-4">
+        <div className="flex justify-between items-center py-2">
           <div className="flex items-center gap-2">
             <Logo className="h-7 w-7 text-primary" />
             <h1 className="text-xl font-bold tracking-tight text-foreground font-headline">
-              Certificate Vault
+              Vault
             </h1>
           </div>
           
-          <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
-            <DropdownMenu modal={false} open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+          <div className="flex items-center">
+            <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
+                        <Search />
+                        <span className="sr-only">Search</span>
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <form onSubmit={handleSearchSubmit}>
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                inputMode="search"
+                                enterKeyHint="search"
+                                placeholder="Search certificates..."
+                                className="pl-10 h-10"
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                aria-label="Search certificates"
+                                autoFocus
+                            />
+                        </div>
+                    </form>
+                </PopoverContent>
+            </Popover>
+
+            <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                      <MoreVertical />
-                      <span className="sr-only">Open menu</span>
-                  </Button>
+                <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
+                  <ArrowUpDown />
+                  <span className="sr-only">Sort by</span>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                  <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
-                      <PopoverTrigger asChild>
-                          <DropdownMenuItem onSelect={(e) => {
-                            e.preventDefault();
-                            setIsSearchPopoverOpen(true);
-                          }}>
-                              <Search className="mr-2" />
-                              Search
-                          </DropdownMenuItem>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
-                          <form onSubmit={handleSearchSubmit}>
-                              <div className="relative">
-                                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                  <Input
-                                      type="search"
-                                      inputMode="search"
-                                      enterKeyHint="search"
-                                      placeholder="Search certificates..."
-                                      className="pl-10 h-10"
-                                      value={searchQuery}
-                                      onChange={e => setSearchQuery(e.target.value)}
-                                      aria-label="Search certificates"
-                                      autoFocus
-                                  />
-                              </div>
-                          </form>
-                      </PopoverContent>
-                  </Popover>
-
-                  <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                          <ArrowUpDown className="mr-2" />
-                          <span>Sort by</span>
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuPortal>
-                          <DropdownMenuSubContent>
-                              <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
-                                  <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
-                                  <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
-                                  <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
-                              </DropdownMenuRadioGroup>
-                          </DropdownMenuSubContent>
-                      </DropdownMenuPortal>
-                  </DropdownMenuSub>
-
-                  <DropdownMenuSeparator />
-
-                  <DropdownMenuItem onSelect={() => {
-                    toast({
-                      title: 'Settings are being configured for your Vault.',
-                    });
-                  }}>
-                    <Settings className="mr-2" />
-                    Settings
-                  </DropdownMenuItem>
-
-                  <DialogTrigger asChild>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                      <Info className="mr-2" />
-                      About
-                    </DropdownMenuItem>
-                  </DialogTrigger>
-
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
+                  <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>About Certificate Vault</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 py-2 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.9.0 (UI Depth & Grouping)
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
-                </p>
-              </div>
-              <DialogFooter>
-                <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+            <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
+                        <MoreVertical />
+                        <span className="sr-only">Open menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onSelect={() => {
+                      toast({
+                        title: 'Settings are being configured for your Vault.',
+                      });
+                    }}>
+                      <Settings className="mr-2" />
+                      Settings
+                    </DropdownMenuItem>
 
+                    <DialogTrigger asChild>
+                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Info className="mr-2" />
+                        About
+                      </DropdownMenuItem>
+                    </DialogTrigger>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>About Certificate Vault</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3 py-2 text-sm text-muted-foreground">
+                  <p>
+                    <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
+                  </p>
+                  <p>
+                    <span className="font-semibold text-foreground">Version:</span> v1.9.1 (Header Streamlining)
+                  </p>
+                  <p>
+                    <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
+                  </p>
+                </div>
+                <DialogFooter>
+                  <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </div>
     </header>
