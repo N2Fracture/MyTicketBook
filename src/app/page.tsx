@@ -92,7 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.4.2 (Surgical Precision) Loaded');
+    console.log('Certificate Vault v1.5.0 (Search Ergonomics) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   

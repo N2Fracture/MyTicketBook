@@ -33,7 +33,7 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays < 0) {
-      return { text: 'Expired', variant: 'secondary' as const };
+      return { text: 'Expired', variant: 'destructive' as const };
     }
     if (diffDays <= 30) {
       return { text: `Expires in ${diffDays}d`, variant: 'destructive' as const };
@@ -46,7 +46,8 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
   return (
     <Card 
         className={cn(
-          "overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col"
+          "overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col",
+          expiryInfo?.variant === 'destructive' && 'border-destructive'
         )}
     >
       <CardHeader className="p-0">

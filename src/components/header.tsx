@@ -79,18 +79,27 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                           </DropdownMenuItem>
                       </PopoverTrigger>
                       <PopoverContent className="w-80" align="end">
-                          <div className="relative">
-                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                              <Input
-                                  type="search"
-                                  placeholder="Search certificates..."
-                                  className="pl-10 h-10"
-                                  value={searchQuery}
-                                  onChange={e => setSearchQuery(e.target.value)}
-                                  aria-label="Search certificates"
-                                  autoFocus
-                              />
-                          </div>
+                          <form onSubmit={(e) => {
+                                e.preventDefault();
+                                if (document.activeElement instanceof HTMLElement) {
+                                    document.activeElement.blur();
+                                }
+                            }}>
+                              <div className="relative">
+                                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                  <Input
+                                      type="search"
+                                      inputMode="search"
+                                      enterKeyHint="search"
+                                      placeholder="Search certificates..."
+                                      className="pl-10 h-10"
+                                      value={searchQuery}
+                                      onChange={e => setSearchQuery(e.target.value)}
+                                      aria-label="Search certificates"
+                                      autoFocus
+                                  />
+                              </div>
+                          </form>
                       </PopoverContent>
                   </Popover>
 
@@ -140,7 +149,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.4.2 (Precision Alignment)
+                  <span className="font-semibold text-foreground">Version:</span> v1.5.0 (Search Ergonomics)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
