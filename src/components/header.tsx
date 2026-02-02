@@ -25,7 +25,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { MoreVertical, Search, ArrowUpDown, Settings, Info } from 'lucide-react';
+import { MoreVertical, Search, ArrowUpDown, Settings, Info, Clock, ArrowDownAZ } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface HeaderProps {
@@ -47,6 +47,17 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
       document.activeElement.blur();
     }
   }, []);
+
+  const SortIcon = () => {
+    switch (sortBy) {
+        case 'title':
+            return <ArrowDownAZ />;
+        case 'expiryDate':
+            return <Clock />;
+        default:
+            return <ArrowUpDown />;
+    }
+  };
 
   return (
     <header className="bg-card/70 backdrop-blur-xl border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
@@ -90,7 +101,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
-                  <ArrowUpDown />
+                  <SortIcon />
                   <span className="sr-only">Sort by</span>
                 </Button>
               </DropdownMenuTrigger>
@@ -139,7 +150,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                     <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                   </p>
                   <p>
-                    <span className="font-semibold text-foreground">Version:</span> v1.9.2 (Dialog Fix)
+                    <span className="font-semibold text-foreground">Version:</span> v1.9.2 (Sorting Logic)
                   </p>
                   <p>
                     <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.

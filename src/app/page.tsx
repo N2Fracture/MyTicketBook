@@ -42,7 +42,7 @@ function HomePageContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
+  const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('expiryDate');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [sharedImage, setSharedImage] = useState<string | null>(null);
   const [zoomedImage, setZoomedImage] = useState<{src: string; hint: string; title: string;} | null>(null);
@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.9.0 (UI Depth & Grouping) Loaded');
+    console.log('Certificate Vault v1.9.2 (Sorting Logic) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -183,6 +183,10 @@ function HomePageContent() {
       });
       results = fuse.search(searchQuery).map(result => result.item);
     }
+    
+    const stripLeadingArticle = (title: string) => {
+        return title.replace(/^(A|An|The)\s+/i, '');
+    };
 
     return results.sort((a, b) => {
       // Pinned items always come first, regardless of sort order.
@@ -191,24 +195,26 @@ function HomePageContent() {
       
       // Handle user-selected sorting
       if (sortBy === 'title') {
-        return a.title.localeCompare(b.title);
+        return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
       }
 
       if (sortBy === 'expiryDate') {
-        if (!a.expiryDate) return 1;
-        if (!b.expiryDate) return -1;
-        return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
+        if (a.expiryDate && !b.expiryDate) return -1;
+        if (!a.expiryDate && b.expiryDate) return 1;
+        if (!a.expiryDate && !b.expiryDate) return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
+        return new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime();
       }
       
       // Default sort logic
-      // If searching, preserve Fuse.js relevance for non-pinned items
-      if (searchQuery) return 0;
+      if (searchQuery && sortBy === 'default') {
+          return 0; // Preserve Fuse.js relevance for non-pinned items
+      }
 
-      // If not searching, group by type, then by title
+      // If not searching and sort is default, group by type, then by title
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
-      return a.title.localeCompare(b.title);
+      return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
     });
   }, [certificates, searchQuery, sortBy]);
 
