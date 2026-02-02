@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, SearchX } from 'lucide-react';
 
 function CertificateCardSkeleton() {
   return (
@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.4 (Performance) Loaded');
+    console.log('Certificate Vault v1.8.5 (Search Feedback) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -270,10 +270,27 @@ function HomePageContent() {
             </div>
           ) : (
             <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
-              <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
-              <p className="text-muted-foreground mt-2">
-                {searchQuery ? 'Try a different search term.' : 'Click the menu and select "Add Certificate" to get started.'}
-              </p>
+                {searchQuery ? (
+                    <>
+                        <SearchX className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
+                        <p className="text-muted-foreground mt-2">Try a different search term or clear the search.</p>
+                        <Button 
+                            variant="outline" 
+                            className="mt-6" 
+                            onClick={() => { setSearchInput(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }}
+                        >
+                            Clear Search
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
+                        <p className="text-muted-foreground mt-2">
+                            Click the floating '+' button to add your first certificate.
+                        </p>
+                    </>
+                )}
             </div>
           )}
         </div>

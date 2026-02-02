@@ -27,11 +27,14 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     if (diffDays < 0) {
       return { text: 'Expired', status: 'critical' };
     }
+    if (diffDays === 0) {
+      return { text: 'Expires today', status: 'critical' };
+    }
     if (diffDays <= 7) {
-      return { text: `Expires in ${diffDays}d`, status: 'critical' };
+      return { text: `${diffDays}d`, status: 'critical' };
     }
     if (diffDays <= 30) {
-      return { text: `Expires in ${diffDays}d`, status: 'warning' };
+      return { text: `${diffDays}d`, status: 'warning' };
     }
 
     const formattedDate = getFormattedExpiryDate(expiryDate);
@@ -45,7 +48,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
 
   const expiryDisplay = {
     safe: { icon: ShieldCheck, color: 'text-green-600' },
-    warning: { icon: Clock, color: 'text-amber-600' },
+    warning: { icon: Clock, color: 'text-amber-500' },
     critical: { icon: AlertTriangle, color: 'text-red-600' },
   };
 
@@ -64,7 +67,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           "flex flex-row items-center gap-4 p-4",
           expiryInfo?.status !== 'safe' && "border-l-[3px]",
           expiryInfo?.status === 'critical' && "border-l-red-600 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)]",
-          expiryInfo?.status === 'warning' && "border-l-amber-600 shadow-[inset_0_0_10px_rgba(217,119,6,0.1)]"
+          expiryInfo?.status === 'warning' && "border-l-amber-500 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)]"
         )}
     >
       {certificate.pinned && (
@@ -104,7 +107,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
         </div>
         
         {expiryInfo && ExpiryIcon && (
-          <div className={cn("flex items-center text-sm font-semibold font-mono", expiryDisplay[expiryInfo.status].color)}>
+          <div className={cn("flex items-center font-semibold font-mono", expiryDisplay[expiryInfo.status].color)}>
             <ExpiryIcon className="h-3 w-3 mr-1.5 shrink-0" />
             <span>{expiryInfo.text}</span>
           </div>

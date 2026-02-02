@@ -44,7 +44,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         if (days === null) return null;
         
         const isCritical = days <= 7;
-        const badgeColor = isCritical ? 'bg-red-600 hover:bg-red-600/80' : 'bg-amber-600 hover:bg-amber-600/80';
+        const badgeColor = isCritical ? 'bg-red-600 hover:bg-red-600/80' : 'bg-amber-500 hover:bg-amber-500/80';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
@@ -53,7 +53,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
                     <Badge variant="default" className={cn("font-mono font-semibold text-white", badgeColor)}>
                         <Icon className="mr-1.5 h-3 w-3" />
-                        {days === 0 ? 'Expires today' : `Expires in ${days}d`}
+                        {days === 0 ? 'Expires today' : `${days}d`}
                     </Badge>
                 </div>
             </Link>
@@ -81,7 +81,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                 )}
                  {expiringWithin30Days.length > 0 && (
                     <div>
-                        <h4 className="text-sm font-semibold mb-2 text-amber-600">In the next 30 days</h4>
+                        <h4 className="text-sm font-semibold mb-2 text-amber-500">In the next 30 days</h4>
                          <div className="space-y-1">
                             {expiringWithin30Days.map(renderCertificateItem)}
                         </div>
