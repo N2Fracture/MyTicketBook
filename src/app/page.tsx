@@ -52,13 +52,7 @@ function HomePageContent() {
   const router = useRouter();
   
   useEffect(() => {
-    const scrollPos = sessionStorage.getItem('scrollPos');
-    if (scrollPos && !isNaN(Number(scrollPos))) {
-        setTimeout(() => {
-            window.scrollTo(0, parseInt(scrollPos, 10));
-            sessionStorage.removeItem('scrollPos');
-        }, 50);
-    }
+    window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
@@ -115,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.0.0 (Onyx Vault) Loaded');
+    console.log('Certificate Vault v2.0.2 (State Fix) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -129,7 +123,6 @@ function HomePageContent() {
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
-    sessionStorage.removeItem('scrollPos');
     window.scrollTo(0, 0);
   };
     
@@ -244,7 +237,6 @@ function HomePageContent() {
         setTimeout(() => {
             document.getElementById('results-top')?.scrollIntoView({ behavior: 'instant', block: 'start' });
         }, 0);
-        sessionStorage.removeItem('scrollPos');
     }
   }, [searchQuery]);
 
@@ -293,7 +285,6 @@ function HomePageContent() {
                                         <Link 
                                             href={`/certificate/${encodeURIComponent(cert.id)}`} 
                                             className="h-full block group transition-all duration-150 active:scale-[0.98] active:shadow-2xl"
-                                            onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
                                         >
                                         <CertificateCard 
                                             certificate={cert} 
