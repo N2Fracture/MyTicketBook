@@ -120,7 +120,7 @@ export default function CertificateDetailsPage() {
                     onClick={() => router.back()}
                     className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white hover:text-white rounded-full h-12 w-12"
                 >
-                    <X />
+                    <X className="h-6 w-6" />
                     <span className="sr-only">Close</span>
                 </Button>
             </div>
@@ -132,15 +132,15 @@ export default function CertificateDetailsPage() {
             <header className="bg-card shadow-sm sticky top-0 z-40">
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center py-4">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                            <ArrowLeft />
+                        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12">
+                            <ArrowLeft className="h-6 w-6" />
                             <span className="sr-only">Back</span>
                         </Button>
                         <div className="flex gap-2 items-center">
                              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                                 <SheetTrigger asChild>
-                                    <Button variant="ghost" size="icon">
-                                        <Edit />
+                                    <Button variant="ghost" size="icon" className="h-12 w-12">
+                                        <Edit className="h-6 w-6" />
                                         <span className="sr-only">Edit Certificate</span>
                                     </Button>
                                 </SheetTrigger>
@@ -156,15 +156,15 @@ export default function CertificateDetailsPage() {
                                 </SheetContent>
                             </Sheet>
 
-                            <Button variant="ghost" size="icon" onClick={handleTogglePin}>
-                                {certificate.pinned ? <PinOff /> : <Pin />}
+                            <Button variant="ghost" size="icon" onClick={handleTogglePin} className="h-12 w-12">
+                                {certificate.pinned ? <PinOff className="h-6 w-6" /> : <Pin className="h-6 w-6" />}
                                 <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
                             </Button>
 
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon">
-                                        <Trash2 />
+                                    <Button variant="ghost" size="icon" className="h-12 w-12">
+                                        <Trash2 className="h-6 w-6" />
                                         <span className="sr-only">Delete Certificate</span>
                                     </Button>
                                 </AlertDialogTrigger>
