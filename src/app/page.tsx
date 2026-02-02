@@ -93,7 +93,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.5.0 (Fuzzy Search) Loaded');
+    console.log('Certificate Vault v1.5.1 (Search Sensitivity) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -121,7 +121,10 @@ function HomePageContent() {
           { name: 'notes', weight: 1 },
           { name: 'extractedText', weight: 1 },
         ],
-        threshold: 0.3,
+        threshold: 0.5,
+        distance: 100,
+        ignoreLocation: true,
+        useExtendedSearch: true,
       });
       results = fuse.search(searchQuery).map(result => result.item);
     }

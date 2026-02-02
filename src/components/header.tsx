@@ -45,6 +45,7 @@ interface HeaderProps {
 export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
+  const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
 
   return (
     <header className="bg-card shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
@@ -71,19 +72,23 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                       Add Certificate
                   </DropdownMenuItem>
 
-                  <Popover>
+                  <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
                       <PopoverTrigger asChild>
-                          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                          <DropdownMenuItem onSelect={(e) => {
+                            e.preventDefault();
+                            setIsSearchPopoverOpen(true);
+                          }}>
                               <Search className="mr-2" />
                               Search
                           </DropdownMenuItem>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80" align="end">
+                      <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
                           <form onSubmit={(e) => {
                                 e.preventDefault();
                                 if (document.activeElement instanceof HTMLElement) {
                                     document.activeElement.blur();
                                 }
+                                setIsSearchPopoverOpen(false);
                             }}>
                               <div className="relative">
                                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -149,7 +154,7 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.5.0 (Fuzzy Search)
+                  <span className="font-semibold text-foreground">Version:</span> v1.5.1 (Search Sensitivity)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
