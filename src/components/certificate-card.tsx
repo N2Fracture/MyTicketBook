@@ -75,22 +75,20 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
         className={cn(
           "chamfered",
           "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
-          "p-4 min-h-[120px]",
+          "p-5 min-h-[120px]",
           "rounded-none border-0 shadow-none dark:shadow-none",
-          "group-hover:[filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.12))] dark:[filter:drop-shadow(0_4px_12px_rgba(0,0,0,0.5))]",
-          "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] group-active:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.25)]",
-          expiryInfo?.status && expiryInfo.status !== 'safe' && "border-l-[3px]",
-          expiryInfo?.status === 'critical' && "border-l-red-600 dark:border-l-red-500",
-          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400",
+          "group-hover:[filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.12))] dark:[filter:drop-shadow(0_10px_15px_rgba(0,0,0,0.5))]",
+          "shadow-[inset_1px_1px_1px_rgba(255,255,255,0.15),_inset_-1px_-1px_1px_rgba(0,0,0,0.5)]",
+          "group-active:shadow-[inset_1px_1px_1px_rgba(255,255,255,0.25),_inset_-1px_-1px_1px_rgba(0,0,0,0.5)]",
           certificate.pinned && "dark:bg-background"
         )}
     >
        {certificate.pinned && (
         <>
-            <div className={`${rivetClasses} top-3 left-3`} />
-            <div className={`${rivetClasses} top-3 right-3`} />
-            <div className={`${rivetClasses} bottom-3 left-3`} />
-            <div className={`${rivetClasses} bottom-3 right-3`} />
+            <div className={`${rivetClasses} top-4 left-4`} />
+            <div className={`${rivetClasses} top-4 right-4`} />
+            <div className={`${rivetClasses} bottom-4 left-4`} />
+            <div className={`${rivetClasses} bottom-4 right-4`} />
         </>
        )}
 
