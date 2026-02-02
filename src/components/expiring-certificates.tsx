@@ -43,7 +43,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const days = getDaysUntilExpiry(cert.expiryDate!);
         if (days === null) return null;
         
-        const isCritical = days <= 0;
+        const isCritical = days <= 7;
         const badgeClasses = isCritical
             ? 'bg-[#b91c1c] text-white'
             : 'bg-[#d97706] text-white';
