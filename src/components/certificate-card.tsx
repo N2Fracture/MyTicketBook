@@ -33,7 +33,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
       return { text: 'Expires today', status: 'critical' };
     }
     if (diffDays <= 7) {
-      return { text: `CRITICAL: ${diffDays}D`, status: 'critical' };
+      return { text: `${diffDays}d`, status: 'critical' };
     }
     if (diffDays <= 30) {
       return { text: `${diffDays}d`, status: 'warning' };
