@@ -66,6 +66,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
   const [cropMode, setCropMode] = useState<'card' | 'page'>('card');
+  const [showFlash, setShowFlash] = useState(false);
   const isLandscape = useOrientation();
   const formId = 'add-cert-form';
 
@@ -89,6 +90,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setCapturedImage(null);
     setExtractedText(null);
     setProcessingMessage('Analyzing your document...');
+    setShowFlash(false);
     form.reset();
     if (closeDialog) {
         onOpenChange(false);
@@ -165,9 +167,15 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     sx, sy, sWidth, sHeight,
                     0, 0, sWidth, sHeight
                 );
-                const dataUri = canvas.toDataURL('image/webp', 0.8);
-                setCapturedImage(dataUri);
-                setStep('confirm');
+
+                setShowFlash(true);
+
+                setTimeout(() => {
+                    const dataUri = canvas.toDataURL('image/webp', 0.8);
+                    setCapturedImage(dataUri);
+                    setStep('confirm');
+                    setShowFlash(false);
+                }, 100);
             }
         }
     };
@@ -333,6 +341,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
           <div className="w-full h-full flex flex-col bg-black sm:rounded-lg overflow-hidden">
                 <div className="relative w-full flex-1 overflow-hidden pointer-events-none">
                     <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0" autoPlay playsInline muted />
+                    
+                    {showFlash && <div className="absolute inset-0 z-50 bg-green-400/50" />}
                     
                     <div 
                         ref={viewfinderRef}
