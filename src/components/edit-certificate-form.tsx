@@ -4,12 +4,10 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
 import type { Certificate } from '@/lib/types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { DialogFooter } from './ui/dialog';
 import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
@@ -36,10 +34,9 @@ const formSchema = z.object({
 interface EditCertificateFormProps {
   certificate: Certificate;
   onUpdate: (certificate: Certificate) => void;
-  onCancel: () => void;
 }
 
-export default function EditCertificateForm({ certificate, onUpdate, onCancel }: EditCertificateFormProps) {
+export default function EditCertificateForm({ certificate, onUpdate }: EditCertificateFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -79,7 +76,7 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+      <form id="edit-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
         <div className="p-6 space-y-6 flex-1 overflow-y-auto">
             <FormField
               control={form.control}
@@ -183,12 +180,6 @@ export default function EditCertificateForm({ certificate, onUpdate, onCancel }:
             />
             <div className="h-5" />
         </div>
-        <DialogFooter className="p-6 pt-0 bg-card border-t shrink-0">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="submit" size="lg">Save Changes</Button>
-        </DialogFooter>
       </form>
     </Form>
   );

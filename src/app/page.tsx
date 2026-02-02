@@ -92,7 +92,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.3.3 Loaded - Manual Fallback');
+    console.log('Certificate Vault v1.4.0 (Header Actions) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   

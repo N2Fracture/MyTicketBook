@@ -1,4 +1,4 @@
-// v1.3.3 - Implemented Manual Fallback workflow for AI failures.
+// v1.4.0 - Header Actions
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -11,14 +11,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, RectangleHorizontal, RectangleVertical, X } from 'lucide-react';
-import { processCertificateImage, ProcessCertificateImageOutput } from '@/ai/flows/summarize-certificate-content';
+import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
@@ -68,6 +67,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
   const [cropMode, setCropMode] = useState<'card' | 'page'>('card');
   const isLandscape = useOrientation();
+  const formId = 'add-cert-form';
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -308,7 +308,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-        document.body.style.pointerEvents = 'auto';
+        resetAll(false);
     }
     onOpenChange(isOpen);
   };
@@ -318,7 +318,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className={cn("sm:max-w-xl max-h-[90vh] p-0 flex flex-col", step === 'scan' && 'sm:max-w-4xl w-full sm:p-0 h-[85vh]')}>
         
-        {step !== 'scan' && (
+        {step === 'finalize' ? (
+          <DialogHeader className="p-6 border-b shrink-0 flex flex-row justify-between items-center">
+            <DialogTitle>Finalize Certificate</DialogTitle>
+            <Button type="submit" form={formId} size="lg">Save</Button>
+          </DialogHeader>
+        ) : step !== 'scan' && (
             <DialogHeader className="p-6 pb-4 border-b shrink-0">
               <DialogTitle>Add a New Certificate</DialogTitle>
             </DialogHeader>
@@ -381,7 +386,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     </div>
                 ) : extractedText ? (
                     <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+                        <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
                             <div className="p-6 space-y-4 flex-1 overflow-y-auto">
                                 <FormField
                                   control={form.control}
@@ -473,12 +478,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 />
                                  <div className="h-5" />
                             </div>
-                            <DialogFooter className="p-6 border-t shrink-0">
-                                <Button type="button" variant="outline" onClick={() => resetAll(false)}>
-                                    Add Another
-                                </Button>
-                                <Button type="submit" size="lg">Save Certificate</Button>
-                            </DialogFooter>
                         </form>
                     </Form>
                 ) : null}

@@ -156,13 +156,13 @@ export default function CertificateDetailsPage() {
                                     </Button>
                                 </SheetTrigger>
                                 <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
-                                    <SheetHeader className="p-6 pb-0">
+                                    <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0">
                                         <SheetTitle>Edit Certificate</SheetTitle>
+                                        <Button type="submit" form="edit-cert-form" size="lg">Save</Button>
                                     </SheetHeader>
                                     <EditCertificateForm
                                         certificate={certificate}
                                         onUpdate={handleUpdate}
-                                        onCancel={() => setIsSheetOpen(false)}
                                     />
                                 </SheetContent>
                             </Sheet>
