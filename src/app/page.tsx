@@ -107,7 +107,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.0 (Scroll Memory & Categories) Loaded');
+    console.log('Certificate Vault v1.8.1 (Status & Ergonomics) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   

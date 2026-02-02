@@ -81,7 +81,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                           <DropdownMenuItem onSelect={(e) => {
                             e.preventDefault();
                             setIsSearchPopoverOpen(true);
-                          }}>
+                          }} className="min-h-[48px] py-3 px-4">
                               <Search className="mr-2" />
                               Search
                           </DropdownMenuItem>
@@ -107,7 +107,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   </Popover>
 
                   <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
+                      <DropdownMenuSubTrigger className="min-h-[48px] py-3 px-4">
                           <ArrowUpDown className="mr-2" />
                           <span>Sort by</span>
                       </DropdownMenuSubTrigger>
@@ -128,13 +128,13 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                     toast({
                       title: 'Settings are being configured for your Vault.',
                     });
-                  }}>
+                  }} className="min-h-[48px] py-3 px-4">
                     <Settings className="mr-2" />
                     Settings
                   </DropdownMenuItem>
 
                   <DialogTrigger asChild>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="min-h-[48px] py-3 px-4">
                       <Info className="mr-2" />
                       About
                     </DropdownMenuItem>
@@ -152,7 +152,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.8.0 (Scroll Memory & Categories)
+                  <span className="font-semibold text-foreground">Version:</span> v1.8.1 (Status & Ergonomics)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.

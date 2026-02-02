@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Clock, Pin } from 'lucide-react';
+import { Clock, Pin, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -14,30 +14,41 @@ interface CertificateCardProps {
 }
 
 export default function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
-  const getExpiryInfo = (expiryDate: string | null | undefined) => {
+  const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'safe' | 'warning' | 'critical' } | null => {
     if (!expiryDate) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
 
     if (diffDays === null) {
-      return { text: 'Check Expiry', isExpiring: true };
+      return { text: 'Check Expiry', status: 'critical' };
     }
 
     if (diffDays < 0) {
-      return { text: 'Expired', isExpiring: true };
+      return { text: 'Expired', status: 'critical' };
+    }
+    if (diffDays <= 7) {
+      return { text: `Expires in ${diffDays}d`, status: 'critical' };
     }
     if (diffDays <= 30) {
-      return { text: `Expires in ${diffDays}d`, isExpiring: true };
+      return { text: `Expires in ${diffDays}d`, status: 'warning' };
     }
 
     const formattedDate = getFormattedExpiryDate(expiryDate);
     if (formattedDate === 'Check Expiry') {
-      return { text: 'Check Expiry', isExpiring: true };
+      return { text: 'Check Expiry', status: 'critical' };
     }
-    return { text: `Expires on ${formattedDate}`, isExpiring: false };
+    return { text: `Expires on ${formattedDate}`, status: 'safe' };
   };
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
+
+  const expiryDisplay = {
+    safe: { icon: ShieldCheck, color: 'text-green-600' },
+    warning: { icon: Clock, color: 'text-amber-600' },
+    critical: { icon: AlertTriangle, color: 'text-red-600' },
+  };
+
+  const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
 
   const handleThumbnailClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -50,7 +61,9 @@ export default function CertificateCard({ certificate, onThumbnailClick }: Certi
         className={cn(
           "relative cursor-pointer transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-px h-full",
           "flex flex-row items-center gap-4 p-4",
-          expiryInfo?.isExpiring && "border-l-[3px] border-l-destructive shadow-[inset_0_0_10px_rgba(255,0,0,0.1)]"
+          expiryInfo?.status !== 'safe' && "border-l-[3px]",
+          expiryInfo?.status === 'critical' && "border-l-red-600 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)]",
+          expiryInfo?.status === 'warning' && "border-l-amber-600 shadow-[inset_0_0_10px_rgba(217,119,6,0.1)]"
         )}
     >
       {certificate.pinned && (
@@ -89,9 +102,9 @@ export default function CertificateCard({ certificate, onThumbnailClick }: Certi
             </Badge>
         </div>
         
-        {expiryInfo && (
-          <div className={cn("flex items-center text-sm font-mono", expiryInfo.isExpiring ? "text-destructive" : "text-muted-foreground")}>
-            <Clock className="h-3 w-3 mr-1.5 shrink-0" />
+        {expiryInfo && ExpiryIcon && (
+          <div className={cn("flex items-center text-sm font-semibold font-mono", expiryDisplay[expiryInfo.status].color)}>
+            <ExpiryIcon className="h-3 w-3 mr-1.5 shrink-0" />
             <span>{expiryInfo.text}</span>
           </div>
         )}
