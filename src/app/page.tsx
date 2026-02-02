@@ -42,7 +42,7 @@ function HomePageContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('expiryDate');
+  const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [sharedImage, setSharedImage] = useState<string | null>(null);
   const [zoomedImage, setZoomedImage] = useState<{src: string; hint: string; title: string;} | null>(null);
@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.0.2 (State Fix) Loaded');
+    console.log('Certificate Vault v2.0.3 (Categorized Sort) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -207,7 +207,7 @@ function HomePageContent() {
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
-      return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
+      return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title), undefined, { caseFirst: 'upper' });
     });
   }, [certificates, searchQuery, sortBy]);
 
@@ -217,15 +217,15 @@ function HomePageContent() {
     }
     
     const groups: { [key: string]: Certificate[] } = {
-        'TRADE CERTIFICATIONS': [],
-        'SITE ORIENTATIONS': [],
+        'CERTIFICATIONS': [],
+        'ORIENTATIONS': [],
     };
 
     filteredAndSortedCertificates.forEach(cert => {
         if (cert.type === 'Certification') {
-            groups['TRADE CERTIFICATIONS'].push(cert);
+            groups['CERTIFICATIONS'].push(cert);
         } else {
-            groups['SITE ORIENTATIONS'].push(cert);
+            groups['ORIENTATIONS'].push(cert);
         }
     });
     
@@ -266,9 +266,12 @@ function HomePageContent() {
                     certs.length > 0 && (
                         <section key={groupName}>
                             {groupName.trim() && (
-                                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4 px-1">
-                                    {groupName}
-                                </h2>
+                                <div className="flex items-center gap-4 mb-4">
+                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-400 shrink-0">
+                                        {groupName}
+                                    </h2>
+                                    <div className="flex-grow border-t border-border"></div>
+                                </div>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                                 <AnimatePresence>
@@ -302,7 +305,7 @@ function HomePageContent() {
                 <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
                     {searchQuery ? (
                         <>
-                            <SearchX className="mx-auto h-12 w-12 text-muted-foreground dark:text-slate-400" />
+                            <SearchX className="mx-auto h-12 w-12 text-slate-500 dark:text-slate-400" />
                             <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
                             <p className="text-muted-foreground mt-2">Try a different search term or clear the search.</p>
                             <Button 
