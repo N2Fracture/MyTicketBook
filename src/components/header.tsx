@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -25,7 +24,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { MoreVertical, Search, ArrowUpDown, Settings, Info, Clock, ArrowDownAZ, Bell } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Info, Clock, ArrowDownAZ, Bell } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -34,9 +33,10 @@ interface HeaderProps {
   setSearchQuery: (query: string) => void;
   sortBy: 'default' | 'title' | 'expiryDate';
   setSortBy: (value: 'default' | 'title' | 'expiryDate') => void;
+  onAddCertificate: () => void;
 }
 
-export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
+export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy, onAddCertificate }: HeaderProps) {
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
@@ -110,13 +110,40 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
 
   return (
     <header className={cn(
-        "bg-card/70 backdrop-blur-xl dark:bg-[#0f172a] dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
+        "bg-card/70 backdrop-blur-xl dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
         "shadow-sm dark:shadow-md dark:shadow-black/20"
     )}>
       <div className="flex items-center justify-between h-20">
-        <div className="flex items-center pl-5">
-          <Logo className="h-10 w-10" />
-        </div>
+        <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
+            <DialogTrigger asChild>
+                <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About Certificate Vault">
+                    <Logo className="h-10 w-10" />
+                </button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>About Certificate Vault</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3 py-2 text-sm text-muted-foreground">
+                <p>
+                  <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Version:</span> v2.2.3 (Notifications Enabled)
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
+                </p>
+              </div>
+              <DialogFooter className="sm:justify-between gap-2">
+                <Button variant="outline" onClick={handleTestNotification}>
+                    <Bell className="mr-2" />
+                    Test Notification
+                </Button>
+                <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
+              </DialogFooter>
+            </DialogContent>
+        </Dialog>
         
         <div className="flex items-center self-stretch shrink-0">
           <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
@@ -162,57 +189,15 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
-                      <MoreVertical className="h-7 w-7" strokeWidth={2.5} />
-                      <span className="sr-only">Open menu</span>
-                  </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onSelect={() => {
-                    toast({
-                      title: 'Settings are being configured for your Vault.',
-                    });
-                  }}>
-                    <Settings className="mr-2" />
-                    Settings
-                  </DropdownMenuItem>
-
-                  <DialogTrigger asChild>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                      <Info className="mr-2" />
-                      About
-                    </DropdownMenuItem>
-                  </DialogTrigger>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>About Certificate Vault</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 py-2 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.2.3 (Notifications Enabled)
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
-                </p>
-              </div>
-              <DialogFooter className="sm:justify-between gap-2">
-                <Button variant="outline" onClick={handleTestNotification}>
-                    <Bell className="mr-2" />
-                    Test Notification
-                </Button>
-                <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button 
+            variant="ghost" 
+            className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10"
+            onClick={onAddCertificate}
+            aria-label="Add Certificate"
+          >
+            <Plus className="h-7 w-7" strokeWidth={2.5} />
+            <span className="sr-only">Add Certificate</span>
+          </Button>
         </div>
       </div>
     </header>

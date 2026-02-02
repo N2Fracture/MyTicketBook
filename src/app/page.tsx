@@ -249,6 +249,7 @@ function HomePageContent() {
         setSearchQuery={setSearchInput}
         sortBy={sortBy}
         setSortBy={setSortBy}
+        onAddCertificate={() => setAddDialogOpen(true)}
       />
       <main className="flex-1 px-4 py-8">
         <div id="results-top" className="max-w-4xl mx-auto">
@@ -320,7 +321,7 @@ function HomePageContent() {
                         <>
                             <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
                             <p className="text-muted-foreground mt-2">
-                                Click the floating '+' button to add your first certificate.
+                                Click the '+' button in the header to add your first certificate.
                             </p>
                         </>
                     )}
@@ -340,13 +341,6 @@ function HomePageContent() {
         onCertificateAdded={onCertificateAdded}
         initialImage={sharedImage}
       />
-       <Button
-        onClick={() => setAddDialogOpen(true)}
-        className="group fixed bottom-8 right-8 h-16 w-16 rounded-2xl bg-slate-700 shadow-onyx text-white border-[1.5px] border-white/20 transition-transform duration-150 hover:scale-105 active:scale-95 active:translate-y-0.5 z-40"
-        aria-label="Add Certificate"
-      >
-        <Plus className="h-8 w-8 transition-colors group-active:text-amber-400" />
-      </Button>
         
       {zoomedImage && (
         <div
