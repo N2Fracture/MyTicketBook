@@ -229,7 +229,7 @@ export default function CertificateDetailsPage() {
                         />
                     </div>
                     <div className="mt-8">
-                        <h2 className="text-xl font-semibold mb-2 border-b pb-2">Notes</h2>
+                        <h2 className="text-xl font-semibold mb-2 border-b border-border dark:border-white/[.05] pb-2">Notes</h2>
                         {certificate.notes ? (
                             <p className="text-muted-foreground whitespace-pre-wrap mt-4">{certificate.notes}</p>
                         ) : (

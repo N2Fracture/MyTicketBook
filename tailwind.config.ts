@@ -16,6 +16,9 @@ export default {
       },
     },
     extend: {
+      backgroundImage: {
+        'card-sheen': 'radial-gradient(circle at top left, rgba(255,255,255,0.02) 0%, transparent 70%)',
+      },
       boxShadow: {
         'onyx': '0 4px 20px rgba(0, 0, 0, 0.4)',
       },

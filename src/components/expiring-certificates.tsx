@@ -44,14 +44,16 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         if (days === null) return null;
         
         const isCritical = days <= 7;
-        const badgeColor = isCritical ? 'bg-red-600 hover:bg-red-600/80 dark:bg-red-500 dark:hover:bg-red-500/80' : 'bg-amber-500 hover:bg-amber-500/80 dark:bg-amber-400 dark:hover:bg-amber-400/80';
+        const badgeClasses = isCritical 
+            ? 'bg-red-500/10 text-red-400 border-red-500/30' 
+            : 'bg-amber-400/10 text-amber-400 border-amber-500/30';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
             <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
                 <div className="flex justify-between items-center">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
-                    <Badge variant="default" className={cn("font-mono font-semibold text-white", badgeColor)}>
+                    <Badge variant="outline" className={cn("font-mono font-semibold border", badgeClasses)}>
                         <Icon className="mr-1.5 h-3 w-3" />
                         {days === 0 ? 'Expires today' : `${days}d`}
                     </Badge>

@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { MoreVertical, Search, ArrowUpDown, Settings, Info, Clock, ArrowDownAZ } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   searchQuery: string;
@@ -64,11 +65,14 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   };
 
   return (
-    <header className="bg-card/70 backdrop-blur-xl dark:bg-slate-900/80 dark:backdrop-blur-md sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b">
+    <header className={cn(
+        "bg-card/70 backdrop-blur-xl dark:bg-slate-900 dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent dark:backdrop-blur-md sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
+        "shadow-sm dark:shadow-md dark:shadow-black/20"
+    )}>
       <div className="flex items-center justify-between h-20">
         <div className="flex items-center gap-3 ml-5">
           <Logo className="h-8 w-8 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground dark:bg-gradient-to-b dark:from-zinc-300 dark:to-zinc-400 dark:bg-clip-text dark:text-transparent">
             Vault
           </h1>
         </div>
@@ -153,7 +157,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.0.0 (Onyx Vault)
+                  <span className="font-semibold text-foreground">Version:</span> v2.0.1 (Textures & Badges)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
