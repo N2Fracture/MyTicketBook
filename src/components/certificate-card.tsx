@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import Image from 'next/image';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
@@ -13,7 +14,7 @@ interface CertificateCardProps {
   onThumbnailClick: () => void;
 }
 
-export default function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
+function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
   const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'safe' | 'warning' | 'critical' } | null => {
     if (!expiryDate) return null;
 
@@ -112,3 +113,5 @@ export default function CertificateCard({ certificate, onThumbnailClick }: Certi
     </Card>
   );
 }
+
+export default React.memo(CertificateCard);

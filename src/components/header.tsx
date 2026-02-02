@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Logo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +47,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSearchSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     console.log('Searching for:', searchQuery);
     setIsSearchPopoverOpen(false);
@@ -55,10 +55,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-  };
+  }, [searchQuery]);
 
   return (
-    <header className="bg-card shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+    <header className="bg-card shadow-sm sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center gap-2">
@@ -153,7 +153,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
                   <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v1.8.2 (Mobile Menu Ergonomics)
+                  <span className="font-semibold text-foreground">Version:</span> v1.8.4 (Performance)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.

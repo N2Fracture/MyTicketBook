@@ -40,6 +40,7 @@ function CertificateCardSkeleton() {
 function HomePageContent() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
@@ -59,6 +60,13 @@ function HomePageContent() {
         }, 50);
     }
   }, []);
+
+  useEffect(() => {
+      const timer = setTimeout(() => {
+          setSearchQuery(searchInput);
+      }, 150);
+      return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const isShared = searchParams.get('shared');
@@ -107,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.2 (Mobile Menu Ergonomics) Loaded');
+    console.log('Certificate Vault v1.8.4 (Performance) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -218,8 +226,8 @@ function HomePageContent() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        searchQuery={searchInput}
+        setSearchQuery={setSearchInput}
         sortBy={sortBy}
         setSortBy={setSortBy}
       />
