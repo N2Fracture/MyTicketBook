@@ -20,7 +20,7 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
-    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' } | null => {
+    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' | 'safe' } | null => {
     if (!isValidDateString(expiryDate)) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
@@ -38,6 +38,9 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     if (diffDays <= 30) {
       return { text: `${diffDays}d`, status: 'warning' };
     }
+    if (diffDays > 30) {
+      return { text: getFormattedExpiryDate(expiryDate), status: 'safe' };
+    }
     
     return null;
   };
@@ -47,6 +50,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const expiryDisplay = {
     warning: { icon: Clock, classes: 'bg-[#d97706] text-white' },
     critical: { icon: AlertTriangle, classes: 'bg-[#b91c1c] text-white' },
+    safe: { icon: null, classes: 'bg-slate-600 text-slate-200 border border-slate-400/50 shadow-inner' },
   };
 
   const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
@@ -115,12 +119,12 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
             </Tooltip>
           </TooltipProvider>
 
-          {expiryInfo && ExpiryIcon && (
+          {expiryInfo && (
             <div className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
               expiryDisplay[expiryInfo.status].classes
             )}>
-              <ExpiryIcon className="h-3 w-3 shrink-0" />
+              {ExpiryIcon && <ExpiryIcon className="h-3 w-3 shrink-0" />}
               <span>{expiryInfo.text}</span>
             </div>
           )}
