@@ -31,18 +31,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, MoreVertical, Search, ArrowUpDown, Settings, Info } from 'lucide-react';
+import { MoreVertical, Search, ArrowUpDown, Settings, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface HeaderProps {
-  onAddClick: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   sortBy: 'default' | 'title' | 'expiryDate';
   setSortBy: (value: 'default' | 'title' | 'expiryDate') => void;
 }
 
-export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
+export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy }: HeaderProps) {
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
@@ -77,11 +76,6 @@ export default function Header({ onAddClick, searchQuery, setSearchQuery, sortBy
                   </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onAddClick(); }}>
-                      <Plus className="mr-2" />
-                      Add Certificate
-                  </DropdownMenuItem>
-
                   <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
                       <PopoverTrigger asChild>
                           <DropdownMenuItem onSelect={(e) => {

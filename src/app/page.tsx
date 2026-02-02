@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 
 function CertificateCardSkeleton() {
   return (
@@ -93,7 +95,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.5.1 (Search Sensitivity) Loaded');
+    console.log('Certificate Vault v1.6.1 (Hardened UI) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -165,7 +167,6 @@ function HomePageContent() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
-        onAddClick={() => setAddDialogOpen(true)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         sortBy={sortBy}
@@ -222,6 +223,13 @@ function HomePageContent() {
         onCertificateAdded={onCertificateAdded}
         initialImage={sharedImage}
       />
+       <Button
+        onClick={() => setAddDialogOpen(true)}
+        className="fixed bottom-6 right-6 h-16 w-16 rounded-full bg-primary shadow-lg text-primary-foreground transition-transform hover:scale-110 active:scale-95 z-40"
+        aria-label="Add Certificate"
+      >
+        <Plus className="h-8 w-8" />
+      </Button>
     </div>
   );
 }

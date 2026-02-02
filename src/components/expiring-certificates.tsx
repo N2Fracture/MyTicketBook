@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getDaysUntilExpiry } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 interface ExpiringCertificatesProps {
     certificates: Certificate[];
@@ -45,7 +46,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
             <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
                 <div className="flex justify-between items-center">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
-                    <Badge variant={days <= 7 ? "destructive" : "default"}>
+                    <Badge variant={days <= 7 ? "destructive" : "default"} className="font-mono">
                         <Clock className="mr-1.5 h-3 w-3" />
                         {days === 0 ? 'Expires today' : `Expires in ${days}d`}
                     </Badge>
@@ -55,7 +56,9 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
     }
 
     return (
-        <Card className="mb-8 border-primary/20 bg-primary/5">
+        <Card className="mb-8 relative overflow-hidden bg-white/70 dark:bg-zinc-900/70 backdrop-blur-lg shadow-lg border border-white/20">
+             <div className="absolute inset-0 shadow-[inset_0_0_10px_rgba(215,50,45,0.1)] pointer-events-none z-10" />
+            <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary/50 z-10" />
             <CardHeader className="flex-row items-center gap-4 space-y-0 pb-4">
                 <div className="p-2.5 rounded-full bg-primary/10">
                     <BellRing className="h-5 w-5 text-primary" />
