@@ -73,20 +73,24 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   return (
     <Card 
         className={cn(
-          "relative cursor-pointer transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-px",
+          "chamfered",
+          "relative cursor-pointer transition-transform duration-200 group-hover:-translate-y-px group-active:scale-[0.99]",
           "p-4 min-h-[120px]",
+          "rounded-none border-0 shadow-none dark:shadow-none",
+          "group-hover:[filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.12))] dark:[filter:drop-shadow(0_4px_12px_rgba(0,0,0,0.5))]",
+          "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] group-active:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.25)]",
           expiryInfo?.status && expiryInfo.status !== 'safe' && "border-l-[3px]",
-          expiryInfo?.status === 'critical' && "border-l-red-600 dark:border-l-red-500 shadow-[inset_0_0_10px_rgba(220,38,38,0.1)] dark:shadow-[inset_0_0_15px_rgba(239,68,68,0.2)]",
-          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400 shadow-[inset_0_0_10px_rgba(245,158,11,0.1)] dark:shadow-[inset_0_0_15px_rgba(251,191,36,0.15)]",
+          expiryInfo?.status === 'critical' && "border-l-red-600 dark:border-l-red-500",
+          expiryInfo?.status === 'warning' && "border-l-amber-500 dark:border-l-amber-400",
           certificate.pinned && "dark:bg-background"
         )}
     >
        {certificate.pinned && (
         <>
-            <div className={`${rivetClasses} top-2 left-2`} />
-            <div className={`${rivetClasses} top-2 right-2`} />
-            <div className={`${rivetClasses} bottom-2 left-2`} />
-            <div className={`${rivetClasses} bottom-2 right-2`} />
+            <div className={`${rivetClasses} top-3 left-3`} />
+            <div className={`${rivetClasses} top-3 right-3`} />
+            <div className={`${rivetClasses} bottom-3 left-3`} />
+            <div className={`${rivetClasses} bottom-3 right-3`} />
         </>
        )}
 
