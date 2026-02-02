@@ -51,117 +51,115 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
   const SortIcon = () => {
     switch (sortBy) {
         case 'title':
-            return <ArrowDownAZ />;
+            return <ArrowDownAZ className="h-6 w-6" />;
         case 'expiryDate':
-            return <Clock />;
+            return <Clock className="h-6 w-6" />;
         default:
-            return <ArrowUpDown />;
+            return <ArrowUpDown className="h-6 w-6" />;
     }
   };
 
   return (
     <header className="bg-card/70 backdrop-blur-xl border-b sticky top-0 z-40 pt-[env(safe-area-inset-top)] [transform:translateZ(0)]">
-      <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center py-2">
-          <div className="flex items-center gap-2">
-            <Logo className="h-7 w-7 text-primary" />
-            <h1 className="text-xl font-bold tracking-tight text-foreground font-headline">
-              Vault
-            </h1>
-          </div>
-          
-          <div className="flex items-center">
-            <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
-                <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
-                        <Search />
-                        <span className="sr-only">Search</span>
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
-                    <form onSubmit={handleSearchSubmit}>
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                inputMode="search"
-                                enterKeyHint="search"
-                                placeholder="Search certificates..."
-                                className="pl-10 h-10"
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                aria-label="Search certificates"
-                                autoFocus
-                            />
-                        </div>
-                    </form>
-                </PopoverContent>
-            </Popover>
+      <div className="flex items-center h-16 px-4">
+        <div className="flex items-center gap-3 flex-grow">
+          <Logo className="h-8 w-8 text-primary" />
+          <h1 className="text-2xl font-bold tracking-tight text-foreground font-headline">
+            Vault
+          </h1>
+        </div>
+        
+        <div className="flex items-center">
+          <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
+              <PopoverTrigger asChild>
+                  <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
+                      <Search className="h-6 w-6" />
+                      <span className="sr-only">Search</span>
+                  </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" align="end" onOpenAutoFocus={(e) => e.preventDefault()}>
+                  <form onSubmit={handleSearchSubmit}>
+                      <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                          <Input
+                              type="search"
+                              inputMode="search"
+                              enterKeyHint="search"
+                              placeholder="Search certificates..."
+                              className="pl-10 h-10"
+                              value={searchQuery}
+                              onChange={e => setSearchQuery(e.target.value)}
+                              aria-label="Search certificates"
+                              autoFocus
+                          />
+                      </div>
+                  </form>
+              </PopoverContent>
+          </Popover>
 
-            <DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
+                <SortIcon />
+                <span className="sr-only">Sort by</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
+                <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
-                  <SortIcon />
-                  <span className="sr-only">Sort by</span>
-                </Button>
+                  <Button variant="ghost" className="h-12 w-12 rounded-full flex-shrink-0">
+                      <MoreVertical className="h-6 w-6" />
+                      <span className="sr-only">Open menu</span>
+                  </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
-                  <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="expiryDate">Expiry Date (Soonest)</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
+                  <DropdownMenuItem onSelect={() => {
+                    toast({
+                      title: 'Settings are being configured for your Vault.',
+                    });
+                  }}>
+                    <Settings className="mr-2" />
+                    Settings
+                  </DropdownMenuItem>
+
+                  <DialogTrigger asChild>
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                      <Info className="mr-2" />
+                      About
+                    </DropdownMenuItem>
+                  </DialogTrigger>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-12 w-12 -m-2">
-                        <MoreVertical />
-                        <span className="sr-only">Open menu</span>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onSelect={() => {
-                      toast({
-                        title: 'Settings are being configured for your Vault.',
-                      });
-                    }}>
-                      <Settings className="mr-2" />
-                      Settings
-                    </DropdownMenuItem>
-
-                    <DialogTrigger asChild>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        <Info className="mr-2" />
-                        About
-                      </DropdownMenuItem>
-                    </DialogTrigger>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>About Certificate Vault</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-3 py-2 text-sm text-muted-foreground">
-                  <p>
-                    <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
-                  </p>
-                  <p>
-                    <span className="font-semibold text-foreground">Version:</span> v1.9.2 (Sorting Logic)
-                  </p>
-                  <p>
-                    <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
-                  </p>
-                </div>
-                <DialogFooter>
-                  <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>About Certificate Vault</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3 py-2 text-sm text-muted-foreground">
+                <p>
+                  <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Version:</span> v1.9.3 (Header Polish)
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
+                </p>
+              </div>
+              <DialogFooter>
+                <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
     </header>
