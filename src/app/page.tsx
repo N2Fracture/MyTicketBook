@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.7 (Search Layout) Loaded');
+    console.log('Certificate Vault v1.9.0 (UI Depth & Grouping) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -162,7 +162,7 @@ function HomePageContent() {
     };
   }, [zoomedImage]);
 
-  const filteredCertificates = useMemo(() => {
+  const filteredAndSortedCertificates = useMemo(() => {
     let results: Certificate[];
 
     if (!searchQuery) {
@@ -185,14 +185,11 @@ function HomePageContent() {
     }
 
     return results.sort((a, b) => {
-      // Pinned items first when default sort is active
-      if (sortBy === 'default') {
-        if (a.pinned && !b.pinned) return -1;
-        if (!a.pinned && b.pinned) return 1;
-        // If not searching, apply secondary default sort. If searching, preserve Fuse's relevance sort for non-pinned items.
-        if (searchQuery) return 0;
-      }
-
+      // Pinned items always come first, regardless of sort order.
+      if (a.pinned && !b.pinned) return -1;
+      if (!a.pinned && b.pinned) return 1;
+      
+      // Handle user-selected sorting
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
       }
@@ -203,19 +200,38 @@ function HomePageContent() {
         return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
       }
       
-      // Default sort for non-search view
+      // Default sort logic
+      // If searching, preserve Fuse.js relevance for non-pinned items
+      if (searchQuery) return 0;
+
+      // If not searching, group by type, then by title
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
-      const titleComparison = a.title.localeCompare(b.title);
-      if (titleComparison !== 0) {
-        return titleComparison;
-      }
-      if (!a.expiryDate) return 1;
-      if (!b.expiryDate) return -1;
-      return new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime();
+      return a.title.localeCompare(b.title);
     });
   }, [certificates, searchQuery, sortBy]);
+
+  const certificateGroups = useMemo(() => {
+    if (searchQuery || sortBy !== 'default') {
+        return { ' ': filteredAndSortedCertificates };
+    }
+    
+    const groups: { [key: string]: Certificate[] } = {
+        'TRADE CERTIFICATIONS': [],
+        'SITE ORIENTATIONS': [],
+    };
+
+    filteredAndSortedCertificates.forEach(cert => {
+        if (cert.type === 'Certification') {
+            groups['TRADE CERTIFICATIONS'].push(cert);
+        } else {
+            groups['SITE ORIENTATIONS'].push(cert);
+        }
+    });
+    
+    return groups;
+  }, [filteredAndSortedCertificates, searchQuery, sortBy]);
   
   useEffect(() => {
     if(searchQuery) {
@@ -226,6 +242,8 @@ function HomePageContent() {
     }
   }, [searchQuery]);
 
+  const totalCerts = Object.keys(certificateGroups).reduce((acc, key) => acc + certificateGroups[key].length, 0);
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
@@ -235,43 +253,54 @@ function HomePageContent() {
         setSortBy={setSortBy}
       />
       <main className="flex-1 px-4 py-8">
-        <div className="max-w-4xl mx-auto">
+        <div id="results-top" className="max-w-4xl mx-auto">
           {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
-          <div id="results-top" className="align-self-start">
+          <div className="align-self-start space-y-8">
             {isLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <CertificateCardSkeleton />
-                <CertificateCardSkeleton />
-                <CertificateCardSkeleton />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                    <CertificateCardSkeleton />
+                    <CertificateCardSkeleton />
+                    <CertificateCardSkeleton />
                 </div>
-            ) : filteredCertificates.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <AnimatePresence>
-                    {filteredCertificates.map((cert, index) => (
-                    <motion.div
-                        key={cert.id}
-                        layout
-                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        transition={{ duration: 0.3, delay: index * 0.05 }}
-                        className="w-full h-full"
-                    >
-                        <Link 
-                            href={`/certificate/${encodeURIComponent(cert.id)}`} 
-                            className="h-full block group"
-                            onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
-                        >
-                        <CertificateCard 
-                            certificate={cert} 
-                            onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
-                        />
-                        </Link>
-                    </motion.div>
-                    ))}
-                </AnimatePresence>
-                </div>
+            ) : totalCerts > 0 ? (
+                Object.entries(certificateGroups).map(([groupName, certs]) => (
+                    certs.length > 0 && (
+                        <section key={groupName}>
+                            {groupName.trim() && (
+                                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4 px-1">
+                                    {groupName}
+                                </h2>
+                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <AnimatePresence>
+                                    {certs.map((cert, index) => (
+                                    <motion.div
+                                        key={cert.id}
+                                        layout
+                                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                                        transition={{ duration: 0.3, delay: index * 0.05 }}
+                                        className="w-full h-full"
+                                    >
+                                        <Link 
+                                            href={`/certificate/${encodeURIComponent(cert.id)}`} 
+                                            className="h-full block group transition-all duration-150 active:scale-[0.98] active:shadow-2xl"
+                                            onClick={() => sessionStorage.setItem('scrollPos', window.scrollY.toString())}
+                                        >
+                                        <CertificateCard 
+                                            certificate={cert} 
+                                            onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
+                                        />
+                                        </Link>
+                                    </motion.div>
+                                    ))}
+                                </AnimatePresence>
+                            </div>
+                        </section>
+                    )
+                ))
             ) : (
                 <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
                     {searchQuery ? (
