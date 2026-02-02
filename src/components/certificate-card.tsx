@@ -68,7 +68,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
   const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
 
-  const rivetClasses = "absolute w-1.5 h-1.5 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.1),_1px_1px_3px_rgba(0,0,0,0.8)] opacity-80";
+  const rivetClasses = "absolute w-1.5 h-1.5 rounded-full bg-gradient-to-br from-slate-800 to-slate-900 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.1),_1px_1px_3px_rgba(0,0,0,0.8)] opacity-80";
 
   return (
     <Card 
@@ -103,7 +103,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
 
         {/* TITLE */}
         <div className="flex-1 min-w-0">
-          <CardTitle className="text-[1.1rem] font-bold leading-normal text-white" title={certificate.title}>
+          <CardTitle className="text-[1.1rem] font-bold leading-normal text-foreground" title={certificate.title}>
               {certificate.title}
           </CardTitle>
         </div>
@@ -114,7 +114,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="flex items-center justify-center shrink-0 h-6 w-6 rounded-md bg-white/[.05] border border-white/[.2]">
-                  <TypeIcon className="h-4 w-4 text-slate-300" />
+                  <TypeIcon className="h-4 w-4 text-muted-foreground" />
                 </div>
               </TooltipTrigger>
               <TooltipContent side="top">

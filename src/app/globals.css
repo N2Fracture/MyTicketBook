@@ -39,10 +39,10 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 240 3% 10%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 15%;
-    --card-foreground: 0 0% 98%;
+    --background: 215 25% 27%;
+    --foreground: 0 0% 100%;
+    --card: 215 20% 35%;
+    --card-foreground: 0 0% 100%;
     --popover: 215 33% 17%;
     --popover-foreground: 0 0% 98%;
     --primary: 217 91% 60%;
@@ -50,7 +50,7 @@
     --secondary: 215 33% 17%;
     --secondary-foreground: 0 0% 98%;
     --muted: 215 33% 17%;
-    --muted-foreground: 240 4% 65%;
+    --muted-foreground: 215 20% 91%;
     --accent: 215 28% 21%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 70% 41%;

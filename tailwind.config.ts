@@ -20,7 +20,7 @@ export default {
         'card-sheen': 'radial-gradient(circle at top left, rgba(255,255,255,0.02) 0%, transparent 70%)',
       },
       boxShadow: {
-        'onyx': '0 4px 20px rgba(0, 0, 0, 0.4)',
+        'onyx': '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
       },
       colors: {
         background: 'hsl(var(--background))',
