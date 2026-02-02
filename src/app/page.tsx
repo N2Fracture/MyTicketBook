@@ -115,7 +115,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.8.5 (Search Feedback) Loaded');
+    console.log('Certificate Vault v1.8.6 (Search Layout) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -179,6 +179,7 @@ function HomePageContent() {
         distance: 100,
         ignoreLocation: true,
         useExtendedSearch: true,
+        minMatchCharLength: 1,
       });
       results = fuse.search(searchQuery).map(result => result.item);
     }
