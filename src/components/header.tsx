@@ -114,11 +114,8 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy 
         "shadow-sm dark:shadow-md dark:shadow-black/20"
     )}>
       <div className="flex items-center justify-between h-20">
-        <div className="flex items-center gap-3 ml-5">
-          <Logo className="h-8 w-8 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground dark:bg-gradient-to-b dark:from-zinc-300 dark:to-zinc-400 dark:bg-clip-text dark:text-transparent">
-            Vault
-          </h1>
+        <div className="flex items-center pl-5">
+          <Logo className="h-10 w-10" />
         </div>
         
         <div className="flex items-center self-stretch shrink-0">
