@@ -9,9 +9,10 @@ import { getDaysUntilExpiry, getFormattedExpiryDate } from '@/lib/utils';
 
 interface CertificateCardProps {
   certificate: Certificate;
+  onThumbnailClick: () => void;
 }
 
-export default function CertificateCard({ certificate }: CertificateCardProps) {
+export default function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
   const getExpiryInfo = (expiryDate: string | null | undefined) => {
     if (!expiryDate) return null;
 
@@ -37,10 +38,16 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
   
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
+  const handleThumbnailClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onThumbnailClick();
+  };
+
   return (
     <Card 
         className={cn(
-          "relative cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-px h-full",
+          "relative cursor-pointer transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-px h-full",
           "flex flex-row items-center gap-4 p-4",
           expiryInfo?.isExpiring && "border-l-[3px] border-l-destructive"
         )}
@@ -51,7 +58,10 @@ export default function CertificateCard({ certificate }: CertificateCardProps) {
          </div>
        )}
 
-      <div className="w-16 h-16 shrink-0 relative">
+      <div
+        onClick={handleThumbnailClick}
+        className="w-24 h-[60px] shrink-0 relative cursor-pointer transition-transform duration-200 group-hover:scale-105"
+      >
         <Image
           src={certificate.imageUrl}
           alt={`Thumbnail for ${certificate.title}`}

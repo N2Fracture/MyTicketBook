@@ -9,13 +9,14 @@ import CertificateCard from '@/components/certificate-card';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
+import Image from 'next/image';
 import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 function CertificateCardSkeleton() {
   return (
@@ -43,6 +44,7 @@ function HomePageContent() {
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [sharedImage, setSharedImage] = useState<string | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<{src: string; hint: string; title: string;} | null>(null);
 
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -95,7 +97,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v1.6.1 (Hardened UI) Loaded');
+    console.log('Certificate Vault v1.7.1 (Scannable Cards) Loaded');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -195,8 +197,11 @@ function HomePageContent() {
                     transition={{ duration: 0.3, delay: index * 0.05 }}
                     className="w-full h-full"
                   >
-                    <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="h-full block">
-                      <CertificateCard certificate={cert} />
+                    <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="h-full block group">
+                      <CertificateCard 
+                        certificate={cert} 
+                        onThumbnailClick={() => setZoomedImage({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
+                      />
                     </Link>
                   </motion.div>
                 ))}
@@ -230,6 +235,34 @@ function HomePageContent() {
       >
         <Plus className="h-8 w-8" />
       </Button>
+        
+      {zoomedImage && (
+        <div
+            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 cursor-zoom-out"
+            onClick={() => setZoomedImage(null)}
+        >
+            <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+                <Image
+                    src={zoomedImage.src}
+                    alt={`Zoomed view of ${zoomedImage.title}`}
+                    data-ai-hint={zoomedImage.hint}
+                    width={1920}
+                    height={1080}
+                    className="object-contain max-w-[90vw] max-h-[90vh] rounded-lg shadow-2xl"
+                    priority
+                />
+            </div>
+             <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white hover:text-white rounded-full h-12 w-12 cursor-pointer"
+                onClick={() => setZoomedImage(null)}
+            >
+                <X />
+                <span className="sr-only">Close</span>
+            </Button>
+        </div>
+      )}
     </div>
   );
 }
