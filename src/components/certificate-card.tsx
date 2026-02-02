@@ -68,7 +68,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
   const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
 
-  const rivetClasses = "absolute w-2 h-2 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 pointer-events-none z-20 shadow-[inset_1px_1px_2px_rgba(255,255,255,0.7),_1px_1px_2px_rgba(0,0,0,0.6)]";
+  const rivetClasses = "absolute w-1.5 h-1.5 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.1),_1px_1px_3px_rgba(0,0,0,0.8)] opacity-80";
 
   return (
     <Card 
@@ -83,10 +83,10 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     >
        {certificate.pinned && (
         <>
-            <div className={`${rivetClasses} top-[6px] left-[6px]`} />
-            <div className={`${rivetClasses} top-[6px] right-[6px]`} />
-            <div className={`${rivetClasses} bottom-[6px] left-[6px]`} />
-            <div className={`${rivetClasses} bottom-[6px] right-[6px]`} />
+            <div className={`${rivetClasses} top-2 left-2`} />
+            <div className={`${rivetClasses} top-2 right-2`} />
+            <div className={`${rivetClasses} bottom-2 left-2`} />
+            <div className={`${rivetClasses} bottom-2 right-2`} />
         </>
        )}
 
