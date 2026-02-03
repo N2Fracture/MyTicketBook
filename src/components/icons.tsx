@@ -4,7 +4,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
+      viewBox="0 0 80 24"
       fill="none"
       {...props}
     >
@@ -23,16 +23,17 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
         </filter>
       </defs>
       
+      {/* V shape */}
       <g filter="url(#weld-effect)">
         {/* Base layer for shadow/darker part of the V */}
         <path 
-            d="M2 1 L10 23 L14 23 L22 1 H17 L12 11 L7 1 H2 Z"
+            d="M2 1 L10 23 H 14 L 22 1 H 17 L 12 11 L 7 1 H 2 Z"
             fill="#6b7280"
         />
 
         {/* Main V shape with gradient */}
         <path 
-            d="M3 1 L10.5 22 L13.5 22 L21 1 H16.5 L12 10 L7.5 1 H3 Z"
+            d="M3 1 L10.5 22 L13.5 22 L21 1 H 16.5 L 12 10 L 7.5 1 H 3 Z"
             fill="url(#steel-main)"
             stroke="#4b5563"
             strokeWidth="0.5"
@@ -40,7 +41,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
 
         {/* Highlight on the left edge */}
         <path 
-            d="M3.5 1 L10.75 21.5 L10.25 21.5 L3 1 Z"
+            d="M3.5 1 L10.75 21.5 L10.25 21.5 L 3 1 Z"
             fill="url(#steel-highlight)"
             fillOpacity="0.8"
         />
@@ -53,6 +54,23 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
             strokeWidth="0.75"
             strokeOpacity="0.1"
         />
+      </g>
+
+      {/* AULT text */}
+      <g filter="url(#weld-effect)">
+          <text
+            x="24"
+            y="17"
+            fontFamily="sans-serif"
+            fontSize="12"
+            fontWeight="900"
+            fill="url(#steel-main)"
+            stroke="#4b5563"
+            strokeWidth="0.3"
+            letterSpacing="0.5"
+          >
+            AULT
+          </text>
       </g>
     </svg>
   );
