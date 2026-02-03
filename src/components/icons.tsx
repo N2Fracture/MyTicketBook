@@ -26,13 +26,13 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       <g filter="url(#weld-effect)">
         {/* Base layer for shadow/darker part of the V */}
         <path 
-            d="M3 3 L12 21 L21 3 H16 L12 11 L8 3 H3 Z" 
+            d="M2 1 L10 23 L14 23 L22 1 H17 L12 11 L7 1 H2 Z"
             fill="#6b7280"
         />
 
         {/* Main V shape with gradient */}
         <path 
-            d="M4 3 L12 19 L20 3 H15.5 L12 10 L8.5 3 H4 Z"
+            d="M3 1 L10.5 22 L13.5 22 L21 1 H16.5 L12 10 L7.5 1 H3 Z"
             fill="url(#steel-main)"
             stroke="#4b5563"
             strokeWidth="0.5"
@@ -40,14 +40,14 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
 
         {/* Highlight on the left edge */}
         <path 
-            d="M4.5 3 L12 18 L11.5 18 L4 3 H4.5 Z"
+            d="M3.5 1 L10.75 21.5 L10.25 21.5 L3 1 Z"
             fill="url(#steel-highlight)"
             fillOpacity="0.8"
         />
 
         {/* Inner shadow/crease */}
         <path
-            d="M8.5 3 L12 10 L15.5 3"
+            d="M7.5 1 L12 10 L16.5 1"
             fill="none"
             stroke="#000"
             strokeWidth="0.75"
