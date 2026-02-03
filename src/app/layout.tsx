@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
-  title: 'Certificate Vault',
+  title: 'Onyx Vault',
   description: 'Your secure and simple certificate manager.',
   manifest: '/vault-v3.webmanifest',
   icons: {

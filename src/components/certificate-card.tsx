@@ -48,8 +48,8 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   const expiryInfo = getExpiryInfo(certificate.expiryDate);
 
   const expiryDisplay = {
-    warning: { icon: Clock, classes: 'text-amber-500' },
-    critical: { icon: AlertTriangle, classes: 'text-red-500' },
+    warning: { icon: Clock, classes: 'text-warning' },
+    critical: { icon: AlertTriangle, classes: 'text-destructive' },
     safe: { icon: null, classes: 'text-slate-400' },
   };
 

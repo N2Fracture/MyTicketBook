@@ -2,13 +2,13 @@ import { MetadataRoute } from 'next';
 
 export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
-    name: 'Certificate Vault',
-    short_name: 'Vault V3',
+    name: 'Onyx Vault',
+    short_name: 'Onyx Vault',
     description: 'Your secure and simple certificate manager.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f0f4f8',
-    theme_color: '#0a192f',
+    background_color: '#2C3340',
+    theme_color: '#2C3340',
     icons: [
       {
         src: 'https://placehold.co/192x192/0a192f/ffffff?text=V',

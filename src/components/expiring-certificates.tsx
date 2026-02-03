@@ -44,8 +44,8 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         
         const isCritical = days <= 7;
         const expiryClasses = isCritical
-            ? 'text-red-500'
-            : 'text-amber-500';
+            ? 'text-destructive'
+            : 'text-warning';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
@@ -72,7 +72,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
             <CardContent>
                 {expiringWithin7Days.length > 0 && (
                     <div className='mb-4'>
-                        <h4 className="text-sm font-semibold mb-2 text-red-400">In the next 7 days</h4>
+                        <h4 className="text-sm font-semibold mb-2 text-destructive">In the next 7 days</h4>
                         <div className="space-y-1">
                             {expiringWithin7Days.map(renderCertificateItem)}
                         </div>
@@ -80,7 +80,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                 )}
                  {expiringWithin30Days.length > 0 && (
                     <div>
-                        <h4 className="text-sm font-semibold mb-2 text-amber-400">In the next 30 days</h4>
+                        <h4 className="text-sm font-semibold mb-2 text-warning">In the next 30 days</h4>
                          <div className="space-y-1">
                             {expiringWithin30Days.map(renderCertificateItem)}
                         </div>

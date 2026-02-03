@@ -116,17 +116,17 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About Certificate Vault">
+                <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About Onyx Vault">
                     <Logo className="h-10 w-32" />
                 </button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>About Certificate Vault</DialogTitle>
+                <DialogTitle>About Onyx Vault</DialogTitle>
               </DialogHeader>
               <div className="space-y-3 py-2 text-sm text-muted-foreground">
                 <p>
-                  <span className="font-semibold text-foreground">App Name:</span> Certificate Vault
+                  <span className="font-semibold text-foreground">App Name:</span> Onyx Vault
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Version:</span> v2.4.0 (Logo Refinement) - Stable
