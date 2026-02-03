@@ -65,8 +65,6 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
             fontSize="12"
             fontWeight="900"
             fill="url(#steel-main)"
-            stroke="#4b5563"
-            strokeWidth="0.3"
             letterSpacing="0.5"
           >
             AULT
