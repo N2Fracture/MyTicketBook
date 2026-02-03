@@ -117,7 +117,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
                 <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About Certificate Vault">
-                    <Logo className="h-10 w-10" />
+                    <Logo className="h-10 w-32" />
                 </button>
             </DialogTrigger>
             <DialogContent>
