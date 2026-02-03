@@ -60,7 +60,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       <g filter="url(#weld-effect)">
           <text
             x="24"
-            y="17"
+            y="22"
             fontFamily="sans-serif"
             fontSize="12"
             fontWeight="900"
