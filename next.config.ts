@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '4mb',
     },
+    allowedDevOrigins: ["https://*.cloudworkstations.dev"],
   },
   typescript: {
     ignoreBuildErrors: true,
