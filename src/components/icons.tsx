@@ -36,9 +36,9 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
         {/* Lock */}
         <g transform="translate(0, -3)">
           <path
-            d="M16 12 A 6 6 0 0 1 28 12 L 28 19"
+            d="M17 19 V 14 A 5 5 0 0 1 27 14 V 19"
             stroke="url(#logo-gold-grad)"
-            strokeWidth="3"
+            strokeWidth="3.5"
             fill="none"
             strokeLinecap="round"
           />
@@ -50,7 +50,6 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
             fill="url(#logo-gold-grad)"
             rx="2"
           />
-          <circle cx="22" cy="24" r="2" fill="#1D4ED8" />
         </g>
       </g>
 
