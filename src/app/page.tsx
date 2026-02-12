@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('The Cert Locker v2.6.0 (Rebrand) - Stable');
+    console.log('The Cert Locker v2.7.0 (New Logo)');
     fetchCertificates();
   }, [fetchCertificates]);
   

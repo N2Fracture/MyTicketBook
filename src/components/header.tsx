@@ -129,7 +129,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> The Cert Locker
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.7.0 (New Logo) - Stable
+                  <span className="font-semibold text-foreground">Version:</span> v2.7.0 (New Logo)
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for modern Android devices. PWA enabled.
