@@ -26,39 +26,31 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       </defs>
 
       <g filter="url(#logo-shadow)">
-        {/* Certificate Icon - Re-centered and scaled */}
-        <g transform="translate(10, 10) scale(0.85)">
-            <path 
-              d="M16 41L4 49L52 79L64 71Z"
-              stroke="url(#logo-gold-grad)" strokeWidth="3" fill="none" strokeLinejoin="round"
-            />
-             <path 
-              d="M23 32L7 42L63 78L79 68Z"
-              stroke="url(#logo-gold-grad)" strokeWidth="3" fill="none" strokeLinejoin="round"
-            />
-            <g>
-              <path 
-                d="M30 23L10 35L76 77L96 65Z"
-                fill="url(#logo-gold-grad)"
-              />
-              <g fill="#172554">
-                <rect x="36" y="38" width="35" height="3" />
-                <rect x="36" y="45" width="35" height="3" />
-                <rect x="36" y="52" width="22" height="3" />
-              </g>
-              <g transform="translate(62 52)">
-                  <path d="M12.5,0.5 C19.1,0.5 24.5,5.9 24.5,12.5 C24.5,19.1 19.1,24.5 12.5,24.5 C5.9,24.5 0.5,19.1 0.5,12.5 C0.5,5.9 5.9,0.5 12.5,0.5 Z" fill="url(#logo-gold-grad)" />
-                  <path d="M12.5,4.5 C17,4.5 20.5,8 20.5,12.5 C20.5,17 17,20.5 12.5,20.5 C8,20.5 4.5,17 4.5,12.5 C4.5,8 8,4.5 12.5,4.5 Z" fill="#172554" />
-                  <path d="M9 23 L6 30 L12.5 27 L19 30 L16 23" fill="url(#logo-gold-grad)" />
-              </g>
+        {/* Straightened Certificate Icon */}
+        <g transform="translate(15, 20)">
+            {/* Main Certificate Paper */}
+            <rect x="0" y="0" width="80" height="55" rx="4" fill="url(#logo-gold-grad)" />
+            
+            {/* Text lines */}
+            <g fill="#172554">
+                <rect x="10" y="10" width="40" height="3" />
+                <rect x="10" y="18" width="60" height="3" />
+                <rect x="10" y="26" width="60" height="3" />
+                <rect x="10" y="34" width="30" height="3" />
+            </g>
+            
+            {/* Seal */}
+            <g transform="translate(52, 27)">
+                <circle cx="12" cy="12" r="12" fill="#172554" />
+                <path d="M12,2 C17.5,2 22,6.5 22,12 C22,17.5 17.5,22 12,22 C6.5,22 2,17.5 2,12 C2,6.5 6.5,2 12,2 Z M12,4 C16.4,4 20,7.6 20,12 C20,16.4 16.4,20 12,20 C7.6,20 4,16.4 4,12 C4,7.6 7.6,4 12,4 Z" fill="url(#logo-gold-grad)" />
+                <path d="M12 7 L14 11 L18 11 L15 14 L16 18 L12 15.5 L8 18 L9 14 L6 11 L10 11 Z" fill="url(#logo-gold-grad)" />
             </g>
         </g>
         
         {/* Text */}
-        <g textAnchor="start" fontFamily="Inter, sans-serif" fill="#FBBF24">
-            <text x="115" y="48" fontSize="36" fontWeight="900" letterSpacing="1" fill="url(#logo-gold-grad)">CERT</text>
-            <text x="210" y="32" fontSize="14" fontWeight="700" opacity="0.9">THE</text>
-            <text x="115" y="75" fontSize="22" fontWeight="700" letterSpacing="0.5" opacity="0.9">LOCKER</text>
+        <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-gold-grad)">
+            <text x="105" y="40" fontSize="14" fontWeight="700" opacity="0.9">THE</text>
+            <text x="105" y="70" fontSize="30" fontWeight="900" letterSpacing="1">CERT LOCKER</text>
         </g>
       </g>
     </svg>
