@@ -7,17 +7,17 @@ export function GET(): Response {
     description: 'Your secure and simple certificate locker.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#2C3340',
-    theme_color: '#2C3340',
+    background_color: '#172554',
+    theme_color: '#172554',
     icons: [
       {
-        src: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
+        src: 'https://placehold.co/192x192/172554/FBBF24?text=CL',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any maskable',
       },
       {
-        src: 'https://placehold.co/512x512/0a192f/ffffff?text=V',
+        src: 'https://placehold.co/512x512/172554/FBBF24?text=CL',
         sizes: '512x512',
         type: 'image/png',
       },

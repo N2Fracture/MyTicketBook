@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Your secure and simple certificate locker.',
   manifest: '/vault-v3.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/0a192f/ffffff?text=V',
+    apple: 'https://placehold.co/180x180/172554/FBBF24?text=CL',
   },
 };
 
@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   interactiveWidget: 'resizes-content',
-  themeColor: '#0f172a',
+  themeColor: '#172554',
 };
 
 export default function RootLayout({
@@ -35,7 +35,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
       </head>

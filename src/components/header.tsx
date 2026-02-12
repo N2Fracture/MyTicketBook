@@ -63,7 +63,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         navigator.serviceWorker.ready.then(registration => {
             registration.showNotification('Vault Test Notification', {
                 body: 'If you see this, notifications are working!',
-                icon: 'https://placehold.co/192x192/0a192f/ffffff?text=V',
+                icon: 'https://placehold.co/192x192/172554/FBBF24?text=CL',
                 vibrate: [200, 100, 200],
                 tag: 'test-notification'
             });
@@ -117,7 +117,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
                 <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About The Cert Locker">
-                    <Logo className="h-6 w-56" />
+                    <Logo className="h-8" />
                 </button>
             </DialogTrigger>
             <DialogContent>
@@ -129,10 +129,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> The Cert Locker
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.6.0 (Rebrand) - Stable
+                  <span className="font-semibold text-foreground">Version:</span> v2.7.0 (New Logo) - Stable
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.
+                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for modern Android devices. PWA enabled.
                 </p>
               </div>
               <DialogFooter className="sm:justify-between gap-2">
