@@ -49,11 +49,9 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
         
         {/* Text */}
         <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-gold-grad)">
-            <text x="105" y="40" fontSize="14" fontWeight="700" opacity="0.9">THE</text>
-            <text x="105" y="70" letterSpacing="1">
-                <tspan fontSize="30" fontWeight="900">CERT</tspan>
-                <tspan fontSize="24" fontWeight="800" dx="5">LOCKER</tspan>
-            </text>
+            <text x="105" y="30" fontSize="14" fontWeight="700" opacity="0.9">THE</text>
+            <text x="105" y="60" fontSize="30" fontWeight="900" letterSpacing="1">CERT</text>
+            <text x="105" y="85" fontSize="24" fontWeight="800" letterSpacing="1">LOCKER</text>
         </g>
       </g>
     </svg>
