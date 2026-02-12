@@ -129,7 +129,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> Onyx Vault
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.4.0 (Logo Refinement) - Stable
+                  <span className="font-semibold text-foreground">Version:</span> v2.5.0 (Offline First) - Stable
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Developer Note:</span> Optimized for Pixel 6 - Secure WebP Storage enabled.

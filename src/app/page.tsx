@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.4.0 (Logo Refinement) - Stable');
+    console.log('Certificate Vault v2.5.0 (Offline First) - Stable');
     fetchCertificates();
   }, [fetchCertificates]);
   
