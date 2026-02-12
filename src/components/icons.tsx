@@ -4,7 +4,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 150 170"
+      viewBox="0 0 280 100"
       fill="none"
       {...props}
     >
@@ -26,16 +26,8 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       </defs>
 
       <g filter="url(#logo-shadow)">
-        {/* Shield Shape */}
-        <path
-          d="M75 2 C 10 40, 10 115, 75 168 C 140 115, 140 40, 75 2 Z"
-          fill="#172554"
-          stroke="url(#logo-gold-grad)"
-          strokeWidth="5"
-        />
-
-        {/* Certificate Icon */}
-        <g transform="translate(37 25) scale(0.8)">
+        {/* Certificate Icon - Re-centered and scaled */}
+        <g transform="translate(10, 10) scale(0.85)">
             <path 
               d="M16 41L4 49L52 79L64 71Z"
               stroke="url(#logo-gold-grad)" strokeWidth="3" fill="none" strokeLinejoin="round"
@@ -63,13 +55,10 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
         </g>
         
         {/* Text */}
-        <g textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="800" fill="#FBBF24" letterSpacing="1">
-          <text x="75" y="118" fontSize="16">
-            THE CERT
-          </text>
-          <text x="75" y="142" fontSize="22">
-            LOCKER
-          </text>
+        <g textAnchor="start" fontFamily="Inter, sans-serif" fill="#FBBF24">
+            <text x="115" y="48" fontSize="36" fontWeight="900" letterSpacing="1" fill="url(#logo-gold-grad)">CERT</text>
+            <text x="210" y="32" fontSize="14" fontWeight="700" opacity="0.9">THE</text>
+            <text x="115" y="75" fontSize="22" fontWeight="700" letterSpacing="0.5" opacity="0.9">LOCKER</text>
         </g>
       </g>
     </svg>
