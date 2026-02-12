@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next';
 
 export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
-    name: 'Onyx Vault',
-    short_name: 'Onyx Vault',
-    description: 'Your secure and simple certificate manager.',
+    name: 'The Cert Locker',
+    short_name: 'Cert Locker',
+    description: 'Your secure and simple certificate locker.',
     start_url: '/',
     display: 'standalone',
     background_color: '#2C3340',

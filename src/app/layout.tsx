@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
-  title: 'Onyx Vault',
-  description: 'Your secure and simple certificate manager.',
+  title: 'The Cert Locker',
+  description: 'Your secure and simple certificate locker.',
   manifest: '/vault-v3.webmanifest',
   icons: {
     apple: 'https://placehold.co/180x180/0a192f/ffffff?text=V',

@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('Certificate Vault v2.5.0 (Offline First) - Stable');
+    console.log('The Cert Locker v2.6.0 (Rebrand) - Stable');
     fetchCertificates();
   }, [fetchCertificates]);
   
