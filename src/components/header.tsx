@@ -61,8 +61,8 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
 
     if (Notification.permission === 'granted') {
         navigator.serviceWorker.ready.then(registration => {
-            registration.showNotification('Vault Test Notification', {
-                body: 'If you see this, notifications are working!',
+            registration.showNotification('The Cert Locker', {
+                body: 'Test notification: Your offline alerts are working!',
                 icon: 'https://placehold.co/192x192/172554/FBBF24?text=CL',
                 vibrate: [200, 100, 200],
                 tag: 'test-notification'
@@ -129,10 +129,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> The Cert Locker
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.7.0 (New Logo)
+                  <span className="font-semibold text-foreground">Version:</span> v2.8.0 (Fully Offline)
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Developer Note:</span> Optimized for modern Android devices. PWA enabled.
+                  <span className="font-semibold text-foreground">Capabilities:</span> Offline Caching, Background Sync, Image Persistence.
                 </p>
               </div>
               <DialogFooter className="sm:justify-between gap-2">

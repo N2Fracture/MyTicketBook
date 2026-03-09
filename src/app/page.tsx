@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('The Cert Locker v2.7.0 (New Logo)');
+    console.log('The Cert Locker v2.8.0 (Fully Offline)');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -182,11 +182,9 @@ function HomePageContent() {
     };
 
     return results.sort((a, b) => {
-      // Pinned items always come first, regardless of sort order.
       if (a.pinned && !b.pinned) return -1;
       if (!a.pinned && b.pinned) return 1;
       
-      // Handle user-selected sorting
       if (sortBy === 'title') {
         return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
       }
@@ -198,12 +196,10 @@ function HomePageContent() {
         return new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime();
       }
       
-      // Default sort logic
       if (searchQuery && sortBy === 'default') {
-          return 0; // Preserve Fuse.js relevance for non-pinned items
+          return 0;
       }
 
-      // If not searching and sort is default, group by type, then by title
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
