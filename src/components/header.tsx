@@ -24,7 +24,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Info, Clock, ArrowDownAZ, Bell } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Bell } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -129,10 +129,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <span className="font-semibold text-foreground">App Name:</span> The Cert Locker
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Version:</span> v2.8.0 (Fully Offline)
+                  <span className="font-semibold text-foreground">Version:</span> v3.0.0 (True Offline PWA)
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Capabilities:</span> Offline Caching, Background Sync, Image Persistence.
+                  <span className="font-semibold text-foreground">Capabilities:</span> Local DB (IDB), Asset Caching, Offline Images.
                 </p>
               </div>
               <DialogFooter className="sm:justify-between gap-2">

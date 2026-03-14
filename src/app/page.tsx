@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('The Cert Locker v2.8.0 (Fully Offline)');
+    console.log('The Cert Locker v3.0.0 (True Offline PWA)');
     fetchCertificates();
   }, [fetchCertificates]);
   
