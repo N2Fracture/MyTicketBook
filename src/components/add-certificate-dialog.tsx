@@ -1,4 +1,3 @@
-// v1.4.0 - Header Actions
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -26,6 +25,7 @@ import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { useOrientation } from '@/hooks/use-orientation';
 import { Textarea } from '@/components/ui/textarea';
+import ImageManualCropper from './image-manual-cropper';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -58,10 +58,11 @@ interface AddCertificateDialogProps {
 }
 
 export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
-  const [step, setStep] = useState<'method' | 'scan' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
+  const [step, setStep] = useState<'method' | 'scan' | 'manual-crop' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
+  const [rawImage, setRawImage] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
@@ -73,7 +74,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const viewfinderRef = useRef<HTMLDivElement>(null);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -87,6 +87,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setStep('method');
     setIsProcessing(false);
     setIsFileReading(false);
+    setRawImage(null);
     setCapturedImage(null);
     setExtractedText(null);
     setProcessingMessage('Analyzing your document...');
@@ -99,8 +100,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
   useEffect(() => {
     if (initialImage && open) {
-        setCapturedImage(initialImage);
-        setStep('confirm');
+        setRawImage(initialImage);
+        setStep('manual-crop');
     }
   }, [initialImage, open]);
 
@@ -109,8 +110,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 facingMode: 'environment',
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
             },
         });
         setHasCameraPermission(true);
@@ -143,59 +144,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     const handleCapture = () => {
         const video = videoRef.current;
         const canvas = canvasRef.current;
-        const viewfinder = viewfinderRef.current;
 
-        if (video && canvas && viewfinder) {
-            const videoRect = video.getBoundingClientRect();
-            const viewfinderRect = viewfinder.getBoundingClientRect();
-
-            // This logic accounts for 'object-cover' behavior, where the video is
-            // scaled to fill the container and centered, potentially cropping the sides or top/bottom.
-            const scale = Math.max(
-                videoRect.width / video.videoWidth,
-                videoRect.height / video.videoHeight
-            );
-            
-            const videoRenderedOffsetX = (videoRect.width - video.videoWidth * scale) / 2;
-            const videoRenderedOffsetY = (videoRect.height - video.videoHeight * scale) / 2;
-            
-            const viewfinderOffsetX = viewfinderRect.left - videoRect.left;
-            const viewfinderOffsetY = viewfinderRect.top - videoRect.top;
-            
-            // Calculate the source coordinates in the original video stream
-            const sx = (viewfinderOffsetX - videoRenderedOffsetX) / scale;
-            const sy = (viewfinderOffsetY - videoRenderedOffsetY) / scale;
-            const sWidth = viewfinderRect.width / scale;
-            const sHeight = viewfinderRect.height / scale;
-
-            const targetWidth = cropMode === 'card' ? 2000 : 1500;
-            // Preserve the aspect ratio of the viewfinder for the output
-            const targetHeight = targetWidth * (viewfinderRect.height / viewfinderRect.width);
-
-            canvas.width = targetWidth;
-            canvas.height = targetHeight;
+        if (video && canvas) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
 
             const context = canvas.getContext('2d');
             if(context){
-                // AI Contrast Prep: Make text 'pop' for OCR
-                context.filter = 'contrast(1.1) saturate(1.1)';
-
-                // Clear canvas to ensure no ghost edges remain.
-                context.clearRect(0, 0, canvas.width, canvas.height);
-                
-                // Draw only the pixels from inside the viewfinder onto the canvas
-                context.drawImage(
-                    video,
-                    sx, sy, sWidth, sHeight,
-                    0, 0, targetWidth, targetHeight
-                );
-
+                context.drawImage(video, 0, 0);
                 setShowFlash(true);
 
                 setTimeout(() => {
-                    const dataUri = canvas.toDataURL('image/webp', 0.8);
-                    setCapturedImage(dataUri);
-                    setStep('confirm');
+                    const dataUri = canvas.toDataURL('image/webp', 0.9);
+                    setRawImage(dataUri);
+                    setStep('manual-crop');
                     setShowFlash(false);
                 }, 100);
             }
@@ -209,12 +171,17 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target?.result as string;
-        setCapturedImage(dataUri);
-        setStep('confirm');
+        setRawImage(dataUri);
+        setStep('manual-crop');
         setIsFileReading(false);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleManualCropComplete = (croppedDataUri: string) => {
+    setCapturedImage(croppedDataUri);
+    setStep('confirm');
   };
   
    const handleManualFallback = useCallback((reason?: string) => {
@@ -299,6 +266,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   };
 
   const handleRetake = () => {
+    setRawImage(null);
     setCapturedImage(null);
     setExtractedText(null);
     form.reset();
@@ -346,69 +314,59 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={cn("sm:max-w-xl max-h-[90vh] p-0 flex flex-col", step === 'scan' && 'sm:max-w-4xl w-full sm:p-0 h-[85vh]')}>
+      <DialogContent className={cn(
+          "sm:max-w-xl max-h-[90vh] p-0 flex flex-col overflow-hidden", 
+          (step === 'scan' || step === 'manual-crop') && 'sm:max-w-4xl w-full sm:p-0 h-[85vh]'
+        )}>
         
         {step === 'finalize' ? (
           <DialogHeader className="p-6 border-b shrink-0 flex flex-row justify-between items-center sticky top-0 bg-background z-10">
             <DialogTitle>Finalize Certificate</DialogTitle>
             <Button type="submit" form={formId} size="lg">Save</Button>
           </DialogHeader>
-        ) : step !== 'scan' && (
+        ) : (step !== 'scan' && step !== 'manual-crop') && (
             <DialogHeader className="p-6 pb-4 border-b shrink-0">
               <DialogTitle>Add a New Certificate</DialogTitle>
             </DialogHeader>
         )}
 
         {step === 'scan' ? (
-          <div className="w-full h-full flex flex-col bg-black sm:rounded-lg overflow-hidden">
-                <div className="relative w-full flex-1 overflow-hidden pointer-events-none">
-                    <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0" autoPlay playsInline muted />
-                    
-                    {showFlash && <div className="absolute inset-0 z-50 bg-green-400/50" />}
-                    
-                    <div 
-                        ref={viewfinderRef}
-                        className={cn(
-                            "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/90 shadow-[0_0_15px_rgba(0,0,0,0.7)] transition-all duration-300",
-                             cropMode === 'card' ? 'w-[85%] aspect-[1.6/1]' : 'h-[85%] aspect-[1/1.4]'
-                        )}
-                    />
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs font-medium px-2 py-1 rounded-full">
-                        Align Certificate Horizontally
-                    </div>
-                </div>
+          <div className="w-full h-full flex flex-col bg-black overflow-hidden relative">
+                <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" autoPlay playsInline muted />
+                
+                {showFlash && <div className="absolute inset-0 z-50 bg-white" />}
+                
+                <div className="absolute inset-0 z-10 pointer-events-none border-[40px] border-black/40" />
 
-                <div className="w-full bg-background/10 backdrop-blur-sm flex items-center justify-around p-4 gap-4">
-                    <Button variant="ghost" size="icon" className="text-white w-16 h-16 pointer-events-auto" onClick={() => setStep('method')}>
+                <div className="absolute bottom-0 left-0 right-0 z-20 bg-black/50 backdrop-blur-md flex items-center justify-around p-8">
+                    <Button variant="ghost" size="icon" className="text-white h-12 w-12" onClick={() => setStep('method')}>
                         <X size={32} />
-                        <span className="sr-only">Close Camera</span>
                     </Button>
-                    <Button
+                    <button
                         onClick={handleCapture}
                         disabled={!hasCameraPermission}
-                        className="group w-20 h-20 rounded-full bg-white/30 p-1.5 pointer-events-auto active:bg-white/50"
-                        aria-label="Capture photo"
+                        className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition-transform"
                     >
-                        <div className="w-full h-full rounded-full bg-white transition-transform duration-100 ease-in-out group-active:scale-90" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        onClick={() => setCropMode(mode => mode === 'card' ? 'page' : 'card')}
-                        className="w-16 h-16 p-0 text-white pointer-events-auto"
-                        aria-label="Toggle Crop Mode"
-                    >
-                        {cropMode === 'card' ? <RectangleHorizontal size={32}/> : <RectangleVertical size={32}/>}
-                    </Button>
+                        <div className="w-16 h-16 rounded-full bg-white" />
+                    </button>
+                    <div className="w-12 h-12" /> {/* Spacer */}
                 </div>
 
                 {!hasCameraPermission && (
-                    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-background/90 p-4 text-center pointer-events-auto">
+                    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
                         <p className="text-destructive font-medium mb-4">Camera access denied.</p>
                         <Button onClick={startCamera}>Try Again</Button>
                     </div>
                 )}
             <canvas ref={canvasRef} className="hidden" />
           </div>
+        ) : step === 'manual-crop' && rawImage ? (
+            <ImageManualCropper 
+              imageSrc={rawImage}
+              onCropComplete={handleManualCropComplete}
+              onCancel={() => setStep('method')}
+              initialAspectRatio={cropMode}
+            />
         ) : step === 'finalize' ? (
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
@@ -424,7 +382,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                               name="title"
                               render={({ field }) => (
                                   <FormItem>
-                                      <FormLabel className="flex items-center"><Pencil className="mr-2"/> Certificate Title</FormLabel>
+                                      <FormLabel className="flex items-center"><Pencil className="mr-2 h-4 w-4"/> Certificate Title</FormLabel>
                                       <FormControl>
                                           <Input placeholder="e.g., B.S. in Computer Science" {...field} />
                                       </FormControl>
@@ -531,16 +489,18 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 )}
                  {step === 'confirm' && capturedImage && (
                   <div className="space-y-4">
-                    <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+                    <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-900">
+                      <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                    </div>
                     <DialogDescription>
-                      A preview of your captured image. If it looks correct, confirm to process.
+                      This is how your certificate will be stored.
                     </DialogDescription>
                     <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={handleRetake}>
-                        <RefreshCcw className="mr-2" /> Retake
+                      <Button variant="outline" onClick={() => setStep('manual-crop')}>
+                        <RefreshCcw className="mr-2 h-4 w-4" /> Recrop
                       </Button>
                       <Button onClick={handleProcessImage}>
-                        <Check className="mr-2" /> Confirm and Process
+                        <Check className="mr-2 h-4 w-4" /> Looks Good
                       </Button>
                     </div>
                   </div>
@@ -553,7 +513,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 We couldn&apos;t detect an expiry date. Please enter one or select an option below.
                             </DialogDescription>
                         </DialogHeader>
-                        <Image src={capturedImage} alt="Captured certificate" width={1280} height={720} className="rounded-md" />
+                        <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-900">
+                          <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
+                        </div>
                          <Form {...form}>
                              <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
                                  <FormField
@@ -585,7 +547,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 />
                                  <Button type="submit" className="w-full">
                                     Confirm Date &amp; Continue
-                                    <ArrowRight className="ml-2" />
+                                    <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                              </form>
                          </Form>
