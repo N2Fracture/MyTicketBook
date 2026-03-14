@@ -2,23 +2,20 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Check, X, RectangleHorizontal, RectangleVertical, Maximize2 } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ImageManualCropperProps {
   imageSrc: string;
   onCropComplete: (croppedImage: string) => void;
   onCancel: () => void;
-  initialAspectRatio?: 'card' | 'page' | 'free';
 }
 
 export default function ImageManualCropper({ 
   imageSrc, 
   onCropComplete, 
   onCancel, 
-  initialAspectRatio = 'free' 
 }: ImageManualCropperProps) {
-  const [aspectMode, setAspectMode] = useState<'card' | 'page' | 'free'>(initialAspectRatio);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   
@@ -28,23 +25,13 @@ export default function ImageManualCropper({
   const interactionType = useRef<'move' | 'nw' | 'ne' | 'sw' | 'se' | null>(null);
   const startPos = useRef({ x: 0, y: 0, crop: { x: 0, y: 0, w: 0, h: 0 } });
 
-  const resetCrop = useCallback((mode: 'card' | 'page' | 'free') => {
-    if (mode === 'card') {
-      const width = 80;
-      const height = width / 1.6;
-      setCrop({ x: 10, y: (100 - height) / 2, width, height });
-    } else if (mode === 'page') {
-      const height = 80;
-      const width = height / 1.4;
-      setCrop({ x: (100 - width) / 2, y: 10, width, height });
-    } else {
-      setCrop({ x: 10, y: 10, width: 80, height: 80 });
-    }
+  const resetCrop = useCallback(() => {
+    setCrop({ x: 10, y: 10, width: 80, height: 80 });
   }, []);
 
   useEffect(() => {
-    resetCrop(aspectMode);
-  }, [aspectMode, resetCrop]);
+    resetCrop();
+  }, [resetCrop]);
 
   const handleInteractionStart = (type: 'move' | 'nw' | 'ne' | 'sw' | 'se', e: React.PointerEvent) => {
     e.preventDefault();
@@ -57,7 +44,6 @@ export default function ImageManualCropper({
       crop: { x: crop.x, y: crop.y, w: crop.width, h: crop.height } 
     };
     
-    // @ts-ignore - setPointerCapture is standard but TS might need a nudge
     if (e.target && 'setPointerCapture' in e.target) {
         (e.target as any).setPointerCapture(e.pointerId);
     }
@@ -101,16 +87,6 @@ export default function ImageManualCropper({
         nH = Math.max(10, Math.min(s.h + deltaY, 100 - s.y));
       }
 
-      // Maintain Aspect Ratio if locked
-      if (aspectMode !== 'free') {
-        const ratio = aspectMode === 'card' ? 1.6 : 1 / 1.4;
-        if (interactionType.current === 'se' || interactionType.current === 'ne') {
-          nH = nW / ratio;
-        } else {
-          nW = nH * ratio;
-        }
-      }
-
       // Safety checks for boundary
       if (nX + nW > 100) nW = 100 - nX;
       if (nY + nH > 100) nH = 100 - nY;
@@ -124,7 +100,6 @@ export default function ImageManualCropper({
   const handleInteractionEnd = (e: React.PointerEvent) => {
     setIsInteracting(false);
     interactionType.current = null;
-    // @ts-ignore
     if (e.target && 'releasePointerCapture' in e.target) {
         (e.target as any).releasePointerCapture(e.pointerId);
     }
@@ -165,32 +140,7 @@ export default function ImageManualCropper({
         <Button variant="ghost" size="icon" onClick={onCancel}>
           <X className="h-6 w-6" />
         </Button>
-        <div className="flex gap-1 bg-white/5 p-1 rounded-lg">
-          <Button 
-            variant={aspectMode === 'free' ? 'secondary' : 'ghost'} 
-            size="sm" 
-            onClick={() => setAspectMode('free')}
-            className="h-8 px-3"
-          >
-            <Maximize2 className="h-4 w-4 mr-1" /> Free
-          </Button>
-          <Button 
-            variant={aspectMode === 'card' ? 'secondary' : 'ghost'} 
-            size="sm" 
-            onClick={() => setAspectMode('card')}
-            className="h-8 px-3"
-          >
-            <RectangleHorizontal className="h-4 w-4 mr-1" /> Card
-          </Button>
-          <Button 
-            variant={aspectMode === 'page' ? 'secondary' : 'ghost'} 
-            size="sm" 
-            onClick={() => setAspectMode('page')}
-            className="h-8 px-3"
-          >
-            <RectangleVertical className="h-4 w-4 mr-1" /> Page
-          </Button>
-        </div>
+        <h3 className="text-sm font-medium">Crop Certificate</h3>
         <Button onClick={handleCrop} size="sm" className="bg-primary hover:bg-primary/90 px-4">
           <Check className="mr-1 h-4 w-4" /> Done
         </Button>
@@ -198,7 +148,6 @@ export default function ImageManualCropper({
 
       <div className="flex-1 relative overflow-hidden bg-slate-950 flex items-center justify-center p-4">
         <div ref={containerRef} className="relative inline-block touch-none">
-          {/* Main Background Image - Static */}
           <img 
             ref={imageRef}
             src={imageSrc} 
@@ -207,7 +156,6 @@ export default function ImageManualCropper({
             onDragStart={(e) => e.preventDefault()}
           />
           
-          {/* Darkened Overlays (Outside the crop box) */}
           <div className="absolute inset-0 pointer-events-none z-10">
             <div className="absolute bg-black/60 top-0 left-0 w-full" style={{ height: `${crop.y}%` }} />
             <div className="absolute bg-black/60 bottom-0 left-0 w-full" style={{ height: `${100 - crop.y - crop.height}%` }} />
@@ -215,7 +163,6 @@ export default function ImageManualCropper({
             <div className="absolute bg-black/60 right-0" style={{ top: `${crop.y}%`, height: `${crop.height}%`, width: `${100 - crop.x - crop.width}%` }} />
           </div>
 
-          {/* The Visual Crop Window (Clear Interaction Layer) */}
           <div 
             onPointerDown={(e) => handleInteractionStart('move', e)}
             onPointerMove={handleInteractionMove}
@@ -231,7 +178,6 @@ export default function ImageManualCropper({
             }}
             className="border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
           >
-            {/* Rule of Thirds Grid - Only visible during interaction */}
             <div className={cn(
               "absolute inset-0 grid grid-cols-3 grid-rows-3 transition-opacity duration-200 pointer-events-none",
               isInteracting ? "opacity-60" : "opacity-20"
@@ -247,7 +193,6 @@ export default function ImageManualCropper({
               <div />
             </div>
 
-            {/* Corner Resizers - Large hit areas for touch */}
             <div 
               onPointerDown={(e) => handleInteractionStart('nw', e)}
               className="absolute -top-4 -left-4 w-10 h-10 flex items-center justify-center cursor-nw-resize z-30" 
@@ -277,7 +222,7 @@ export default function ImageManualCropper({
       </div>
 
       <div className="p-6 bg-black/80 text-center text-xs text-slate-400 shrink-0">
-        Drag the box to position. Pull corners to resize.
+        Adjust the handles to select the certificate area.
       </div>
     </div>
   );

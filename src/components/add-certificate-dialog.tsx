@@ -15,7 +15,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, RectangleHorizontal, RectangleVertical, X } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, X } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -66,7 +66,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
-  const [cropMode, setCropMode] = useState<'card' | 'page'>('card');
   const [showFlash, setShowFlash] = useState(false);
   const isLandscape = useOrientation();
   const formId = 'add-cert-form';
@@ -265,14 +264,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
 
-  const handleRetake = () => {
-    setRawImage(null);
-    setCapturedImage(null);
-    setExtractedText(null);
-    form.reset();
-    setStep('scan');
-  };
-
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText) {
         toast({ variant: 'destructive', title: 'Error', description: 'Missing certificate data.' });
@@ -365,7 +356,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
               imageSrc={rawImage}
               onCropComplete={handleManualCropComplete}
               onCancel={() => setStep('method')}
-              initialAspectRatio={cropMode}
             />
         ) : step === 'finalize' ? (
             <div className="flex-1 overflow-y-auto">

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
-import { Crop, RefreshCcw } from 'lucide-react';
+import { Crop } from 'lucide-react';
 import Image from 'next/image';
 import { Dialog, DialogContent } from './ui/dialog';
 import ImageManualCropper from './image-manual-cropper';
@@ -227,7 +227,6 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
             imageSrc={certificate.imageUrl} 
             onCropComplete={handleCropComplete}
             onCancel={() => setIsCropping(false)}
-            initialAspectRatio={certificate.type === 'Certification' ? 'card' : 'page'}
           />
         </DialogContent>
       </Dialog>
