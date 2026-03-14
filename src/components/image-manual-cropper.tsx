@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Check, X, RectangleHorizontal, RectangleVertical, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -25,9 +24,10 @@ export default function ImageManualCropper({
   
   // Crop area state (percentages of the image dimensions)
   const [crop, setCrop] = useState({ x: 10, y: 10, width: 80, height: 60 });
-  const [isDragging, setIsDragging] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const interactionType = useRef<'move' | 'nw' | 'ne' | 'sw' | 'se' | null>(null);
+  const startPos = useRef({ x: 0, y: 0, crop: { x: 0, y: 0, w: 0, h: 0 } });
 
-  // Initialize or reset crop based on aspect ratio
   const resetCrop = useCallback((mode: 'card' | 'page' | 'free') => {
     if (mode === 'card') {
       const width = 80;
@@ -45,6 +45,90 @@ export default function ImageManualCropper({
   useEffect(() => {
     resetCrop(aspectMode);
   }, [aspectMode, resetCrop]);
+
+  const handleInteractionStart = (type: 'move' | 'nw' | 'ne' | 'sw' | 'se', e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsInteracting(true);
+    interactionType.current = type;
+    startPos.current = { 
+      x: e.clientX, 
+      y: e.clientY, 
+      crop: { x: crop.x, y: crop.y, w: crop.width, h: crop.height } 
+    };
+    
+    // @ts-ignore - setPointerCapture is standard but TS might need a nudge
+    if (e.target && 'setPointerCapture' in e.target) {
+        (e.target as any).setPointerCapture(e.pointerId);
+    }
+  };
+
+  const handleInteractionMove = (e: React.PointerEvent) => {
+    if (!isInteracting || !interactionType.current || !containerRef.current) return;
+    
+    const rect = containerRef.current.getBoundingClientRect();
+    const deltaX = ((e.clientX - startPos.current.x) / rect.width) * 100;
+    const deltaY = ((e.clientY - startPos.current.y) / rect.height) * 100;
+    const s = startPos.current.crop;
+
+    setCrop(prev => {
+      let nX = prev.x;
+      let nY = prev.y;
+      let nW = prev.width;
+      let nH = prev.height;
+
+      if (interactionType.current === 'move') {
+        nX = Math.max(0, Math.min(s.x + deltaX, 100 - s.w));
+        nY = Math.max(0, Math.min(s.y + deltaY, 100 - s.h));
+        return { ...prev, x: nX, y: nY };
+      }
+
+      if (interactionType.current === 'nw') {
+        nX = Math.max(0, Math.min(s.x + deltaX, s.x + s.w - 10));
+        nY = Math.max(0, Math.min(s.y + deltaY, s.y + s.h - 10));
+        nW = s.w - (nX - s.x);
+        nH = s.h - (nY - s.y);
+      } else if (interactionType.current === 'ne') {
+        nW = Math.max(10, Math.min(s.w + deltaX, 100 - s.x));
+        nY = Math.max(0, Math.min(s.y + deltaY, s.y + s.h - 10));
+        nH = s.h - (nY - s.y);
+      } else if (interactionType.current === 'sw') {
+        nX = Math.max(0, Math.min(s.x + deltaX, s.x + s.w - 10));
+        nW = s.w - (nX - s.x);
+        nH = Math.max(10, Math.min(s.h + deltaY, 100 - s.y));
+      } else if (interactionType.current === 'se') {
+        nW = Math.max(10, Math.min(s.w + deltaX, 100 - s.x));
+        nH = Math.max(10, Math.min(s.h + deltaY, 100 - s.y));
+      }
+
+      // Maintain Aspect Ratio if locked
+      if (aspectMode !== 'free') {
+        const ratio = aspectMode === 'card' ? 1.6 : 1 / 1.4;
+        if (interactionType.current === 'se' || interactionType.current === 'ne') {
+          nH = nW / ratio;
+        } else {
+          nW = nH * ratio;
+        }
+      }
+
+      // Safety checks for boundary
+      if (nX + nW > 100) nW = 100 - nX;
+      if (nY + nH > 100) nH = 100 - nY;
+      if (nX < 0) nX = 0;
+      if (nY < 0) nY = 0;
+
+      return { x: nX, y: nY, width: nW, height: nH };
+    });
+  };
+
+  const handleInteractionEnd = (e: React.PointerEvent) => {
+    setIsInteracting(false);
+    interactionType.current = null;
+    // @ts-ignore
+    if (e.target && 'releasePointerCapture' in e.target) {
+        (e.target as any).releasePointerCapture(e.pointerId);
+    }
+  };
 
   const handleCrop = () => {
     const image = imageRef.current;
@@ -73,92 +157,6 @@ export default function ImageManualCropper({
     );
 
     onCropComplete(canvas.toDataURL('image/webp', 0.9));
-  };
-
-  const handleMove = (e: any, info: any) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    
-    setCrop(prev => {
-      let newX = prev.x + (info.delta.x / rect.width) * 100;
-      let newY = prev.y + (info.delta.y / rect.height) * 100;
-      
-      newX = Math.max(0, Math.min(newX, 100 - prev.width));
-      newY = Math.max(0, Math.min(newY, 100 - prev.height));
-      
-      return { ...prev, x: newX, y: newY };
-    });
-  };
-
-  const handleResize = (corner: 'tl' | 'tr' | 'bl' | 'br', e: PointerEvent) => {
-    e.stopPropagation();
-    if (!containerRef.current) return;
-    
-    const rect = containerRef.current.getBoundingClientRect();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const initialCrop = { ...crop };
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      const deltaX = ((moveEvent.clientX - startX) / rect.width) * 100;
-      const deltaY = ((moveEvent.clientY - startY) / rect.height) * 100;
-
-      setCrop(prev => {
-        let nX = initialCrop.x;
-        let nY = initialCrop.y;
-        let nW = initialCrop.width;
-        let nH = initialCrop.height;
-
-        if (corner === 'tl') {
-          nX = Math.max(0, Math.min(initialCrop.x + deltaX, initialCrop.x + initialCrop.width - 10));
-          nW = initialCrop.width - (nX - initialCrop.x);
-          nY = Math.max(0, Math.min(initialCrop.y + deltaY, initialCrop.y + initialCrop.height - 10));
-          nH = initialCrop.height - (nY - initialCrop.y);
-        } else if (corner === 'tr') {
-          nW = Math.max(10, Math.min(initialCrop.width + deltaX, 100 - initialCrop.x));
-          nY = Math.max(0, Math.min(initialCrop.y + deltaY, initialCrop.y + initialCrop.height - 10));
-          nH = initialCrop.height - (nY - initialCrop.y);
-        } else if (corner === 'bl') {
-          nX = Math.max(0, Math.min(initialCrop.x + deltaX, initialCrop.x + initialCrop.width - 10));
-          nW = initialCrop.width - (nX - initialCrop.x);
-          nH = Math.max(10, Math.min(initialCrop.height + deltaY, 100 - initialCrop.y));
-        } else if (corner === 'br') {
-          nW = Math.max(10, Math.min(initialCrop.width + deltaX, 100 - initialCrop.x));
-          nH = Math.max(10, Math.min(initialCrop.height + deltaY, 100 - initialCrop.y));
-        }
-
-        // Apply aspect ratio lock if not free
-        if (aspectMode === 'card') {
-          const targetRatio = 1.6;
-          if (corner === 'br' || corner === 'tr') {
-             nH = nW / targetRatio;
-          } else {
-             nW = nH * targetRatio;
-          }
-        } else if (aspectMode === 'page') {
-          const targetRatio = 1 / 1.4;
-          if (corner === 'br' || corner === 'tr') {
-            nH = nW / targetRatio;
-          } else {
-            nW = nH * targetRatio;
-          }
-        }
-
-        // Boundary safety checks for aspect ratio adjustments
-        if (nX + nW > 100) nW = 100 - nX;
-        if (nY + nH > 100) nH = 100 - nY;
-
-        return { x: nX, y: nY, width: nW, height: nH };
-      });
-    };
-
-    const onPointerUp = () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-    };
-
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
   };
 
   return (
@@ -199,30 +197,29 @@ export default function ImageManualCropper({
       </div>
 
       <div className="flex-1 relative overflow-hidden bg-slate-950 flex items-center justify-center p-4">
-        <div ref={containerRef} className="relative inline-block">
+        <div ref={containerRef} className="relative inline-block touch-none">
+          {/* Main Background Image - Static */}
           <img 
             ref={imageRef}
             src={imageSrc} 
             alt="To crop" 
-            className="max-w-full max-h-[65vh] object-contain opacity-40 pointer-events-none"
+            className="max-w-full max-h-[65vh] object-contain block"
             onDragStart={(e) => e.preventDefault()}
           />
           
           {/* Darkened Overlays (Outside the crop box) */}
-          <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute inset-0 pointer-events-none z-10">
             <div className="absolute bg-black/60 top-0 left-0 w-full" style={{ height: `${crop.y}%` }} />
             <div className="absolute bg-black/60 bottom-0 left-0 w-full" style={{ height: `${100 - crop.y - crop.height}%` }} />
             <div className="absolute bg-black/60 left-0" style={{ top: `${crop.y}%`, height: `${crop.height}%`, width: `${crop.x}%` }} />
             <div className="absolute bg-black/60 right-0" style={{ top: `${crop.y}%`, height: `${crop.height}%`, width: `${100 - crop.x - crop.width}%` }} />
           </div>
 
-          {/* The Visual Crop Area */}
-          <motion.div 
-            drag
-            dragMomentum={false}
-            onDragStart={() => setIsDragging(true)}
-            onDragEnd={() => setIsDragging(false)}
-            onDrag={handleMove}
+          {/* The Visual Crop Window (Clear Interaction Layer) */}
+          <div 
+            onPointerDown={(e) => handleInteractionStart('move', e)}
+            onPointerMove={handleInteractionMove}
+            onPointerUp={handleInteractionEnd}
             style={{
               position: 'absolute',
               top: `${crop.y}%`,
@@ -230,14 +227,14 @@ export default function ImageManualCropper({
               width: `${crop.width}%`,
               height: `${crop.height}%`,
               cursor: 'move',
-              zIndex: 10
+              zIndex: 20
             }}
             className="border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
           >
-            {/* Rule of Thirds Grid */}
+            {/* Rule of Thirds Grid - Only visible during interaction */}
             <div className={cn(
               "absolute inset-0 grid grid-cols-3 grid-rows-3 transition-opacity duration-200 pointer-events-none",
-              isDragging ? "opacity-60" : "opacity-20"
+              isInteracting ? "opacity-60" : "opacity-20"
             )}>
               <div className="border-r border-b border-white/40" />
               <div className="border-r border-b border-white/40" />
@@ -250,41 +247,32 @@ export default function ImageManualCropper({
               <div />
             </div>
 
-            {/* Corner Resizers */}
+            {/* Corner Resizers - Large hit areas for touch */}
             <div 
-              onPointerDown={(e) => handleResize('tl', e as unknown as PointerEvent)}
-              className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-white cursor-nw-resize z-20" 
-            />
-            <div 
-              onPointerDown={(e) => handleResize('tr', e as unknown as PointerEvent)}
-              className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-white cursor-ne-resize z-20" 
-            />
-            <div 
-              onPointerDown={(e) => handleResize('bl', e as unknown as PointerEvent)}
-              className="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-white cursor-sw-resize z-20" 
-            />
-            <div 
-              onPointerDown={(e) => handleResize('br', e as unknown as PointerEvent)}
-              className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-white cursor-se-resize z-20" 
-            />
-
-            {/* Visual representation of current image in crop box */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              <img 
-                src={imageSrc} 
-                alt="" 
-                className="absolute"
-                style={{
-                  width: `${100 / (crop.width / 100)}%`,
-                  height: `${100 / (crop.height / 100)}%`,
-                  left: `${-crop.x * (100 / crop.width)}%`,
-                  top: `${-crop.y * (100 / crop.height)}%`,
-                  maxWidth: 'none',
-                  maxHeight: 'none'
-                }}
-              />
+              onPointerDown={(e) => handleInteractionStart('nw', e)}
+              className="absolute -top-4 -left-4 w-10 h-10 flex items-center justify-center cursor-nw-resize z-30" 
+            >
+              <div className="w-5 h-5 border-t-4 border-l-4 border-white" />
             </div>
-          </motion.div>
+            <div 
+              onPointerDown={(e) => handleInteractionStart('ne', e)}
+              className="absolute -top-4 -right-4 w-10 h-10 flex items-center justify-center cursor-ne-resize z-30" 
+            >
+              <div className="w-5 h-5 border-t-4 border-r-4 border-white" />
+            </div>
+            <div 
+              onPointerDown={(e) => handleInteractionStart('sw', e)}
+              className="absolute -bottom-4 -left-4 w-10 h-10 flex items-center justify-center cursor-sw-resize z-30" 
+            >
+              <div className="w-5 h-5 border-b-4 border-l-4 border-white" />
+            </div>
+            <div 
+              onPointerDown={(e) => handleInteractionStart('se', e)}
+              className="absolute -bottom-4 -right-4 w-10 h-10 flex items-center justify-center cursor-se-resize z-30" 
+            >
+              <div className="w-5 h-5 border-b-4 border-r-4 border-white" />
+            </div>
+          </div>
         </div>
       </div>
 
