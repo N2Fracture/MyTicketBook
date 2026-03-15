@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -25,6 +26,10 @@ import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
+import * as pdfjs from 'pdfjs-dist';
+
+// Set worker source for PDF.js
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -56,7 +61,7 @@ interface AddCertificateDialogProps {
   initialImage?: string | null;
 }
 
-const generatePdfThumbnail = (): string => {
+const generatePdfThumbnailFallback = (): string => {
     const canvas = document.createElement('canvas');
     canvas.width = 400;
     canvas.height = 250;
@@ -80,6 +85,32 @@ const generatePdfThumbnail = (): string => {
     ctx.fillText('Document', 200, 135);
     
     return canvas.toDataURL('image/png');
+};
+
+const getPdfPreview = async (dataUri: string): Promise<string> => {
+  try {
+    const loadingTask = pdfjs.getDocument(dataUri);
+    const pdf = await loadingTask.promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 1.5 });
+    
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas context failed');
+    
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    
+    await page.render({ 
+      canvasContext: context, 
+      viewport: viewport 
+    }).promise;
+    
+    return canvas.toDataURL('image/webp', 0.8);
+  } catch (e) {
+    console.error('PDF rendering failed:', e);
+    return generatePdfThumbnailFallback();
+  }
 };
 
 export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
@@ -123,14 +154,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
   useEffect(() => {
     if (initialImage && open) {
-        if (initialImage.startsWith('data:application/pdf')) {
-            setRawImage(initialImage);
-            setCapturedImage(generatePdfThumbnail());
-            setStep('confirm');
-        } else {
-            setRawImage(initialImage);
-            setStep('manual-crop');
-        }
+        const handleInitialFile = async () => {
+            if (initialImage.startsWith('data:application/pdf')) {
+                setIsFileReading(true);
+                setRawImage(initialImage);
+                const preview = await getPdfPreview(initialImage);
+                setCapturedImage(preview);
+                setIsFileReading(false);
+                setStep('confirm');
+            } else {
+                setRawImage(initialImage);
+                setStep('manual-crop');
+            }
+        };
+        handleInitialFile();
     }
   }, [initialImage, open]);
 
@@ -198,11 +235,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     if (file) {
       setIsFileReading(true);
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         const dataUri = e.target?.result as string;
         if (file.type === 'application/pdf') {
             setRawImage(dataUri);
-            setCapturedImage(generatePdfThumbnail());
+            const preview = await getPdfPreview(dataUri);
+            setCapturedImage(preview);
             setStep('confirm');
         } else {
             setRawImage(dataUri);
@@ -291,7 +329,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       id: crypto.randomUUID(),
       title: values.title,
       imageUrl: capturedImage,
-      imageHint: isPdf ? 'pdf document' : 'scanned certificate',
+      imageHint: isPdf ? 'pdf document page 1' : 'scanned certificate',
       extractedText,
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
