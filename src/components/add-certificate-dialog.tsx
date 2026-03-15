@@ -23,7 +23,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
-import { useOrientation } from '@/hooks/use-orientation';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
 
@@ -57,6 +56,32 @@ interface AddCertificateDialogProps {
   initialImage?: string | null;
 }
 
+const generatePdfThumbnail = (): string => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 250;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.roundRect(160, 50, 80, 110, 8);
+    ctx.fill();
+    
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 24px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PDF', 200, 110);
+    
+    ctx.font = '14px Inter, sans-serif';
+    ctx.fillText('Document', 200, 135);
+    
+    return canvas.toDataURL('image/png');
+};
+
 export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'manual-crop' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -67,7 +92,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing your document...');
   const [showFlash, setShowFlash] = useState(false);
-  const isLandscape = useOrientation();
   const formId = 'add-cert-form';
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -99,8 +123,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
   useEffect(() => {
     if (initialImage && open) {
-        setRawImage(initialImage);
-        setStep('manual-crop');
+        if (initialImage.startsWith('data:application/pdf')) {
+            setRawImage(initialImage);
+            setCapturedImage(generatePdfThumbnail());
+            setStep('confirm');
+        } else {
+            setRawImage(initialImage);
+            setStep('manual-crop');
+        }
     }
   }, [initialImage, open]);
 
@@ -170,8 +200,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target?.result as string;
-        setRawImage(dataUri);
-        setStep('manual-crop');
+        if (file.type === 'application/pdf') {
+            setRawImage(dataUri);
+            setCapturedImage(generatePdfThumbnail());
+            setStep('confirm');
+        } else {
+            setRawImage(dataUri);
+            setStep('manual-crop');
+        }
         setIsFileReading(false);
       };
       reader.readAsDataURL(file);
@@ -185,19 +221,19 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
    const handleManualFallback = useCallback((reason?: string) => {
         toast({
-            title: 'AI busy',
+            title: 'AI Analysis limited',
             description: reason ? `${reason}. Please enter details manually.` : 'Please enter details manually.',
             variant: 'destructive',
             duration: 5000,
         });
-        setExtractedText(reason ? `AI processing failed: ${reason}. Please enter details manually.` : 'AI processing failed. Please enter details manually.');
+        setExtractedText(reason ? `Analysis issues: ${reason}. Please enter details manually.` : 'Analysis issues. Please enter details manually.');
         form.reset({ title: '', expiryDate: '', type: 'Certification', notes: '' });
         setIsProcessing(false);
         setStep('finalize');
     }, [toast, form]);
 
   const handleProcessImage = async () => {
-    if (!capturedImage) return;
+    if (!capturedImage || !rawImage) return;
 
     setIsProcessing(true);
     setProcessingMessage('Analyzing your document...');
@@ -209,22 +245,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
 
     try {
-        const result = await processCertificateImage({ imageDataUri: capturedImage });
+        const dataToProcess = rawImage.startsWith('data:application/pdf') ? rawImage : capturedImage;
+        const result = await processCertificateImage({ imageDataUri: dataToProcess });
 
         if (result.error || !result.extractedText) {
-            const errorMessage = result.error || "AI did not return structured data.";
-            console.error(`Gemini API call failed. Error:`, errorMessage);
-
-            let specificReason = 'An unexpected error occurred';
-             if (errorMessage.includes('429')) {
-                specificReason = 'AI Quota Reached. Please wait and try again.';
-            } else if (errorMessage.includes('400')) {
-                specificReason = 'Invalid data sent to AI (Bad Request)';
-            } else if (errorMessage.includes('timed out')) {
-                 specificReason = 'The AI service timed out';
-            }
-            
-            handleManualFallback(specificReason);
+            handleManualFallback(result.error || "Analysis failed");
             return;
         }
 
@@ -252,34 +277,28 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             setStep('confirm-expiry');
         }
     } catch (error: any) {
-        const errorMessage = error.message || 'An unknown error occurred.';
-        console.error(`Client-side processing error:`, error);
-        
-        let specificReason = 'An unexpected error occurred';
-         if (errorMessage.includes('timed out')) {
-            specificReason = 'The AI service timed out';
-        }
-        
-        handleManualFallback(specificReason);
+        handleManualFallback(error.message || 'An unknown error occurred.');
     }
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!capturedImage || !extractedText) {
+    if (!capturedImage || !extractedText || !rawImage) {
         toast({ variant: 'destructive', title: 'Error', description: 'Missing certificate data.' });
         return;
     }
+    const isPdf = rawImage.startsWith('data:application/pdf');
     const newCertificate: Certificate = {
       id: crypto.randomUUID(),
       title: values.title,
       imageUrl: capturedImage,
-      imageHint: 'scanned certificate',
+      imageHint: isPdf ? 'pdf document' : 'scanned certificate',
       extractedText,
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       notes: values.notes || null,
       pinned: false,
       notifiedSteps: [],
+      pdfUrl: isPdf ? rawImage : null,
     };
     
     try {
@@ -289,8 +308,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         resetAll(true);
         router.push(`/certificate/${encodeURIComponent(newId)}`);
     } catch (e) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not save certificate. Please try again.' });
-        console.error("Failed to save certificate to DB", e);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not save certificate.' });
         resetAll(true);
     }
   };
@@ -340,7 +358,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     >
                         <div className="w-16 h-16 rounded-full bg-white" />
                     </button>
-                    <div className="w-12 h-12" /> {/* Spacer */}
+                    <div className="w-12 h-12" />
                 </div>
 
                 {!hasCameraPermission && (
@@ -474,7 +492,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 Upload from File
                             </Button>
                         </div>
-                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*" className="hidden" />
+                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*,application/pdf" className="hidden" />
                     </div>
                 )}
                  {step === 'confirm' && capturedImage && (
@@ -483,12 +501,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
                     </div>
                     <DialogDescription>
-                      This is how your certificate will be stored.
+                      {rawImage?.startsWith('data:application/pdf') ? "PDF document detected. Analysis ready." : "This is how your certificate will be stored."}
                     </DialogDescription>
                     <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={() => setStep('manual-crop')}>
-                        <RefreshCcw className="mr-2 h-4 w-4" /> Recrop
-                      </Button>
+                      {!rawImage?.startsWith('data:application/pdf') && (
+                        <Button variant="outline" onClick={() => setStep('manual-crop')}>
+                            <RefreshCcw className="mr-2 h-4 w-4" /> Recrop
+                        </Button>
+                      )}
                       <Button onClick={handleProcessImage}>
                         <Check className="mr-2 h-4 w-4" /> Looks Good
                       </Button>

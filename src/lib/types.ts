@@ -9,4 +9,5 @@ export type Certificate = {
   pinned?: boolean;
   notifiedSteps: number[];
   notes?: string | null;
+  pdfUrl?: string | null;
 };

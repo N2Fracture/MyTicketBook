@@ -6,7 +6,7 @@ import Image from 'next/image';
 import type { Certificate } from '@/lib/types';
 import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, Pin, PinOff, X } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff, X, FileText } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import EditCertificateForm from '@/components/edit-certificate-form';
 import {
@@ -43,7 +43,7 @@ export default function CertificateDetailsPage() {
                     setCertificate(foundCert);
                 } else {
                     toast({ variant: 'destructive', title: 'Error', description: 'Certificate not found.' });
-                    router.push('/'); // not found, redirect
+                    router.push('/');
                 }
             } catch (error) {
                 console.error("Failed to read from IndexedDB", error);
@@ -59,11 +59,10 @@ export default function CertificateDetailsPage() {
     const handleUpdate = async (updatedCertificate: Certificate) => {
         try {
             await updateCertificate(updatedCertificate);
-            setCertificate(updatedCertificate); // update state on this page
+            setCertificate(updatedCertificate);
             setIsSheetOpen(false);
             toast({ title: 'Success!', description: 'Your certificate has been updated.' });
         } catch (e) {
-            console.error("Failed to update certificate", e);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not update certificate.' });
         }
     };
@@ -78,7 +77,6 @@ export default function CertificateDetailsPage() {
                 });
                 router.push('/');
             } catch (e) {
-                 console.error("Failed to delete certificate", e);
                 toast({ variant: 'destructive', title: 'Error', description: 'Could not delete certificate.' });
             }
         }
@@ -89,13 +87,12 @@ export default function CertificateDetailsPage() {
         const updatedCert = { ...certificate, pinned: !certificate.pinned };
         try {
             await updateCertificate(updatedCert);
-            setCertificate(updatedCert); // update state on this page
+            setCertificate(updatedCert);
             toast({
                 title: updatedCert.pinned ? 'Certificate Pinned' : 'Certificate Unpinned',
                 description: `"${updatedCert.title}" is now ${updatedCert.pinned ? 'pinned to the top' : 'unpinned'}.`,
             });
         } catch (e) {
-            console.error("Failed to pin certificate", e);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not update pin status.' });
         }
     };
@@ -214,6 +211,17 @@ export default function CertificateDetailsPage() {
                             priority
                         />
                     </div>
+                    
+                    {certificate.pdfUrl && (
+                        <div className="mt-4">
+                            <Button asChild variant="outline" className="w-full h-12 text-base">
+                                <a href={certificate.pdfUrl} target="_blank" rel="noopener noreferrer">
+                                    <FileText className="mr-2 h-5 w-5" /> View Original PDF
+                                </a>
+                            </Button>
+                        </div>
+                    )}
+
                     <div className="mt-8">
                         <h2 className="text-xl font-semibold mb-2 border-b border-border dark:border-white/[.05] pb-2">Notes</h2>
                         {certificate.notes ? (

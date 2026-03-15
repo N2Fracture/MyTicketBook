@@ -3,7 +3,7 @@
 /**
  * @fileOverview Certificate processing AI flow.
  *
- * - processCertificateImage - A function that extracts text from an image and summarizes its content.
+ * - processCertificateImage - A function that extracts text from an image or PDF and summarizes its content.
  * - ProcessCertificateImageInput - The input type for the processCertificateImage function.
  * - ProcessCertificateImageOutput - The return type for the processCertificateImage function.
  */
@@ -12,7 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ProcessCertificateImageInputSchema = z.object({
-  imageDataUri: z.string().describe("A photo of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  imageDataUri: z.string().describe("A photo or PDF document of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type ProcessCertificateImageInput = z.infer<typeof ProcessCertificateImageInputSchema>;
 
@@ -77,7 +77,6 @@ const processCertificateImageFlow = ai.defineFlow(
       }
       return output;
     } catch (e: any) {
-      // The Genkit/Google AI API error contains useful info in the message.
       return { error: e.message || "An unknown AI error occurred." };
     }
   }

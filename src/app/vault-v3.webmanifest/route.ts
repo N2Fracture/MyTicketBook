@@ -30,7 +30,7 @@ export function GET(): Response {
         files: [
           {
             name: 'file',
-            accept: ['image/*'],
+            accept: ['image/*', 'application/pdf'],
           },
         ],
       },
