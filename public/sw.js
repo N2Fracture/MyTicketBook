@@ -1,129 +1,92 @@
-/**
- * The Cert Locker - Service Worker v3.0.0
- * Provides true offline functionality, image caching, and share target handling.
- */
-
-const CACHE_NAME = 'cert-locker-cache-v3';
-const OFFLINE_URL = '/offline';
-
-// Assets to cache immediately on install
-const INITIAL_ASSETS = [
+const CACHE_NAME = 'cert-locker-v4';
+const ASSETS_TO_CACHE = [
   '/',
-  OFFLINE_URL,
+  '/offline',
   '/vault-v3.webmanifest',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
 ];
 
+// Install event: cache the app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('SW: Pre-caching initial assets');
-      return cache.addAll(INITIAL_ASSETS);
+      return cache.addAll(ASSETS_TO_CACHE);
     })
   );
   self.skipWaiting();
 });
 
+// Activate event: clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys.map((key) => {
-        if (key !== CACHE_NAME) {
-          console.log('SW: Removing old cache', key);
-          return caches.delete(key);
-        }
-      })
-    ))
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+      );
+    })
   );
   self.clients.claim();
 });
 
+// Fetch event: network first with fallback to cache for pages, cache-first for images
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 1. Handle Web Share Target (POST /add-certificate)
-  // This allows the PWA to receive images shared from the OS while offline.
-  if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
-    event.respondWith(
-      (async () => {
-        try {
-          const formData = await event.request.formData();
-          const file = formData.get('file');
-          if (file) {
-            const cache = await caches.open('shared-files-cache');
-            await cache.put('/shared-image', new Response(file));
-          }
-        } catch (error) {
-          console.error('SW: Share target error', error);
-        }
-        return Response.redirect('/?shared=true', 303);
-      })()
-    );
-    return;
-  }
-
-  // 2. Navigation requests (HTML pages)
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(async () => {
-        const cachedResponse = await caches.match(event.request);
-        if (cachedResponse) return cachedResponse;
-        
-        // Fallback to home page or offline page
-        const homeResponse = await caches.match('/');
-        return homeResponse || caches.match(OFFLINE_URL);
-      })
-    );
-    return;
-  }
-
-  // 3. Image Caching (Cache-First)
-  // Ensures certificate images from external sources are persisted locally.
+  // Strategy: Cache-First for images (Unsplash, Picsum, etc.)
   if (
     event.request.destination === 'image' || 
     url.hostname.includes('unsplash.com') || 
-    url.hostname.includes('picsum.photos')
+    url.hostname.includes('picsum.photos') ||
+    url.hostname.includes('placehold.co')
   ) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
         return fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
           }
           return networkResponse;
         }).catch(() => {
-          // If offline and not in cache, return nothing
-          return new Response('', { status: 404 });
+           // Fallback for missing images
+           return caches.match('https://placehold.co/600x400/172554/FBBF24?text=Offline+Image');
         });
       })
     );
     return;
   }
 
-  // 4. General Assets (Stale-While-Revalidate)
+  // Strategy: Stale-While-Revalidate for navigation and assets
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networked = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const copy = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request).then((networkResponse) => {
+        // Only cache successful basic requests
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
         }
         return networkResponse;
       }).catch(() => {
-        // Silently fail network fetch if offline
+          // If network fails and we are navigating, show the offline page
+          if (event.request.mode === 'navigate') {
+              return caches.match('/offline') || caches.match('/');
+          }
       });
-      return cached || networked;
+
+      return cachedResponse || fetchPromise;
     })
   );
 });
 
-// Background Sync Listener
+// Handle background sync for expirations (optional)
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    console.log('SW: Periodic sync for expirations triggered.');
-    // Notification logic would go here if we were using a Push service, 
-    // but for true offline we rely on the app's local logic when opened.
+    // This would ideally trigger a local notification check
+    console.log('Checking for expiring certificates in background...');
   }
 });

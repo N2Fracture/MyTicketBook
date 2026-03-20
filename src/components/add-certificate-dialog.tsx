@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -16,7 +15,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, X } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, X, WifiOff } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -259,12 +258,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   
    const handleManualFallback = useCallback((reason?: string) => {
         toast({
-            title: 'AI Analysis limited',
-            description: reason ? `${reason}. Please enter details manually.` : 'Please enter details manually.',
-            variant: 'destructive',
+            title: 'Manual Mode Enabled',
+            description: reason ? `${reason}. AI processing skipped.` : 'Please enter details manually.',
+            variant: 'default',
             duration: 5000,
         });
-        setExtractedText(reason ? `Analysis issues: ${reason}. Please enter details manually.` : 'Analysis issues. Please enter details manually.');
+        setExtractedText(reason ? `Analysis skipped: ${reason}.` : 'Manual entry.');
         form.reset({ title: '', expiryDate: '', type: 'Certification', notes: '' });
         setIsProcessing(false);
         setStep('finalize');
@@ -277,8 +276,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setProcessingMessage('Analyzing your document...');
     setStep('finalize');
     
+    // Check if offline
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        handleManualFallback('You are offline');
+        handleManualFallback('Offline mode detected');
         return;
     }
 
@@ -315,7 +315,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             setStep('confirm-expiry');
         }
     } catch (error: any) {
-        handleManualFallback(error.message || 'An unknown error occurred.');
+        handleManualFallback('Unable to reach AI server');
     }
   };
 
@@ -416,9 +416,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         ) : step === 'finalize' ? (
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
-                    <div className="flex items-center justify-center p-8 space-x-2 text-muted-foreground bg-muted/50 rounded-md m-6">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>{processingMessage}</span>
+                    <div className="flex flex-col items-center justify-center p-12 space-y-4 text-center">
+                        <div className="relative">
+                            <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="h-2 w-2 rounded-full bg-primary animate-ping" />
+                            </div>
+                        </div>
+                        <div>
+                            <p className="text-lg font-medium">{processingMessage}</p>
+                            <p className="text-sm text-muted-foreground mt-1">This may take a few seconds while we extract the text.</p>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => handleManualFallback('Cancelled')}>
+                            Skip and Enter Manually
+                        </Button>
                     </div>
                 ) : extractedText ? (
                     <Form {...form}>
@@ -430,7 +441,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                   <FormItem>
                                       <FormLabel className="flex items-center"><Pencil className="mr-2 h-4 w-4"/> Certificate Title</FormLabel>
                                       <FormControl>
-                                          <Input placeholder="e.g., B.S. in Computer Science" {...field} />
+                                          <Input placeholder="e.g., Site Safety Ticket" {...field} />
                                       </FormControl>
                                       <FormMessage />
                                   </FormItem>
@@ -531,6 +542,13 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                             </Button>
                         </div>
                         <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*,application/pdf" className="hidden" />
+                        
+                        {typeof navigator !== 'undefined' && !navigator.onLine && (
+                            <div className="flex items-center justify-center gap-2 p-3 bg-muted rounded-md text-sm text-muted-foreground mt-4">
+                                <WifiOff size={16} />
+                                <span>You are currently offline. AI analysis is unavailable.</span>
+                            </div>
+                        )}
                     </div>
                 )}
                  {step === 'confirm' && capturedImage && (
@@ -539,7 +557,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       <Image src={capturedImage} alt="Captured certificate" fill className="object-contain" />
                     </div>
                     <DialogDescription>
-                      {rawImage?.startsWith('data:application/pdf') ? "PDF document detected. Analysis ready." : "This is how your certificate will be stored."}
+                      {rawImage?.startsWith('data:application/pdf') ? "PDF document detected. Ready to process." : "This is how your certificate will be stored."}
                     </DialogDescription>
                     <div className="flex justify-end gap-2">
                       {!rawImage?.startsWith('data:application/pdf') && (
@@ -548,7 +566,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         </Button>
                       )}
                       <Button onClick={handleProcessImage}>
-                        <Check className="mr-2 h-4 w-4" /> Looks Good
+                        <Check className="mr-2 h-4 w-4" /> 
+                        {typeof navigator !== 'undefined' && !navigator.onLine ? 'Continue Manually' : 'Analyze & Save'}
                       </Button>
                     </div>
                   </div>
