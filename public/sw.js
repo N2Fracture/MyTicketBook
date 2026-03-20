@@ -1,70 +1,76 @@
-const CACHE_NAME = 'cert-locker-v4';
+const CACHE_NAME = 'cert-locker-v3-cache';
+const OFFLINE_URL = '/offline';
+
 const ASSETS_TO_CACHE = [
   '/',
-  '/offline',
+  OFFLINE_URL,
   '/vault-v3.webmanifest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
-// Install event: cache the app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
+      console.log('Opened cache');
       return cache.addAll(ASSETS_TO_CACHE);
     })
   );
   self.skipWaiting();
 });
 
-// Activate event: clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
       );
     })
   );
   self.clients.claim();
 });
 
-// Fetch event: network first with fallback to cache for pages, cache-first for images
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-
-  // Strategy: Cache-First for images (Unsplash, Picsum, etc.)
-  if (
-    event.request.destination === 'image' || 
-    url.hostname.includes('unsplash.com') || 
-    url.hostname.includes('picsum.photos') ||
-    url.hostname.includes('placehold.co')
-  ) {
+  // Handle Web Share Target POST requests
+  if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) return cachedResponse;
-        return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
+      (async () => {
+        try {
+          const formData = await event.request.formData();
+          const file = formData.get('file');
+          
+          if (file) {
+            const cache = await caches.open('shared-files-cache');
+            // Store the file as a response to a specific URL that the app can check
+            await cache.put('/shared-image', new Response(file));
           }
-          return networkResponse;
-        }).catch(() => {
-           // Fallback for missing images
-           return caches.match('https://placehold.co/600x400/172554/FBBF24?text=Offline+Image');
-        });
-      })
+          
+          // Redirect to the home page with a flag to trigger the shared file logic
+          return Response.redirect('/?shared=true', 303);
+        } catch (err) {
+          console.error('Service Worker Share Target error:', err);
+          return Response.redirect('/?error=share-failed', 303);
+        }
+      })()
     );
     return;
   }
 
-  // Strategy: Stale-While-Revalidate for navigation and assets
+  // Handle standard GET requests
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        // Only cache successful basic requests
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+    caches.match(event.request).then((response) => {
+      // Return cached response if found
+      if (response) {
+        return response;
+      }
+
+      // Otherwise try the network
+      return fetch(event.request).then((networkResponse) => {
+        // If it's an image, cache it for future offline use (Cache-First strategy)
+        if (event.request.destination === 'image' && networkResponse.status === 200) {
           const responseToCache = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseToCache);
@@ -72,21 +78,21 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       }).catch(() => {
-          // If network fails and we are navigating, show the offline page
-          if (event.request.mode === 'navigate') {
-              return caches.match('/offline') || caches.match('/');
-          }
+        // If network fails and it's a navigation request, show the offline page
+        if (event.request.mode === 'navigate') {
+          return caches.match(OFFLINE_URL);
+        }
+        return null;
       });
-
-      return cachedResponse || fetchPromise;
     })
   );
 });
 
-// Handle background sync for expirations (optional)
+// Periodic sync for expirations (if supported)
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    // This would ideally trigger a local notification check
-    console.log('Checking for expiring certificates in background...');
+    // In a real app, you would fetch from IDB here and show notifications
+    // But since SW doesn't have direct DOM access, we usually just ping the client
+    console.log('Periodic sync triggered');
   }
 });
