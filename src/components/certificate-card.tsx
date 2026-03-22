@@ -1,6 +1,8 @@
+
 'use client';
 
 import * as React from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
@@ -20,7 +22,13 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
-    const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' | 'safe' } | null => {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' | 'safe' } | null => {
     if (!isValidDateString(expiryDate)) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
@@ -45,7 +53,8 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     return null;
   };
   
-  const expiryInfo = getExpiryInfo(certificate.expiryDate);
+  // Only calculate expiry info on the client to avoid hydration mismatch
+  const expiryInfo = isMounted ? getExpiryInfo(certificate.expiryDate) : null;
 
   const expiryDisplay = {
     warning: { icon: Clock, classes: 'text-warning' },
@@ -83,7 +92,6 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
        )}
 
       <div className="flex items-start gap-4">
-        {/* THUMBNAIL */}
         <div
           onClick={handleThumbnailClick}
           className="w-24 shrink-0 aspect-[1.6/1] relative cursor-pointer transition-transform duration-200 group-hover:scale-105"
@@ -97,7 +105,6 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           />
         </div>
 
-        {/* TITLE & TYPE */}
         <div className="flex-1 min-w-0">
           <CardTitle className="text-[1.1rem] font-bold leading-normal text-foreground" title={certificate.title}>
               {certificate.title}

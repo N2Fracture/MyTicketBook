@@ -1,5 +1,7 @@
+
 'use client';
 
+import { useState, useEffect } from 'react';
 import type { Certificate } from '@/lib/types';
 import { BellRing, Clock, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +14,14 @@ interface ExpiringCertificatesProps {
 }
 
 export default function ExpiringCertificates({ certificates }: ExpiringCertificatesProps) {
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) return null;
+
     const expiringSoon = certificates
         .filter(c => {
             const days = getDaysUntilExpiry(c.expiryDate);

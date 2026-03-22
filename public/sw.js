@@ -1,57 +1,51 @@
-const CACHE_NAME = 'cert-locker-v3-cache';
-const OFFLINE_URL = '/offline';
 
+const CACHE_NAME = 'cert-locker-v3';
 const ASSETS_TO_CACHE = [
   '/',
-  OFFLINE_URL,
+  '/offline',
   '/vault-v3.webmanifest',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
+// Install Event - Pre-cache the App Shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('Opened cache');
       return cache.addAll(ASSETS_TO_CACHE);
     })
   );
   self.skipWaiting();
 });
 
+// Activate Event - Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
+        cacheNames.filter((name) => name !== CACHE_NAME && !name.startsWith('shared-')).map((name) => caches.delete(name))
       );
     })
   );
   self.clients.claim();
 });
 
+// Fetch Event - Handle Offline Caching and Share Target
 self.addEventListener('fetch', (event) => {
-  // Handle Web Share Target POST requests
-  if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
+  const url = new URL(event.request.url);
+
+  // 1. Handle Web Share Target (POST to /add-certificate)
+  if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
     event.respondWith(
       (async () => {
         try {
           const formData = await event.request.formData();
           const file = formData.get('file');
-          
           if (file) {
             const cache = await caches.open('shared-files-cache');
-            // Store the file as a response to a specific URL that the app can check
             await cache.put('/shared-image', new Response(file));
           }
-          
-          // Redirect to the home page with a flag to trigger the shared file logic
           return Response.redirect('/?shared=true', 303);
         } catch (err) {
-          console.error('Service Worker Share Target error:', err);
           return Response.redirect('/?error=share-failed', 303);
         }
       })()
@@ -59,40 +53,47 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Handle standard GET requests
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      // Return cached response if found
-      if (response) {
-        return response;
-      }
+  // 2. Cache-First for Images (Unsplash, Picsum, and Blob URLs)
+  if (event.request.destination === 'image' || url.hostname.includes('unsplash.com') || url.hostname.includes('picsum.photos')) {
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(event.request).then((networkResponse) => {
+          if (networkResponse.status === 200) {
+            const cacheCopy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
+          }
+          return networkResponse;
+        });
+      })
+    );
+    return;
+  }
 
-      // Otherwise try the network
-      return fetch(event.request).then((networkResponse) => {
-        // If it's an image, cache it for future offline use (Cache-First strategy)
-        if (event.request.destination === 'image' && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+  // 3. Stale-While-Revalidate for App Shell and Navigation
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request).then((networkResponse) => {
+        if (networkResponse.status === 200) {
+          const cacheCopy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
         }
         return networkResponse;
       }).catch(() => {
-        // If network fails and it's a navigation request, show the offline page
+        // Fallback to offline page for navigation requests
         if (event.request.mode === 'navigate') {
-          return caches.match(OFFLINE_URL);
+          return caches.match('/offline');
         }
-        return null;
       });
+      return cachedResponse || fetchPromise;
     })
   );
 });
 
-// Periodic sync for expirations (if supported)
+// Background Sync for Expiration Checks
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    // In a real app, you would fetch from IDB here and show notifications
-    // But since SW doesn't have direct DOM access, we usually just ping the client
-    console.log('Periodic sync triggered');
+    // In a real app, logic to check IDB and show notifications would go here
+    console.log('Periodic sync triggered: checking for expiring certificates');
   }
 });
