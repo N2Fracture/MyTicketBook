@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Logo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,9 +24,10 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Bell } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Bell, Download, Upload, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { exportBackup, importBackup } from '@/lib/db';
 
 interface HeaderProps {
   searchQuery: string;
@@ -40,6 +41,9 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSearchSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,6 +52,70 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       document.activeElement.blur();
     }
   }, []);
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+        const json = await exportBackup();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const date = new Date().toISOString().split('T')[0];
+        a.href = url;
+        a.download = `my-ticket-book-backup-${date}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        toast({
+            title: 'Backup Successful',
+            description: 'Your ticket book has been exported to your downloads.',
+        });
+    } catch (e) {
+        toast({
+            variant: 'destructive',
+            title: 'Export Failed',
+            description: 'Could not create a backup file.',
+        });
+    } finally {
+        setIsExporting(false);
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsImporting(true);
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const content = e.target?.result as string;
+            const result = await importBackup(content);
+            toast({
+                title: 'Import Successful',
+                description: `Recovered ${result.imported} tickets.`,
+            });
+            // Reload the page to refresh the list from IDB
+            window.location.reload();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: 'Import Failed',
+                description: 'The backup file is invalid or corrupted.',
+            });
+        } finally {
+            setIsImporting(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+    };
+    reader.readAsText(file);
+  };
 
   const handleTestNotification = () => {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
@@ -120,27 +188,42 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                     <Logo className="h-11 md:h-12" />
                 </button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>About My Ticket Book</DialogTitle>
               </DialogHeader>
-              <div className="space-y-3 py-2 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-semibold text-foreground">App Name:</span> My Ticket Book
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Version:</span> v3.0.0 (True Offline PWA)
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">Capabilities:</span> Local DB (IDB), Asset Caching, Offline Images.
-                </p>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2 text-sm text-muted-foreground">
+                    <p><span className="font-semibold text-foreground">Version:</span> v3.0.0 (True Offline PWA)</p>
+                    <p><span className="font-semibold text-foreground">Security:</span> All data is stored locally on this device.</p>
+                </div>
+                
+                <div className="pt-4 border-t space-y-3">
+                    <h4 className="text-sm font-bold uppercase tracking-widest text-slate-400">Data Management</h4>
+                    <p className="text-xs text-muted-foreground">Backup your data to a file to move it between devices.</p>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting}>
+                            {isExporting ? 'Exporting...' : <><Download className="mr-2 h-4 w-4" /> Backup</>}
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleImportClick} disabled={isImporting}>
+                            {isImporting ? 'Restoring...' : <><Upload className="mr-2 h-4 w-4" /> Restore</>}
+                        </Button>
+                    </div>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleFileChange} 
+                        accept=".json" 
+                        className="hidden" 
+                    />
+                </div>
               </div>
-              <DialogFooter className="sm:justify-between gap-2">
-                <Button variant="outline" onClick={handleTestNotification}>
-                    <Bell className="mr-2" />
-                    Test Notification
+              <DialogFooter className="sm:justify-between gap-2 border-t pt-4">
+                <Button variant="ghost" size="sm" onClick={handleTestNotification}>
+                    <Bell className="mr-2 h-4 w-4" />
+                    Test Alerts
                 </Button>
-                <Button onClick={() => setIsAboutDialogOpen(false)}>Dismiss</Button>
+                <Button onClick={() => setIsAboutDialogOpen(false)}>Close</Button>
               </DialogFooter>
             </DialogContent>
         </Dialog>

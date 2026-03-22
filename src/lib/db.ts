@@ -78,3 +78,50 @@ export async function deleteCertificate(id: string): Promise<void> {
     const db = await getDb();
     await db.delete(CERTIFICATES_STORE, id);
 }
+
+/**
+ * Exports all data from IndexedDB as a JSON blob.
+ */
+export async function exportBackup(): Promise<string> {
+    const certs = await getAllCertificates();
+    const data = {
+        version: '3.0.0',
+        exportedAt: new Date().toISOString(),
+        certificates: certs,
+    };
+    return JSON.stringify(data);
+}
+
+/**
+ * Imports certificates from a JSON string into IndexedDB.
+ */
+export async function importBackup(jsonString: string): Promise<{ imported: number; errors: number }> {
+    try {
+        const data = JSON.parse(jsonString);
+        if (!data.certificates || !Array.isArray(data.certificates)) {
+            throw new Error('Invalid backup file format.');
+        }
+
+        const db = await getDb();
+        const tx = db.transaction(CERTIFICATES_STORE, 'readwrite');
+        let imported = 0;
+        let errors = 0;
+
+        for (const cert of data.certificates) {
+            try {
+                // Using put instead of add to handle existing IDs (overwrite/update)
+                await tx.store.put(cert);
+                imported++;
+            } catch (e) {
+                console.error('Failed to import certificate', cert.id, e);
+                errors++;
+            }
+        }
+
+        await tx.done;
+        return { imported, errors };
+    } catch (e) {
+        console.error('Import failed', e);
+        throw e;
+    }
+}
