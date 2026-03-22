@@ -4,7 +4,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 295 100"
+      viewBox="0 0 320 100"
       fill="none"
       {...props}
     >
@@ -26,32 +26,35 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       </defs>
 
       <g filter="url(#logo-shadow)">
-        {/* Straightened Certificate Icon */}
+        {/* Ticket Book Icon */}
         <g transform="translate(15, 20)">
-            {/* Main Certificate Paper */}
-            <rect x="0" y="0" width="80" height="55" rx="4" fill="url(#logo-gold-grad)" />
+            {/* Folder/Book Background */}
+            <rect x="0" y="5" width="70" height="50" rx="4" fill="url(#logo-gold-grad)" />
+            {/* Top flap/tab */}
+            <path d="M0 9C0 6.79086 1.79086 5 4 5H25L30 0H66C68.2091 0 70 1.79086 70 4V5H0V9Z" fill="url(#logo-gold-grad)" />
             
-            {/* Text lines */}
+            {/* Protruding Tickets */}
+            <rect x="10" y="-8" width="50" height="20" rx="2" fill="#172554" opacity="0.4" />
+            <rect x="15" y="-4" width="40" height="15" rx="2" fill="#172554" opacity="0.7" />
+            
+            {/* Ticket details on the folder */}
             <g fill="#172554">
-                <rect x="10" y="10" width="40" height="3" />
-                <rect x="10" y="18" width="60" height="3" />
-                <rect x="10" y="26" width="60" height="3" />
-                <rect x="10" y="34" width="30" height="3" />
+                <rect x="10" y="15" width="25" height="3" rx="1" />
+                <rect x="10" y="22" width="50" height="3" rx="1" />
+                <rect x="10" y="29" width="50" height="3" rx="1" />
+                <rect x="10" y="36" width="35" height="3" rx="1" />
             </g>
             
-            {/* Seal */}
-            <g transform="translate(52, 27)">
-                <circle cx="12" cy="12" r="12" fill="#172554" />
-                <path d="M12,2 C17.5,2 22,6.5 22,12 C22,17.5 17.5,22 12,22 C6.5,22 2,17.5 2,12 C2,6.5 6.5,2 12,2 Z M12,4 C16.4,4 20,7.6 20,12 C20,16.4 16.4,20 12,20 C7.6,20 4,16.4 4,12 C4,7.6 7.6,4 12,4 Z" fill="url(#logo-gold-grad)" />
-                <path d="M12 7 L14 11 L18 11 L15 14 L16 18 L12 15.5 L8 18 L9 14 L6 11 L10 11 Z" fill="url(#logo-gold-grad)" />
-            </g>
+            {/* Small book 'rings' or binding */}
+            <circle cx="4" cy="18" r="2.5" fill="#172554" opacity="0.5" />
+            <circle cx="4" cy="42" r="2.5" fill="#172554" opacity="0.5" />
         </g>
         
         {/* Text */}
         <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-gold-grad)">
-            <text x="105" y="30" fontSize="14" fontWeight="700" opacity="0.9">MY</text>
-            <text x="105" y="60" fontSize="30" fontWeight="900" letterSpacing="1">TICKET</text>
-            <text x="105" y="85" fontSize="24" fontWeight="800" letterSpacing="1">BOOK</text>
+            <text x="100" y="30" fontSize="14" fontWeight="700" opacity="0.9" letterSpacing="0.05em">MY</text>
+            <text x="100" y="62" fontSize="32" fontWeight="900" letterSpacing="0.02em">TICKET</text>
+            <text x="100" y="88" fontSize="26" fontWeight="800" letterSpacing="0.02em">BOOK</text>
         </g>
       </g>
     </svg>
