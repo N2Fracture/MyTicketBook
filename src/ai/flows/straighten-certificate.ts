@@ -1,0 +1,57 @@
+'use server';
+/**
+ * @fileOverview Certificate straightening AI flow.
+ *
+ * - straightenCertificate - A function that takes a photo of a certificate and returns a digitized, straightened version.
+ * - StraightenCertificateInput - The input type for the straightenCertificate function.
+ * - StraightenCertificateOutput - The return type for the straightenCertificate function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const StraightenCertificateInputSchema = z.object({
+  imageDataUri: z.string().describe("A photo of a certificate, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+});
+export type StraightenCertificateInput = z.infer<typeof StraightenCertificateInputSchema>;
+
+const StraightenCertificateOutputSchema = z.object({
+  straightenedImageUrl: z.string().describe('The data URI of the straightened and digitized certificate image.').optional(),
+  error: z.string().optional(),
+});
+export type StraightenCertificateOutput = z.infer<typeof StraightenCertificateOutputSchema>;
+
+export async function straightenCertificate(input: StraightenCertificateInput): Promise<StraightenCertificateOutput> {
+  return straightenCertificateFlow(input);
+}
+
+const straightenCertificateFlow = ai.defineFlow(
+  {
+    name: 'straightenCertificateFlow',
+    inputSchema: StraightenCertificateInputSchema,
+    outputSchema: StraightenCertificateOutputSchema,
+  },
+  async (input): Promise<StraightenCertificateOutput> => {
+    try {
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-image',
+        prompt: [
+          { media: { url: input.imageDataUri } },
+          { text: 'Identify the certificate or document in this photo. Generate a perfectly straightened, top-down, cropped digital version of it. Remove all background elements like desks, hands, or shadows. Ensure the text is clear, sharp, and perfectly aligned as if it were scanned.' },
+        ],
+        config: {
+          responseModalities: ['TEXT', 'IMAGE'],
+        },
+      });
+
+      if (!media || !media.url) {
+        return { error: 'The AI could not generate a straightened version of this image.' };
+      }
+
+      return { straightenedImageUrl: media.url };
+    } catch (e: any) {
+      console.error('Straighten Flow Error:', e);
+      return { error: e.message || 'An unknown error occurred during image straightening.' };
+    }
+  }
+);
