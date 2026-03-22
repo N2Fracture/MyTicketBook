@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
@@ -52,10 +53,6 @@ function HomePageContent() {
   const router = useRouter();
   
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
-  useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
       }, 150);
@@ -68,7 +65,7 @@ function HomePageContent() {
 
     const checkSharedImage = async () => {
         try {
-            if (!('caches'in window)) return;
+            if (!('caches' in window)) return;
             const cache = await caches.open('shared-files-cache');
             const response = await cache.match('/shared-image');
             if (response) {
@@ -97,11 +94,10 @@ function HomePageContent() {
       const fetched = await getAllCertificates();
       setCertificates(fetched);
     } catch (error) {
-      console.error("Failed to read from IndexedDB", error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load certificates from the database.',
+        description: 'Could not load certificates.',
       });
     } finally {
       setIsLoading(false);
@@ -112,13 +108,6 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
   
-  useEffect(() => {
-    window.addEventListener('focus', fetchCertificates);
-    return () => {
-      window.removeEventListener('focus', fetchCertificates);
-    };
-  }, [fetchCertificates]);
-
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
@@ -126,29 +115,8 @@ function HomePageContent() {
   };
     
   const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
-    if (image) {
-      window.history.pushState({ zoomed: true }, '');
-    }
     setZoomedImage(image);
   };
-  
-  const handleManualZoomClose = () => {
-    if (window.history.state?.zoomed) {
-      window.history.back();
-    } else {
-      setZoomedImage(null);
-    }
-  };
-
-  useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      if (zoomedImage) {
-        setZoomedImage(null);
-      }
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [zoomedImage]);
 
   const filteredAndSortedCertificates = useMemo(() => {
     let results: Certificate[];
@@ -164,37 +132,29 @@ function HomePageContent() {
           { name: 'type', weight: 1 },
         ],
         threshold: 0.5,
-        distance: 100,
-        ignoreLocation: true,
-        useExtendedSearch: true,
-        minMatchCharLength: 1,
       });
       results = fuse.search(searchQuery).map(result => result.item);
     }
     
-    const stripLeadingArticle = (title: string) => title.replace(/^(A|An|The|My)\s+/i, '');
-
     return results.sort((a, b) => {
       if (a.pinned && !b.pinned) return -1;
       if (!a.pinned && b.pinned) return 1;
       
       if (sortBy === 'title') {
-        return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
+        return a.title.localeCompare(b.title);
       }
 
       if (sortBy === 'expiryDate') {
         if (a.expiryDate && !b.expiryDate) return -1;
         if (!a.expiryDate && b.expiryDate) return 1;
-        if (!a.expiryDate && !b.expiryDate) return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title));
+        if (!a.expiryDate && !b.expiryDate) return a.title.localeCompare(b.title);
         return new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime();
       }
-      
-      if (searchQuery && sortBy === 'default') return 0;
 
       if (a.type !== b.type) {
         return a.type === 'Certification' ? -1 : 1;
       }
-      return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title), undefined, { caseFirst: 'upper' });
+      return a.title.localeCompare(b.title);
     });
   }, [certificates, searchQuery, sortBy]);
 
@@ -219,8 +179,6 @@ function HomePageContent() {
     return groups;
   }, [filteredAndSortedCertificates, searchQuery, sortBy]);
 
-  const totalCertificates = filteredAndSortedCertificates.length;
-
   return (
     <div className="flex flex-col min-h-screen">
       <Header 
@@ -231,17 +189,17 @@ function HomePageContent() {
         onAddTicket={() => setAddDialogOpen(true)}
       />
       <main className="flex-1 px-4 py-8">
-        <div id="results-top" className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
-          <div className="align-self-start space-y-8">
+          <div className="space-y-8">
             {isLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <CertificateCardSkeleton />
                     <CertificateCardSkeleton />
                     <CertificateCardSkeleton />
                 </div>
-            ) : totalCertificates > 0 ? (
+            ) : filteredAndSortedCertificates.length > 0 ? (
                 Object.entries(certificateGroups).map(([groupName, groupCerts]) => (
                     groupCerts.length > 0 && (
                         <section key={groupName}>
@@ -259,20 +217,16 @@ function HomePageContent() {
                                     <motion.div
                                         key={cert.id}
                                         layout
-                                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.9 }}
                                         transition={{ duration: 0.3, delay: index * 0.05 }}
-                                        className="w-full"
                                     >
-                                        <Link 
-                                            href={`/certificate/${encodeURIComponent(cert.id)}`} 
-                                            className="block group transition-all duration-150 active:scale-[0.98] active:brightness-90"
-                                        >
-                                        <CertificateCard 
-                                            certificate={cert} 
-                                            onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
-                                        />
+                                        <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="block group">
+                                            <CertificateCard 
+                                                certificate={cert} 
+                                                onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
+                                            />
                                         </Link>
                                     </motion.div>
                                     ))}
@@ -282,26 +236,17 @@ function HomePageContent() {
                     )
                 ))
             ) : (
-                <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm">
+                <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm border border-white/5">
                     {searchQuery ? (
                         <>
-                            <SearchX className="mx-auto h-12 w-12 text-slate-500 dark:text-slate-400" />
-                            <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
-                            <p className="text-muted-foreground mt-2">Try searching by name or keywords.</p>
-                            <Button 
-                                variant="outline" 
-                                className="mt-6" 
-                                onClick={() => setSearchInput('')}
-                            >
-                                Clear Search
-                            </Button>
+                            <SearchX className="mx-auto h-12 w-12 text-slate-500" />
+                            <h3 className="mt-4 text-xl font-medium">No matches found for &quot;{searchQuery}&quot;</h3>
+                            <Button variant="outline" className="mt-6" onClick={() => setSearchInput('')}>Clear Search</Button>
                         </>
                     ) : (
                         <>
-                            <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
-                            <p className="text-muted-foreground mt-2">
-                                Tap the '+' button to add your first certificate.
-                            </p>
+                            <h3 className="text-xl font-medium">No Certificates Found</h3>
+                            <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate.</p>
                         </>
                     )}
                 </div>
@@ -320,27 +265,19 @@ function HomePageContent() {
       />
         
       {zoomedImage && (
-        <div
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4 cursor-zoom-out"
-            onClick={handleManualZoomClose}
-        >
-            <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={() => setZoomedImage(null)}>
+            <div className="relative w-full h-full flex items-center justify-center">
                 <Image
                     src={zoomedImage.src}
-                    alt={`Zoomed view of ${zoomedImage.title}`}
+                    alt={zoomedImage.title}
                     data-ai-hint={zoomedImage.hint}
                     width={1920}
                     height={1080}
-                    className="object-contain max-w-[90vw] max-h-[90vh] rounded-lg shadow-2xl"
+                    className="object-contain max-w-[90vw] max-h-[90vh] rounded-lg"
                     priority
                 />
             </div>
-             <Button 
-                variant="ghost" 
-                size="icon" 
-                className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full h-12 w-12"
-                onClick={handleManualZoomClose}
-            >
+             <Button variant="ghost" size="icon" className="absolute top-4 right-4 bg-black/50 text-white rounded-full h-12 w-12" onClick={() => setZoomedImage(null)}>
                 <X />
                 <span className="sr-only">Close</span>
             </Button>
@@ -352,7 +289,7 @@ function HomePageContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Loading...</div>}>
       <HomePageContent />
     </Suspense>
   );

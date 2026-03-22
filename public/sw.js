@@ -1,4 +1,5 @@
-const CACHE_NAME = 'cert-locker-v3-cache';
+
+const CACHE_NAME = 'ticket-book-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/offline',
@@ -19,55 +20,45 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+        cacheNames.map((name) => {
+          if (name !== CACHE_NAME) {
+            return caches.delete(name);
+          }
+        })
       );
+    })
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    caches.match(event.request).then((response) => {
+      return response || fetch(event.request).catch(() => {
+        if (event.request.mode === 'navigate') {
+          return caches.match('/offline') || caches.match('/');
+        }
+      });
     })
   );
 });
 
+// Handle Web Share Target
 self.addEventListener('fetch', (event) => {
-  // Handle share target POST request
-  if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
+  const url = new URL(event.request.url);
+  if (url.pathname === '/add-certificate' && event.request.method === 'POST') {
     event.respondWith(
       (async () => {
-        try {
-            const formData = await event.request.formData();
-            const file = formData.get('file');
-            if (file) {
-              const cache = await caches.open('shared-files-cache');
-              await cache.put('/shared-image', new Response(file));
-              return Response.redirect('/?shared=true', 303);
-            }
-        } catch (e) {
-            console.error('Shared file processing failed', e);
+        const formData = await event.request.formData();
+        const file = formData.get('file');
+        if (file) {
+          const cache = await caches.open('shared-files-cache');
+          await cache.put('/shared-image', new Response(file));
         }
-        return Response.redirect('/', 303);
+        return Response.redirect('/?shared=true', 303);
       })()
     );
-    return;
   }
-
-  // Use Stale-While-Revalidate for app assets, Network-First for others
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        // Cache external images (Picsum/Unsplash) as they are viewed
-        if (event.request.url.includes('images.unsplash.com') || event.request.url.includes('picsum.photos')) {
-            const cacheCopy = networkResponse.clone();
-            caches.open('image-vault').then(cache => cache.put(event.request, cacheCopy));
-        }
-        return networkResponse;
-      }).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('/offline') || caches.match('/');
-        }
-        // Check for cached images if network fails
-        if (event.request.url.includes('images.unsplash.com') || event.request.url.includes('picsum.photos')) {
-            return caches.match(event.request);
-        }
-      });
-
-      return cachedResponse || fetchPromise;
-    })
-  );
 });

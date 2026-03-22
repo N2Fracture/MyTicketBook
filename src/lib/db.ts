@@ -1,80 +1,80 @@
+
 'use client';
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import type { Ticket } from './types';
+import type { Certificate } from './types';
 import { initialTickets } from './data';
 
-const DB_NAME = 'ticket-vault-db';
-const TICKETS_STORE = 'tickets';
-const DB_VERSION = 8; // Incremented for "Tickets" terminology change
+const DB_NAME = 'certificate-vault-db';
+const CERT_STORE = 'certificates';
+const DB_VERSION = 10; 
 
-interface TicketDB extends DBSchema {
-  [TICKETS_STORE]: {
+interface CertificateDB extends DBSchema {
+  [CERT_STORE]: {
     key: string;
-    value: Ticket;
+    value: Certificate;
     indexes: { 'by-title': string; 'by-expiryDate': string };
   };
 }
 
-async function getDb(): Promise<IDBPDatabase<TicketDB>> {
-  const db = await openDB<TicketDB>(DB_NAME, DB_VERSION, {
+async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
+  return openDB<CertificateDB>(DB_NAME, DB_VERSION, {
     upgrade(db, oldVersion, newVersion, transaction) {
-      if (oldVersion < 8) {
-        // Create new store for "Tickets" terminology
-        if (!db.objectStoreNames.contains(TICKETS_STORE)) {
-            const store = db.createObjectStore(TICKETS_STORE, { keyPath: 'id' });
-            store.createIndex('by-title', 'title');
-            store.createIndex('by-expiryDate', 'expiryDate');
-        }
+      if (!db.objectStoreNames.contains(CERT_STORE)) {
+        const store = db.createObjectStore(CERT_STORE, { keyPath: 'id' });
+        store.createIndex('by-title', 'title');
+        store.createIndex('by-expiryDate', 'expiryDate');
       }
     },
   });
-  return db;
 }
 
 export async function initializeDb() {
-    const db = await getDb();
-    const count = await db.count(TICKETS_STORE);
-    if (count === 0) {
-        console.log('Initializing database with initial tickets...');
-        const tx = db.transaction(TICKETS_STORE, 'readwrite');
-        await Promise.all(initialTickets.map(ticket => tx.store.add(ticket)));
-        await tx.done;
+    try {
+        const db = await getDb();
+        const count = await db.count(CERT_STORE);
+        if (count === 0) {
+            const tx = db.transaction(CERT_STORE, 'readwrite');
+            await Promise.all(initialTickets.map(cert => tx.store.put(cert)));
+            await tx.done;
+        }
+    } catch (e) {
+        console.error('Database initialization failed', e);
     }
 }
 
-export async function getAllTickets(): Promise<Ticket[]> {
+export async function getAllTickets(): Promise<Certificate[]> {
     const db = await getDb();
-    return await db.getAll(TICKETS_STORE);
+    return await db.getAll(CERT_STORE);
 }
 
-export async function getTicket(id: string): Promise<Ticket | undefined> {
+export async function getTicket(id: string): Promise<Certificate | undefined> {
     const db = await getDb();
-    return await db.get(TICKETS_STORE, id);
+    return await db.get(CERT_STORE, id);
 }
 
-export async function addTicket(ticket: Ticket): Promise<string> {
+export async function addTicket(cert: Certificate): Promise<string> {
     const db = await getDb();
-    await db.add(TICKETS_STORE, ticket);
-    return ticket.id;
+    await db.put(CERT_STORE, cert);
+    return cert.id;
 }
 
-export async function updateTicket(ticket: Ticket): Promise<void> {
+export async function updateTicket(cert: Certificate): Promise<void> {
     const db = await getDb();
-    await db.put(TICKETS_STORE, ticket);
+    await db.put(CERT_STORE, cert);
 }
 
 export async function deleteTicket(id: string): Promise<void> {
     const db = await getDb();
-    await db.delete(TICKETS_STORE, id);
+    await db.delete(CERT_STORE, id);
 }
 
 export async function exportBackup(): Promise<string> {
-    const tickets = await getAllTickets();
+    const certs = await getAllTickets();
     const data = {
-        version: '3.1.0',
+        version: '4.0.0',
         exportedAt: new Date().toISOString(),
-        tickets: tickets,
+        certificates: certs,
     };
     return JSON.stringify(data);
 }
@@ -82,23 +82,22 @@ export async function exportBackup(): Promise<string> {
 export async function importBackup(jsonString: string): Promise<{ imported: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
-        const ticketsToImport = data.tickets || data.certificates; // Backwards compatibility
+        const certsToImport = data.certificates || data.tickets; 
         
-        if (!ticketsToImport || !Array.isArray(ticketsToImport)) {
+        if (!certsToImport || !Array.isArray(certsToImport)) {
             throw new Error('Invalid backup file format.');
         }
 
         const db = await getDb();
-        const tx = db.transaction(TICKETS_STORE, 'readwrite');
+        const tx = db.transaction(CERT_STORE, 'readwrite');
         let imported = 0;
         let errors = 0;
 
-        for (const ticket of ticketsToImport) {
+        for (const cert of certsToImport) {
             try {
-                await tx.store.put(ticket);
+                await tx.store.put(cert);
                 imported++;
             } catch (e) {
-                console.error('Failed to import ticket', ticket.id, e);
                 errors++;
             }
         }
@@ -106,7 +105,6 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
         await tx.done;
         return { imported, errors };
     } catch (e) {
-        console.error('Import failed', e);
         throw e;
     }
 }

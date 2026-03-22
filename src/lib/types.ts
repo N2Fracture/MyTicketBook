@@ -1,4 +1,5 @@
-export type Ticket = {
+
+export type Certificate = {
   id: string;
   title: string;
   imageUrl: string;
@@ -12,4 +13,5 @@ export type Ticket = {
   pdfUrl?: string | null;
 };
 
-export type Certificate = Ticket;
+// Alias for backwards compatibility or terminology preference
+export type Ticket = Certificate;
