@@ -126,7 +126,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                           Certificate Title
                         </FormLabel>
                         <FormControl>
-                            <Input className="text-base" placeholder="e.g., B.S. in Computer Science" {...field} />
+                            <Input className="text-base" placeholder="e.g., Site Safety Ticket" {...field} />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -158,7 +158,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                           </FormControl>
                           <FormLabel className="font-normal">
                             Orientation
-                          </FormLabel>
+                          </Label>
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
@@ -204,7 +204,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                 name="notes"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-base">Notes (URL, Phone, etc.)</FormLabel>
+                        <FormLabel className="text-base">Notes</FormLabel>
                         <FormControl>
                             <Textarea
                               placeholder="e.g., Company: ACME Inc., Phone: 555-1234"

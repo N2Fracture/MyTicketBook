@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import type { Ticket as Certificate } from '@/lib/types';
+import type { Certificate } from '@/lib/types';
 import { getAllTickets as getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
-import { Plus, X, SearchX } from 'lucide-react';
+import { SearchX, X } from 'lucide-react';
 
 function CertificateCardSkeleton() {
   return (

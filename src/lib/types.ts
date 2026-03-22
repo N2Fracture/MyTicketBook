@@ -11,3 +11,5 @@ export type Ticket = {
   notes?: string | null;
   pdfUrl?: string | null;
 };
+
+export type Certificate = Ticket;
