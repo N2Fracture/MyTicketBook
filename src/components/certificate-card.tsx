@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Certificate } from '@/lib/types';
+import type { Ticket } from '@/lib/types';
 import { Clock, AlertTriangle, ShieldCheck, HardHat, Maximize2, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/tooltip"
 
 interface CertificateCardProps {
-  certificate: Certificate;
+  certificate: Ticket;
   onThumbnailClick: () => void;
 }
 
@@ -41,16 +41,16 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
       relativeText = 'Expired';
       status = 'critical';
     } else if (diffDays === 0) {
-      relativeText = 'Expires Today';
+      relativeText = 'Today';
       status = 'critical';
     } else if (diffDays <= 7) {
-      relativeText = `${diffDays} days left`;
+      relativeText = `${diffDays}d left`;
       status = 'critical';
     } else if (diffDays <= 30) {
-      relativeText = `${diffDays} days left`;
+      relativeText = `${diffDays}d left`;
       status = 'warning';
     } else {
-      relativeText = `${diffDays} days left`;
+      relativeText = `${diffDays}d left`;
       status = 'safe';
     }
     
@@ -72,7 +72,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
   };
   
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
-  const typeTooltip = certificate.type === 'Certification' ? 'Trade Certification' : 'Site Orientation';
+  const typeTooltip = certificate.type === 'Certification' ? 'Trade Ticket' : 'Site Ticket';
 
   const rivetClasses = "absolute w-[6px] h-[6px] rounded-full bg-gradient-to-br from-slate-400 to-slate-600 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.2),1px_1px_2px_rgba(0,0,0,0.5)] opacity-60";
 

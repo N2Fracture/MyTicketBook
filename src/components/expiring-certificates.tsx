@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import type { Certificate } from '@/lib/types';
+import type { Ticket } from '@/lib/types';
 import { BellRing, Clock, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDaysUntilExpiry } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
-interface ExpiringCertificatesProps {
-    certificates: Certificate[];
+interface ExpiringTicketsProps {
+    tickets: Ticket[];
 }
 
-export default function ExpiringCertificates({ certificates }: ExpiringCertificatesProps) {
+export default function ExpiringTickets({ tickets }: ExpiringTicketsProps) {
     const [isMounted, setIsMounted] = useState(false);
 
     useEffect(() => {
@@ -22,7 +22,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
     const { expiringWithin7Days, expiringWithin30Days } = useMemo(() => {
         if (!isMounted) return { expiringWithin7Days: [], expiringWithin30Days: [] };
 
-        const expiringSoon = certificates
+        const expiringSoon = tickets
             .filter(c => {
                 const days = getDaysUntilExpiry(c.expiryDate);
                 return days !== null && days >= 0 && days <= 30;
@@ -40,14 +40,14 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                 return days !== null && days > 7 && days <= 30;
             }),
         };
-    }, [certificates, isMounted]);
+    }, [tickets, isMounted]);
 
     if (!isMounted || (expiringWithin7Days.length === 0 && expiringWithin30Days.length === 0)) {
         return null;
     }
 
-    const renderCertificateItem = (cert: Certificate) => {
-        const days = getDaysUntilExpiry(cert.expiryDate!);
+    const renderTicketItem = (ticket: Ticket) => {
+        const days = getDaysUntilExpiry(ticket.expiryDate!);
         if (days === null) return null;
         
         const isCritical = days <= 7;
@@ -55,9 +55,9 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
-            <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
+            <Link href={`/certificate/${encodeURIComponent(ticket.id)}`} key={ticket.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
                 <div className="flex justify-between items-center">
-                    <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
+                    <span className="font-medium truncate pr-4" title={ticket.title}>{ticket.title}</span>
                     <div className={cn("inline-flex items-center gap-1.5 text-base font-semibold", expiryClasses)}>
                         <Icon className="h-4 w-4 shrink-0" />
                         <span>{days === 0 ? 'Expires today' : `${days}d`}</span>
@@ -80,7 +80,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                     <div className='mb-4'>
                         <h4 className="text-sm font-semibold mb-2 text-destructive">In the next 7 days</h4>
                         <div className="space-y-1">
-                            {expiringWithin7Days.map(renderCertificateItem)}
+                            {expiringWithin7Days.map(renderTicketItem)}
                         </div>
                     </div>
                 )}
@@ -88,7 +88,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                     <div>
                         <h4 className="text-sm font-semibold mb-2 text-warning">In the next 30 days</h4>
                          <div className="space-y-1">
-                            {expiringWithin30Days.map(renderCertificateItem)}
+                            {expiringWithin30Days.map(renderTicketItem)}
                         </div>
                     </div>
                 )}

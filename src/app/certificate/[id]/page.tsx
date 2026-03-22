@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import type { Certificate } from '@/lib/types';
-import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
+import type { Ticket } from '@/lib/types';
+import { getTicket, updateTicket, deleteTicket } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Edit, Trash2, Pin, PinOff, X, FileText } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import EditCertificateForm from '@/components/edit-certificate-form';
+import EditTicketForm from '@/components/edit-certificate-form';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,8 +25,8 @@ import { useOrientation } from '@/hooks/use-orientation';
 import { getFormattedExpiryDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
-export default function CertificateDetailsPage() {
-    const [certificate, setCertificate] = useState<Certificate | null>(null);
+export default function TicketDetailsPage() {
+    const [ticket, setTicket] = useState<Ticket | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const params = useParams();
     const router = useRouter();
@@ -34,15 +34,15 @@ export default function CertificateDetailsPage() {
     const id = params.id as string;
     const isLandscape = useOrientation();
 
-    const fetchCertificate = useCallback(async () => {
+    const fetchTicket = useCallback(async () => {
         if (id) {
             try {
                 const decodedId = decodeURIComponent(id);
-                const foundCert = await getCertificate(decodedId);
-                if (foundCert) {
-                    setCertificate(foundCert);
+                const foundTicket = await getTicket(decodedId);
+                if (foundTicket) {
+                    setTicket(foundTicket);
                 } else {
-                    toast({ variant: 'destructive', title: 'Error', description: 'Certificate not found.' });
+                    toast({ variant: 'destructive', title: 'Error', description: 'Ticket not found.' });
                     router.push('/');
                 }
             } catch (error) {
@@ -53,51 +53,51 @@ export default function CertificateDetailsPage() {
     }, [id, router, toast]);
 
     useEffect(() => {
-        fetchCertificate();
-    }, [fetchCertificate]);
+        fetchTicket();
+    }, [fetchTicket]);
 
-    const handleUpdate = async (updatedCertificate: Certificate) => {
+    const handleUpdate = async (updatedTicket: Ticket) => {
         try {
-            await updateCertificate(updatedCertificate);
-            setCertificate(updatedCertificate);
+            await updateTicket(updatedTicket);
+            setTicket(updatedTicket);
             setIsSheetOpen(false);
-            toast({ title: 'Success!', description: 'Your certificate has been updated.' });
+            toast({ title: 'Success!', description: 'Your ticket has been updated.' });
         } catch (e) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not update certificate.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update ticket.' });
         }
     };
 
     const handleDelete = async () => {
-        if (certificate) {
+        if (ticket) {
             try {
-                await deleteCertificate(certificate.id);
+                await deleteTicket(ticket.id);
                 toast({
-                    title: "Certificate Deleted",
-                    description: `"${certificate?.title}" has been removed from your vault.`,
+                    title: "Ticket Deleted",
+                    description: `"${ticket?.title}" has been removed from your vault.`,
                 });
                 router.push('/');
             } catch (e) {
-                toast({ variant: 'destructive', title: 'Error', description: 'Could not delete certificate.' });
+                toast({ variant: 'destructive', title: 'Error', description: 'Could not delete ticket.' });
             }
         }
     };
 
     const handleTogglePin = async () => {
-        if (!certificate) return;
-        const updatedCert = { ...certificate, pinned: !certificate.pinned };
+        if (!ticket) return;
+        const updatedTicket = { ...ticket, pinned: !ticket.pinned };
         try {
-            await updateCertificate(updatedCert);
-            setCertificate(updatedCert);
+            await updateTicket(updatedTicket);
+            setTicket(updatedTicket);
             toast({
-                title: updatedCert.pinned ? 'Certificate Pinned' : 'Certificate Unpinned',
-                description: `"${updatedCert.title}" is now ${updatedCert.pinned ? 'pinned to the top' : 'unpinned'}.`,
+                title: updatedTicket.pinned ? 'Ticket Pinned' : 'Ticket Unpinned',
+                description: `"${updatedTicket.title}" is now ${updatedTicket.pinned ? 'pinned to the top' : 'unpinned'}.`,
             });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Error', description: 'Could not update pin status.' });
         }
     };
 
-    if (!certificate) {
+    if (!ticket) {
         return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
     }
 
@@ -105,9 +105,9 @@ export default function CertificateDetailsPage() {
         return (
             <div className="fixed inset-0 bg-black z-50 flex items-center justify-center">
                 <Image
-                    src={certificate.imageUrl}
-                    alt={certificate.title}
-                    data-ai-hint={certificate.imageHint}
+                    src={ticket.imageUrl}
+                    alt={ticket.title}
+                    data-ai-hint={ticket.imageHint}
                     fill
                     className="object-contain"
                     priority
@@ -128,52 +128,51 @@ export default function CertificateDetailsPage() {
     return (
         <main className="min-h-screen bg-background">
             <header className={cn(
-                "bg-card/70 backdrop-blur-xl dark:bg-gradient-to-b dark:from-white/[.03] dark:to-transparent sticky top-0 z-50 pt-[env(safe-area-inset-top)] [transform:translateZ(0)] border-b dark:border-white/10",
-                "shadow-sm dark:shadow-md dark:shadow-black/20"
+                "bg-card/70 backdrop-blur-xl sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b dark:border-white/10 shadow-sm"
             )}>
                 <div className="flex items-center justify-between h-20">
-                    <Button variant="ghost" onClick={() => router.back()} className="h-full w-[70px] rounded-none flex-shrink-0 transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                    <Button variant="ghost" onClick={() => router.back()} className="h-full w-[70px] rounded-none flex-shrink-0">
                         <ArrowLeft className="h-7 w-7" strokeWidth={2.5} />
                         <span className="sr-only">Back</span>
                     </Button>
                     <div className="flex items-center self-stretch shrink-0">
                          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                             <SheetTrigger asChild>
-                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l">
                                     <Edit className="h-7 w-7" strokeWidth={2.5} />
-                                    <span className="sr-only">Edit Certificate</span>
+                                    <span className="sr-only">Edit Ticket</span>
                                 </Button>
                             </SheetTrigger>
                             <SheetContent className="sm:max-w-lg w-[90vw] p-0 flex flex-col">
                                 <SheetHeader className="p-6 border-b flex flex-row justify-between items-center shrink-0 sticky top-0 bg-background z-10">
-                                    <SheetTitle>Edit Certificate</SheetTitle>
-                                    <Button type="submit" form="edit-cert-form" size="lg">Save</Button>
+                                    <SheetTitle>Edit Ticket</SheetTitle>
+                                    <Button type="submit" form="edit-ticket-form" size="lg">Save</Button>
                                 </SheetHeader>
-                                <EditCertificateForm
-                                    certificate={certificate}
+                                <EditTicketForm
+                                    ticket={ticket}
                                     onUpdate={handleUpdate}
                                 />
                             </SheetContent>
                         </Sheet>
 
-                        <Button variant="ghost" onClick={handleTogglePin} className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
-                            {certificate.pinned ? <PinOff className="h-7 w-7" strokeWidth={2.5} /> : <Pin className="h-7 w-7" strokeWidth={2.5} />}
-                            <span className="sr-only">{certificate.pinned ? 'Unpin' : 'Pin'}</span>
+                        <Button variant="ghost" onClick={handleTogglePin} className="h-full w-[70px] rounded-none flex-shrink-0 border-l">
+                            {ticket.pinned ? <PinOff className="h-7 w-7" strokeWidth={2.5} /> : <Pin className="h-7 w-7" strokeWidth={2.5} />}
+                            <span className="sr-only">{ticket.pinned ? 'Unpin' : 'Pin'}</span>
                         </Button>
 
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10">
+                                <Button variant="ghost" className="h-full w-[70px] rounded-none flex-shrink-0 border-l">
                                     <Trash2 className="h-7 w-7" strokeWidth={2.5} />
-                                    <span className="sr-only">Delete Certificate</span>
+                                    <span className="sr-only">Delete Ticket</span>
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the certificate
-                                    &quot;{certificate.title}&quot; from your vault.
+                                    This action cannot be undone. This will permanently delete the ticket
+                                    &quot;{ticket.title}&quot; from your vault.
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -189,10 +188,10 @@ export default function CertificateDetailsPage() {
             <div className="container mx-auto p-4 md:p-8">
                 <div className="max-w-4xl mx-auto">
                     <div>
-                        <h1 className="text-3xl md:text-4xl font-bold mb-2">{certificate.title}</h1>
-                        {certificate.expiryDate ? (
+                        <h1 className="text-3xl md:text-4xl font-bold mb-2">{ticket.title}</h1>
+                        {ticket.expiryDate ? (
                             <p className="text-muted-foreground text-lg mb-6">
-                                Expires on {getFormattedExpiryDate(certificate.expiryDate)}
+                                Expires on {getFormattedExpiryDate(ticket.expiryDate)}
                             </p>
                         ) : (
                              <p className="text-muted-foreground text-lg mb-6 italic">
@@ -200,11 +199,11 @@ export default function CertificateDetailsPage() {
                             </p>
                         )}
                     </div>
-                    <div className="w-full rounded-lg overflow-hidden border mt-4">
+                    <div className="w-full rounded-lg overflow-hidden border mt-4 bg-slate-900">
                        <Image
-                            src={certificate.imageUrl}
-                            alt={certificate.title}
-                            data-ai-hint={certificate.imageHint}
+                            src={ticket.imageUrl}
+                            alt={ticket.title}
+                            data-ai-hint={ticket.imageHint}
                             width={1920}
                             height={1080}
                             className="w-full h-auto"
@@ -212,10 +211,10 @@ export default function CertificateDetailsPage() {
                         />
                     </div>
                     
-                    {certificate.pdfUrl && (
+                    {ticket.pdfUrl && (
                         <div className="mt-4">
                             <Button asChild variant="outline" className="w-full h-12 text-base">
-                                <a href={certificate.pdfUrl} target="_blank" rel="noopener noreferrer">
+                                <a href={ticket.pdfUrl} target="_blank" rel="noopener noreferrer">
                                     <FileText className="mr-2 h-5 w-5" /> View Original PDF
                                 </a>
                             </Button>
@@ -224,8 +223,8 @@ export default function CertificateDetailsPage() {
 
                     <div className="mt-8">
                         <h2 className="text-xl font-semibold mb-2 border-b border-border dark:border-white/[.05] pb-2">Notes</h2>
-                        {certificate.notes ? (
-                            <p className="text-muted-foreground whitespace-pre-wrap mt-4">{certificate.notes}</p>
+                        {ticket.notes ? (
+                            <p className="text-muted-foreground whitespace-pre-wrap mt-4">{ticket.notes}</p>
                         ) : (
                             <p className="text-muted-foreground italic mt-4">No notes provided.</p>
                         )}

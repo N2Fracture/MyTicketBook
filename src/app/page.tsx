@@ -5,12 +5,12 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import type { Ticket } from '@/lib/types';
 import { getAllTickets, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
-import TicketCard from '@/components/ticket-card';
-import { AddTicketDialog } from '@/components/add-ticket-dialog';
+import CertificateCard from '@/components/certificate-card';
+import { AddCertificateDialog as AddTicketDialog } from '@/components/add-certificate-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
-import ExpiringTickets from '@/components/expiring-tickets';
+import ExpiringTickets from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -266,11 +266,11 @@ function HomePageContent() {
                                         className="w-full"
                                     >
                                         <Link 
-                                            href={`/ticket/${encodeURIComponent(ticket.id)}`} 
+                                            href={`/certificate/${encodeURIComponent(ticket.id)}`} 
                                             className="block group transition-all duration-150 active:scale-[0.98] active:brightness-90"
                                         >
-                                        <TicketCard 
-                                            ticket={ticket} 
+                                        <CertificateCard 
+                                            certificate={ticket} 
                                             onThumbnailClick={() => handleZoomOpen({src: ticket.imageUrl, hint: ticket.imageHint, title: ticket.title})} 
                                         />
                                         </Link>
