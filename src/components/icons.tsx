@@ -4,7 +4,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 320 100"
+      viewBox="0 0 420 120"
       fill="none"
       {...props}
     >
@@ -26,35 +26,35 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       </defs>
 
       <g filter="url(#logo-shadow)">
-        {/* Narrow Card Binder Icon */}
-        <g transform="translate(20, 15)">
+        {/* Narrow Card Binder Icon - Shifted and refined */}
+        <g transform="translate(10, 10)">
             {/* Binder Body */}
-            <rect x="0" y="0" width="45" height="70" rx="6" fill="url(#logo-gold-grad)" />
+            <rect x="0" y="0" width="55" height="90" rx="8" fill="url(#logo-gold-grad)" />
             
             {/* Binding/Spine Detail */}
-            <rect x="0" y="0" width="8" height="70" rx="2" fill="#172554" opacity="0.15" />
+            <rect x="0" y="0" width="10" height="90" rx="2" fill="#172554" opacity="0.2" />
             
             {/* Card Slots / Sleeves */}
             <g opacity="0.6">
-                <path d="M12 15H38C39.1046 15 40 15.8954 40 17V28C40 29.1046 39.1046 30 38 30H12C10.8954 30 10 29.1046 10 28V17C10 15.8954 10.8954 15 12 15Z" fill="#172554" />
-                <path d="M12 35H38C39.1046 35 40 35.8954 40 37V48C40 49.1046 39.1046 50 38 50H12C10.8954 50 10 49.1046 10 48V37C10 35.8954 10.8954 35 12 35Z" fill="#172554" />
-                <path d="M12 55H38C39.1046 55 40 55.8954 40 57V62H10V57C10 55.8954 10.8954 55 12 55Z" fill="#172554" />
+                <path d="M15 20H48C49.1 20 50 20.9 50 22V35C50 36.1 49.1 37 48 37H15C13.9 37 13 36.1 13 35V22C13 20.9 13.9 20 15 20Z" fill="#172554" />
+                <path d="M15 45H48C49.1 45 50 45.9 50 47V60C50 61.1 49.1 62 48 62H15C13.9 62 13 61.1 13 60V47C13 45.9 13.9 45 15 45Z" fill="#172554" />
+                <path d="M15 70H48C49.1 70 50 70.9 50 72V80H13V72C13 70.9 13.9 70 15 70Z" fill="#172554" />
             </g>
 
             {/* Binder Rings / Stitching Detail */}
-            <circle cx="4" cy="15" r="1.5" fill="#172554" opacity="0.4" />
-            <circle cx="4" cy="35" r="1.5" fill="#172554" opacity="0.4" />
-            <circle cx="4" cy="55" r="1.5" fill="#172554" opacity="0.4" />
+            <circle cx="5" cy="20" r="2" fill="#172554" opacity="0.4" />
+            <circle cx="5" cy="45" r="2" fill="#172554" opacity="0.4" />
+            <circle cx="5" cy="70" r="2" fill="#172554" opacity="0.4" />
             
-            {/* Elastic strap or clasp */}
-            <rect x="42" y="30" width="3" height="10" rx="1" fill="#172554" opacity="0.3" />
+            {/* Clasp */}
+            <rect x="52" y="38" width="4" height="14" rx="1.5" fill="#172554" opacity="0.3" />
         </g>
         
-        {/* Text */}
+        {/* Text - Larger and more spaced out */}
         <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-gold-grad)">
-            <text x="85" y="30" fontSize="14" fontWeight="700" opacity="0.9" letterSpacing="0.05em">MY</text>
-            <text x="85" y="62" fontSize="32" fontWeight="900" letterSpacing="0.02em">TICKET</text>
-            <text x="85" y="88" fontSize="26" fontWeight="800" letterSpacing="0.02em">BOOK</text>
+            <text x="85" y="35" fontSize="16" fontWeight="700" opacity="0.8" letterSpacing="0.2em">MY</text>
+            <text x="85" y="75" fontSize="42" fontWeight="900" letterSpacing="0.01em">TICKET</text>
+            <text x="85" y="108" fontSize="36" fontWeight="800" letterSpacing="0.05em">BOOK</text>
         </g>
       </g>
     </svg>

@@ -117,7 +117,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
                 <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About My Ticket Book">
-                    <Logo className="h-8" />
+                    <Logo className="h-11 md:h-12" />
                 </button>
             </DialogTrigger>
             <DialogContent>
