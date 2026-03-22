@@ -21,10 +21,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Bell, Download, Upload } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { exportBackup, importBackup } from '@/lib/db';
@@ -83,7 +82,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         try {
             const content = e.target?.result as string;
             const result = await importBackup(content);
-            toast({ title: 'Restore Complete', description: `Recovered ${result.imported} tickets.` });
+            toast({ title: 'Restore Complete', description: `Recovered ${result.imported} certificates.` });
             window.location.reload();
         } catch (error) {
             toast({ variant: 'destructive', title: 'Restore Failed' });
@@ -116,7 +115,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
             <DialogContent className="max-w-md">
               <DialogHeader><DialogTitle>My Ticket Book</DialogTitle></DialogHeader>
               <div className="space-y-4 py-4">
-                <p className="text-sm text-muted-foreground">Store, search, and present your job site tickets and certifications offline.</p>
+                <p className="text-sm text-muted-foreground">Store, search, and present your job site certificates and orientations offline.</p>
                 <div className="pt-4 border-t space-y-3">
                     <h4 className="text-sm font-bold uppercase tracking-widest text-slate-400">Data Backup</h4>
                     <div className="grid grid-cols-2 gap-3">
@@ -142,7 +141,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                   <form onSubmit={handleSearchSubmit}>
                       <div className="relative">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                          <Input placeholder="Search site or ticket..." className="pl-10 h-10" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} autoFocus />
+                          <Input placeholder="Search certificates..." className="pl-10 h-10" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} autoFocus />
                       </div>
                   </form>
               </PopoverContent>
@@ -154,14 +153,14 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'title' | 'expiryDate')}>
-                <DropdownMenuRadioItem value="default">Site Groups</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="title">Ticket Name (A-Z)</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="default">Groups</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="title">Name (A-Z)</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="expiryDate">Expiry Date</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button variant="ghost" className="h-full w-[70px] rounded-none border-l" onClick={onAddTicket} aria-label="Add Ticket">
+          <Button variant="ghost" className="h-full w-[70px] rounded-none border-l" onClick={onAddTicket} aria-label="Add Certificate">
             <Plus className="h-7 w-7" strokeWidth={2.5} />
           </Button>
         </div>

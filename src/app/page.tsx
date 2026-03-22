@@ -2,15 +2,15 @@
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import type { Ticket } from '@/lib/types';
-import { getAllTickets, initializeDb } from '@/lib/db';
+import type { Ticket as Certificate } from '@/lib/types';
+import { getAllTickets as getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
-import { AddCertificateDialog as AddTicketDialog } from '@/components/add-certificate-dialog';
+import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
-import ExpiringTickets from '@/components/expiring-certificates';
+import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -18,7 +18,7 @@ import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
 import { Plus, X, SearchX } from 'lucide-react';
 
-function TicketCardSkeleton() {
+function CertificateCardSkeleton() {
   return (
     <Card className="overflow-hidden h-full flex flex-col">
       <CardHeader className="p-0">
@@ -38,7 +38,7 @@ function TicketCardSkeleton() {
 }
 
 function HomePageContent() {
-  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,18 +90,18 @@ function HomePageContent() {
     checkSharedImage();
   }, [searchParams, router]);
 
-  const fetchTickets = useCallback(async () => {
+  const fetchCertificates = useCallback(async () => {
     setIsLoading(true);
     try {
       await initializeDb();
-      const fetchedTickets = await getAllTickets();
-      setTickets(fetchedTickets);
+      const fetched = await getAllCertificates();
+      setCertificates(fetched);
     } catch (error) {
       console.error("Failed to read from IndexedDB", error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load tickets from the database.',
+        description: 'Could not load certificates from the database.',
       });
     } finally {
       setIsLoading(false);
@@ -109,18 +109,18 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    fetchTickets();
-  }, [fetchTickets]);
+    fetchCertificates();
+  }, [fetchCertificates]);
   
   useEffect(() => {
-    window.addEventListener('focus', fetchTickets);
+    window.addEventListener('focus', fetchCertificates);
     return () => {
-      window.removeEventListener('focus', fetchTickets);
+      window.removeEventListener('focus', fetchCertificates);
     };
-  }, [fetchTickets]);
+  }, [fetchCertificates]);
 
-  const onTicketAdded = () => {
-    fetchTickets();
+  const onCertificateAdded = () => {
+    fetchCertificates();
     setAddDialogOpen(false);
     window.scrollTo(0, 0);
   };
@@ -150,13 +150,13 @@ function HomePageContent() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [zoomedImage]);
 
-  const filteredAndSortedTickets = useMemo(() => {
-    let results: Ticket[];
+  const filteredAndSortedCertificates = useMemo(() => {
+    let results: Certificate[];
 
     if (!searchQuery) {
-      results = [...tickets];
+      results = [...certificates];
     } else {
-      const fuse = new Fuse(tickets, {
+      const fuse = new Fuse(certificates, {
         keys: [
           { name: 'title', weight: 2 },
           { name: 'notes', weight: 1 },
@@ -196,30 +196,30 @@ function HomePageContent() {
       }
       return stripLeadingArticle(a.title).localeCompare(stripLeadingArticle(b.title), undefined, { caseFirst: 'upper' });
     });
-  }, [tickets, searchQuery, sortBy]);
+  }, [certificates, searchQuery, sortBy]);
 
-  const ticketGroups = useMemo(() => {
+  const certificateGroups = useMemo(() => {
     if (searchQuery || sortBy !== 'default') {
-        return { ' ': filteredAndSortedTickets };
+        return { ' ': filteredAndSortedCertificates };
     }
     
-    const groups: { [key: string]: Ticket[] } = {
-        'TRADE TICKETS': [],
-        'SITE TICKETS': [],
+    const groups: { [key: string]: Certificate[] } = {
+        'CERTIFICATIONS': [],
+        'ORIENTATIONS': [],
     };
 
-    filteredAndSortedTickets.forEach(ticket => {
-        if (ticket.type === 'Certification') {
-            groups['TRADE TICKETS'].push(ticket);
+    filteredAndSortedCertificates.forEach(cert => {
+        if (cert.type === 'Certification') {
+            groups['CERTIFICATIONS'].push(cert);
         } else {
-            groups['SITE TICKETS'].push(ticket);
+            groups['ORIENTATIONS'].push(cert);
         }
     });
     
     return groups;
-  }, [filteredAndSortedTickets, searchQuery, sortBy]);
+  }, [filteredAndSortedCertificates, searchQuery, sortBy]);
 
-  const totalTickets = filteredAndSortedTickets.length;
+  const totalCertificates = filteredAndSortedCertificates.length;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -232,18 +232,18 @@ function HomePageContent() {
       />
       <main className="flex-1 px-4 py-8">
         <div id="results-top" className="max-w-4xl mx-auto">
-          {!isLoading && !searchQuery && <ExpiringTickets tickets={tickets} />}
+          {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
           <div className="align-self-start space-y-8">
             {isLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-                    <TicketCardSkeleton />
-                    <TicketCardSkeleton />
-                    <TicketCardSkeleton />
+                    <CertificateCardSkeleton />
+                    <CertificateCardSkeleton />
+                    <CertificateCardSkeleton />
                 </div>
-            ) : totalTickets > 0 ? (
-                Object.entries(ticketGroups).map(([groupName, groupTickets]) => (
-                    groupTickets.length > 0 && (
+            ) : totalCertificates > 0 ? (
+                Object.entries(certificateGroups).map(([groupName, groupCerts]) => (
+                    groupCerts.length > 0 && (
                         <section key={groupName}>
                             {groupName.trim() && (
                                 <div className="flex items-center gap-4 mb-4">
@@ -255,9 +255,9 @@ function HomePageContent() {
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                                 <AnimatePresence>
-                                    {groupTickets.map((ticket, index) => (
+                                    {groupCerts.map((cert, index) => (
                                     <motion.div
-                                        key={ticket.id}
+                                        key={cert.id}
                                         layout
                                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -266,12 +266,12 @@ function HomePageContent() {
                                         className="w-full"
                                     >
                                         <Link 
-                                            href={`/certificate/${encodeURIComponent(ticket.id)}`} 
+                                            href={`/certificate/${encodeURIComponent(cert.id)}`} 
                                             className="block group transition-all duration-150 active:scale-[0.98] active:brightness-90"
                                         >
                                         <CertificateCard 
-                                            certificate={ticket} 
-                                            onThumbnailClick={() => handleZoomOpen({src: ticket.imageUrl, hint: ticket.imageHint, title: ticket.title})} 
+                                            certificate={cert} 
+                                            onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
                                         />
                                         </Link>
                                     </motion.div>
@@ -286,8 +286,8 @@ function HomePageContent() {
                     {searchQuery ? (
                         <>
                             <SearchX className="mx-auto h-12 w-12 text-slate-500 dark:text-slate-400" />
-                            <h3 className="mt-4 text-xl font-medium text-foreground">No tickets found for &quot;{searchQuery}&quot;</h3>
-                            <p className="text-muted-foreground mt-2">Try searching by site or ticket name.</p>
+                            <h3 className="mt-4 text-xl font-medium text-foreground">No matches found for &quot;{searchQuery}&quot;</h3>
+                            <p className="text-muted-foreground mt-2">Try searching by name or keywords.</p>
                             <Button 
                                 variant="outline" 
                                 className="mt-6" 
@@ -298,9 +298,9 @@ function HomePageContent() {
                         </>
                     ) : (
                         <>
-                            <h3 className="text-xl font-medium text-foreground">No Tickets Found</h3>
+                            <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
                             <p className="text-muted-foreground mt-2">
-                                Tap the '+' button to add your first job site ticket.
+                                Tap the '+' button to add your first certificate.
                             </p>
                         </>
                     )}
@@ -309,13 +309,13 @@ function HomePageContent() {
           </div>
         </div>
       </main>
-      <AddTicketDialog
+      <AddCertificateDialog
         open={isAddDialogOpen}
         onOpenChange={(isOpen) => {
             if (!isOpen) setSharedImage(null);
             setAddDialogOpen(isOpen);
         }}
-        onTicketAdded={onTicketAdded}
+        onCertificateAdded={onCertificateAdded}
         initialImage={sharedImage}
       />
         

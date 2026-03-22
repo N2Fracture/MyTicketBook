@@ -19,10 +19,10 @@ import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, X, Wifi
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { straightenCertificate } from '@/ai/flows/straighten-certificate';
 import { useToast } from '@/hooks/use-toast';
-import type { Certificate } from '@/lib/types';
+import type { Ticket as Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { addCertificate } from '@/lib/db';
+import { addTicket as addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
@@ -61,32 +61,6 @@ interface AddCertificateDialogProps {
   initialImage?: string | null;
 }
 
-const generatePdfThumbnailFallback = (): string => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 250;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.roundRect(160, 50, 80, 110, 8);
-    ctx.fill();
-    
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 24px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('PDF', 200, 110);
-    
-    ctx.font = '14px Inter, sans-serif';
-    ctx.fillText('Document', 200, 135);
-    
-    return canvas.toDataURL('image/png');
-};
-
 const getPdfPreview = async (dataUri: string): Promise<string> => {
   try {
     const loadingTask = pdfjs.getDocument(dataUri);
@@ -109,7 +83,7 @@ const getPdfPreview = async (dataUri: string): Promise<string> => {
     return canvas.toDataURL('image/webp', 0.8);
   } catch (e) {
     console.error('PDF rendering failed:', e);
-    return generatePdfThumbnailFallback();
+    return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
   }
 };
 
@@ -330,7 +304,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       const result = await straightenCertificate({ imageDataUri: rawImage });
       if (result.straightenedImageUrl) {
         setCapturedImage(result.straightenedImageUrl);
-        setRawImage(result.straightenedImageUrl); // Use the cleaner version as base for further actions if needed
+        setRawImage(result.straightenedImageUrl);
         toast({
           title: 'Auto-Straighten Complete',
           description: 'Document has been digitized and straightened.',
@@ -451,16 +425,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
                     <div className="flex flex-col items-center justify-center p-12 space-y-4 text-center">
-                        <div className="relative">
-                            <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="h-2 w-2 rounded-full bg-primary animate-ping" />
-                            </div>
-                        </div>
-                        <div>
-                            <p className="text-lg font-medium">{processingMessage}</p>
-                            <p className="text-sm text-muted-foreground mt-1">This may take a few seconds while we extract the text.</p>
-                        </div>
+                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                        <p className="text-lg font-medium">{processingMessage}</p>
                         <Button variant="outline" size="sm" onClick={() => handleManualFallback('Cancelled')}>
                             Skip and Enter Manually
                         </Button>
@@ -475,7 +441,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                   <FormItem>
                                       <FormLabel className="flex items-center"><Pencil className="mr-2 h-4 w-4"/> Certificate Title</FormLabel>
                                       <FormControl>
-                                          <Input placeholder="e.g., Site Safety Ticket" {...field} />
+                                          <Input placeholder="e.g., Site Safety Certificate" {...field} />
                                       </FormControl>
                                       <FormMessage />
                                   </FormItem>
@@ -576,13 +542,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                             </Button>
                         </div>
                         <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/*,application/pdf" className="hidden" />
-                        
-                        {typeof navigator !== 'undefined' && !navigator.onLine && (
-                            <div className="flex items-center justify-center gap-2 p-3 bg-muted rounded-md text-sm text-muted-foreground mt-4">
-                                <WifiOff size={16} />
-                                <span>You are currently offline. AI analysis is unavailable.</span>
-                            </div>
-                        )}
                     </div>
                 )}
                  {step === 'confirm' && capturedImage && (
@@ -596,9 +555,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         </div>
                       )}
                     </div>
-                    <DialogDescription>
-                      {rawImage?.startsWith('data:application/pdf') ? "PDF document detected. Ready to process." : "This is how your certificate will be stored."}
-                    </DialogDescription>
                     <div className="flex flex-wrap justify-end gap-2">
                       {!rawImage?.startsWith('data:application/pdf') && (
                         <>
@@ -617,7 +573,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       )}
                       <Button onClick={handleProcessImage} disabled={isStraightening}>
                         <Check className="mr-2 h-4 w-4" /> 
-                        {typeof navigator !== 'undefined' && !navigator.onLine ? 'Continue Manually' : 'Analyze & Save'}
+                        Analyze & Save
                       </Button>
                     </div>
                   </div>
@@ -668,12 +624,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 </Button>
                              </form>
                          </Form>
-                         <div className="relative py-2">
-                            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/5" /></div>
-                            <div className="relative flex justify-center text-xs uppercase">
-                                <span className="bg-background px-2 text-muted-foreground">Or</span>
-                            </div>
-                        </div>
                          <div className="grid grid-cols-2 gap-2">
                              <Button variant="secondary" onClick={() => { form.setValue('expiryDate', null); setStep('finalize'); }}>
                                 N/A (No Expiry)
