@@ -33,18 +33,22 @@ const straightenCertificateFlow = ai.defineFlow(
   },
   async (input): Promise<StraightenCertificateOutput> => {
     try {
-      const { media } = await ai.generate({
+      const response = await ai.generate({
         model: 'googleai/gemini-2.5-flash-image',
         prompt: [
           { media: { url: input.imageDataUri } },
-          { text: 'Identify the certificate or document in this photo. Generate a perfectly straightened, top-down, cropped digital version of it. Remove all background elements like desks, hands, or shadows. Ensure the text is clear, sharp, and perfectly aligned as if it were scanned.' },
+          { text: 'You are a professional document scanner. Identify the certificate or document in this photo. Generate a perfectly straightened, top-down, cropped digital version of it. Remove all background elements like desks, hands, or shadows. Correct the perspective so the document is perfectly rectangular and fills the frame. Ensure the text is clear, sharp, and perfectly aligned as if it were scanned by a high-end flatbed scanner.' },
         ],
         config: {
           responseModalities: ['TEXT', 'IMAGE'],
         },
       });
 
+      // Check for media in top-level or in message content parts
+      const media = response.media || response.message?.content.find(part => !!part.media)?.media;
+
       if (!media || !media.url) {
+        console.error('No media returned from AI:', response);
         return { error: 'The AI could not generate a straightened version of this image.' };
       }
 
