@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
-  title: 'The Cert Locker',
-  description: 'Your secure and simple certificate locker.',
+  title: 'My Ticket Book',
+  description: 'Your secure and simple digital ticket and certificate locker.',
   manifest: '/vault-v3.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/172554/FBBF24?text=CL',
+    apple: 'https://placehold.co/180x180/172554/FBBF24?text=TB',
   },
 };
 

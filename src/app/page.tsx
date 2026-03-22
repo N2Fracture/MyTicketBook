@@ -101,7 +101,7 @@ function HomePageContent() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load certificates from the database.',
+        description: 'Could not load tickets from the database.',
       });
     } finally {
       setIsLoading(false);
@@ -109,7 +109,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    console.log('The Cert Locker v3.0.0 (True Offline PWA)');
+    console.log('My Ticket Book v3.0.0 (True Offline PWA)');
     fetchCertificates();
   }, [fetchCertificates]);
   
@@ -178,7 +178,7 @@ function HomePageContent() {
     }
     
     const stripLeadingArticle = (title: string) => {
-        return title.replace(/^(A|An|The)\s+/i, '');
+        return title.replace(/^(A|An|The|My)\s+/i, '');
     };
 
     return results.sort((a, b) => {
@@ -315,9 +315,9 @@ function HomePageContent() {
                         </>
                     ) : (
                         <>
-                            <h3 className="text-xl font-medium text-foreground">No Certificates Found</h3>
+                            <h3 className="text-xl font-medium text-foreground">No Tickets Found</h3>
                             <p className="text-muted-foreground mt-2">
-                                Click the '+' button in the header to add your first certificate.
+                                Click the '+' button in the header to add your first ticket.
                             </p>
                         </>
                     )}

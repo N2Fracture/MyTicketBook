@@ -2,22 +2,22 @@ import { MetadataRoute } from 'next';
 
 export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
-    name: 'The Cert Locker',
-    short_name: 'Cert Locker',
-    description: 'Your secure and simple certificate locker.',
+    name: 'My Ticket Book',
+    short_name: 'Ticket Book',
+    description: 'Your secure and simple digital ticket and certificate locker.',
     start_url: '/',
     display: 'standalone',
     background_color: '#172554',
     theme_color: '#172554',
     icons: [
       {
-        src: 'https://placehold.co/192x192/172554/FBBF24?text=CL',
+        src: 'https://placehold.co/192x192/172554/FBBF24?text=TB',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any maskable',
       },
       {
-        src: 'https://placehold.co/512x512/172554/FBBF24?text=CL',
+        src: 'https://placehold.co/512x512/172554/FBBF24?text=TB',
         sizes: '512x512',
         type: 'image/png',
       },

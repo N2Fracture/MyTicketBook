@@ -61,9 +61,9 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
 
     if (Notification.permission === 'granted') {
         navigator.serviceWorker.ready.then(registration => {
-            registration.showNotification('The Cert Locker', {
+            registration.showNotification('My Ticket Book', {
                 body: 'Test notification: Your offline alerts are working!',
-                icon: 'https://placehold.co/192x192/172554/FBBF24?text=CL',
+                icon: 'https://placehold.co/192x192/172554/FBBF24?text=TB',
                 vibrate: [200, 100, 200],
                 tag: 'test-notification'
             });
@@ -116,17 +116,17 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About The Cert Locker">
+                <button className="flex items-center pl-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md" aria-label="About My Ticket Book">
                     <Logo className="h-8" />
                 </button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>About The Cert Locker</DialogTitle>
+                <DialogTitle>About My Ticket Book</DialogTitle>
               </DialogHeader>
               <div className="space-y-3 py-2 text-sm text-muted-foreground">
                 <p>
-                  <span className="font-semibold text-foreground">App Name:</span> The Cert Locker
+                  <span className="font-semibold text-foreground">App Name:</span> My Ticket Book
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Version:</span> v3.0.0 (True Offline PWA)
@@ -161,11 +161,11 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                               type="search"
                               inputMode="search"
                               enterKeyHint="search"
-                              placeholder="Search certificates..."
+                              placeholder="Search tickets..."
                               className="pl-10 h-10"
                               value={searchQuery}
                               onChange={e => setSearchQuery(e.target.value)}
-                              aria-label="Search certificates"
+                              aria-label="Search tickets"
                               autoFocus
                           />
                       </div>
@@ -193,10 +193,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
             variant="ghost" 
             className="h-full w-[70px] rounded-none flex-shrink-0 border-l transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10"
             onClick={onAddCertificate}
-            aria-label="Add Certificate"
+            aria-label="Add Ticket"
           >
             <Plus className="h-7 w-7" strokeWidth={2.5} />
-            <span className="sr-only">Add Certificate</span>
+            <span className="sr-only">Add Ticket</span>
           </Button>
         </div>
       </div>
