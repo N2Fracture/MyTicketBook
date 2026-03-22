@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Clock, AlertTriangle, ShieldCheck, HardHat, Maximize2 } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldCheck, HardHat, Maximize2, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
 import {
@@ -28,41 +27,43 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     setIsMounted(true);
   }, []);
 
-  const getExpiryInfo = (expiryDate: string | null | undefined): { text: string; status: 'warning' | 'critical' | 'safe' } | null => {
+  const getExpiryInfo = (expiryDate: string | null | undefined) => {
     if (!isValidDateString(expiryDate)) return null;
 
     const diffDays = getDaysUntilExpiry(expiryDate);
     if (diffDays === null) return null;
 
+    const formattedDate = getFormattedExpiryDate(expiryDate);
+    let relativeText = "";
+    let status: 'warning' | 'critical' | 'safe' = 'safe';
+
     if (diffDays < 0) {
-      return { text: 'Expired', status: 'critical' };
-    }
-    if (diffDays === 0) {
-      return { text: 'Expires today', status: 'critical' };
-    }
-    if (diffDays <= 7) {
-      return { text: `${diffDays}d`, status: 'critical' };
-    }
-    if (diffDays <= 30) {
-      return { text: `${diffDays}d`, status: 'warning' };
-    }
-    if (diffDays > 30) {
-      return { text: getFormattedExpiryDate(expiryDate), status: 'safe' };
+      relativeText = 'Expired';
+      status = 'critical';
+    } else if (diffDays === 0) {
+      relativeText = 'Expires Today';
+      status = 'critical';
+    } else if (diffDays <= 7) {
+      relativeText = `${diffDays} days left`;
+      status = 'critical';
+    } else if (diffDays <= 30) {
+      relativeText = `${diffDays} days left`;
+      status = 'warning';
+    } else {
+      relativeText = `${diffDays} days left`;
+      status = 'safe';
     }
     
-    return null;
+    return { formattedDate, relativeText, status };
   };
   
-  // Only calculate expiry info on the client to avoid hydration mismatch
   const expiryInfo = isMounted ? getExpiryInfo(certificate.expiryDate) : null;
 
   const expiryDisplay = {
-    warning: { icon: Clock, classes: 'bg-amber-500/20 text-amber-500 border-amber-500/30' },
-    critical: { icon: AlertTriangle, classes: 'bg-destructive/20 text-destructive border-destructive/30' },
-    safe: { icon: null, classes: 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30' },
+    warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-500' },
+    critical: { icon: AlertTriangle, classes: 'bg-destructive/10 text-destructive border-destructive/20' },
+    safe: { icon: CalendarDays, classes: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-500' },
   };
-
-  const ExpiryIcon = expiryInfo ? expiryDisplay[expiryInfo.status].icon : null;
 
   const handleThumbnailClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -129,22 +130,24 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
              <Maximize2 className="text-white h-6 w-6" />
           </div>
-          
-          {expiryInfo && (
-            <div className={cn(
-              "absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md",
-              expiryDisplay[expiryInfo.status].classes
-            )}>
-              {ExpiryIcon && <ExpiryIcon className="h-3 w-3 shrink-0" />}
-              <span>{expiryInfo.text}</span>
-            </div>
-          )}
         </div>
         
-        {certificate.notes && (
-             <p className="mt-3 text-[11px] text-muted-foreground line-clamp-2 italic leading-relaxed">
-                {certificate.notes}
-             </p>
+        {expiryInfo ? (
+            <div className={cn(
+              "mt-3 flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-semibold backdrop-blur-sm",
+              expiryDisplay[expiryInfo.status].classes
+            )}>
+              <div className="flex items-center gap-2">
+                {React.createElement(expiryDisplay[expiryInfo.status].icon, { className: "h-3.5 w-3.5" })}
+                <span>{expiryInfo.formattedDate}</span>
+              </div>
+              <span className="uppercase tracking-tighter opacity-80">{expiryInfo.relativeText}</span>
+            </div>
+        ) : (
+            <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-white/5 bg-white/[0.02] text-xs font-medium text-muted-foreground italic">
+                <CalendarDays className="h-3.5 w-3.5 opacity-50" />
+                <span>No Expiry Set</span>
+            </div>
         )}
       </div>
     </Card>
