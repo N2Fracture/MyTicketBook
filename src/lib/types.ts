@@ -1,4 +1,4 @@
-export type Certificate = {
+export type Ticket = {
   id: string;
   title: string;
   imageUrl: string;
