@@ -1,10 +1,12 @@
 
 const CACHE_NAME = 'ticket-book-v4';
+const OFFLINE_URL = '/offline';
+
 const ASSETS_TO_CACHE = [
   '/',
   '/offline',
-  '/vault-v3.webmanifest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
+  '/manifest.json',
+  'https://placehold.co/180x180/172554/FBBF24?text=TB'
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,9 +22,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
           }
         })
       );
@@ -32,23 +34,26 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return caches.match(OFFLINE_URL);
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((response) => {
-      return response || fetch(event.request).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('/offline') || caches.match('/');
-        }
-      });
+      return response || fetch(event.request);
     })
   );
 });
 
-// Handle Web Share Target
+// Share Target handling
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname === '/add-certificate' && event.request.method === 'POST') {
+  if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
     event.respondWith(
       (async () => {
         const formData = await event.request.formData();
@@ -56,8 +61,9 @@ self.addEventListener('fetch', (event) => {
         if (file) {
           const cache = await caches.open('shared-files-cache');
           await cache.put('/shared-image', new Response(file));
+          return Response.redirect('/?shared=true', 303);
         }
-        return Response.redirect('/?shared=true', 303);
+        return Response.redirect('/', 303);
       })()
     );
   }

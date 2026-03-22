@@ -13,5 +13,5 @@ export type Certificate = {
   pdfUrl?: string | null;
 };
 
-// Alias for backwards compatibility or terminology preference
+// Alias for backwards compatibility and terminology preference
 export type Ticket = Certificate;

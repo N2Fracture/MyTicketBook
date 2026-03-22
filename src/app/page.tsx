@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Certificate } from '@/lib/types';
-import { getAllTickets as getAllCertificates, initializeDb } from '@/lib/db';
+import { getAllCertificates, initializeDb } from '@/lib/db';
 import Header from '@/components/header';
 import CertificateCard from '@/components/certificate-card';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
@@ -97,7 +97,7 @@ function HomePageContent() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load certificates.',
+        description: 'Could not load vault.',
       });
     } finally {
       setIsLoading(false);

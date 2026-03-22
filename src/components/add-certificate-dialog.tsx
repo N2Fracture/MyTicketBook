@@ -11,28 +11,22 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Pencil, Upload, ArrowRight, X, Wand2 } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X, Wand2 } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { straightenCertificate } from '@/ai/flows/straighten-certificate';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { addTicket as addCertificate } from '@/lib/db';
+import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
 import * as pdfjs from 'pdfjs-dist';
-
-// Safe client-side worker initialization
-if (typeof window !== 'undefined') {
-  pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
-}
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -55,6 +49,7 @@ interface AddCertificateDialogProps {
 }
 
 const getPdfPreview = async (dataUri: string): Promise<string> => {
+  if (typeof window === 'undefined') return '';
   try {
     const loadingTask = pdfjs.getDocument(dataUri);
     const pdf = await loadingTask.promise;
@@ -94,6 +89,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     resolver: zodResolver(formSchema),
     defaultValues: { title: '', expiryDate: '', type: 'Certification', notes: '' },
   });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+       pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+    }
+  }, []);
 
   const resetAll = (closeDialog: boolean = true) => {
     setStep('method');
@@ -287,7 +288,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
           </DialogHeader>
         ) : (step !== 'scan' && step !== 'manual-crop') && (
             <DialogHeader className="p-6 pb-4 border-b shrink-0">
-              <DialogTitle>Add a New Certificate</DialogTitle>
+              <DialogTitle>Add Certificate</DialogTitle>
             </DialogHeader>
         )}
 

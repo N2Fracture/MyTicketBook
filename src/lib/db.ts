@@ -7,7 +7,7 @@ import { initialTickets } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const CERT_STORE = 'certificates';
-const DB_VERSION = 10; 
+const DB_VERSION = 11; 
 
 interface CertificateDB extends DBSchema {
   [CERT_STORE]: {
@@ -18,6 +18,9 @@ interface CertificateDB extends DBSchema {
 }
 
 async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
+  if (typeof window === 'undefined') {
+    throw new Error('IndexedDB is only available in the browser.');
+  }
   return openDB<CertificateDB>(DB_NAME, DB_VERSION, {
     upgrade(db, oldVersion, newVersion, transaction) {
       if (!db.objectStoreNames.contains(CERT_STORE)) {
@@ -30,6 +33,7 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
 }
 
 export async function initializeDb() {
+    if (typeof window === 'undefined') return;
     try {
         const db = await getDb();
         const count = await db.count(CERT_STORE);
@@ -43,34 +47,41 @@ export async function initializeDb() {
     }
 }
 
-export async function getAllTickets(): Promise<Certificate[]> {
+export async function getAllCertificates(): Promise<Certificate[]> {
     const db = await getDb();
     return await db.getAll(CERT_STORE);
 }
 
-export async function getTicket(id: string): Promise<Certificate | undefined> {
+// Aliases for terminology flexibility
+export const getAllTickets = getAllCertificates;
+
+export async function getCertificate(id: string): Promise<Certificate | undefined> {
     const db = await getDb();
     return await db.get(CERT_STORE, id);
 }
+export const getTicket = getCertificate;
 
-export async function addTicket(cert: Certificate): Promise<string> {
+export async function addCertificate(cert: Certificate): Promise<string> {
     const db = await getDb();
     await db.put(CERT_STORE, cert);
     return cert.id;
 }
+export const addTicket = addCertificate;
 
-export async function updateTicket(cert: Certificate): Promise<void> {
+export async function updateCertificate(cert: Certificate): Promise<void> {
     const db = await getDb();
     await db.put(CERT_STORE, cert);
 }
+export const updateTicket = updateCertificate;
 
-export async function deleteTicket(id: string): Promise<void> {
+export async function deleteCertificate(id: string): Promise<void> {
     const db = await getDb();
     await db.delete(CERT_STORE, id);
 }
+export const deleteTicket = deleteCertificate;
 
 export async function exportBackup(): Promise<string> {
-    const certs = await getAllTickets();
+    const certs = await getAllCertificates();
     const data = {
         version: '4.0.0',
         exportedAt: new Date().toISOString(),
