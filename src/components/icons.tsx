@@ -26,8 +26,8 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       </defs>
 
       <g filter="url(#logo-shadow)">
-        {/* Narrow Card Binder Icon - Shifted and refined */}
-        <g transform="translate(10, 10)">
+        {/* Narrow Card Binder Icon - Centered vertically with the text block */}
+        <g transform="translate(10, 15)">
             {/* Binder Body */}
             <rect x="0" y="0" width="55" height="90" rx="8" fill="url(#logo-gold-grad)" />
             
@@ -50,11 +50,12 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
             <rect x="52" y="38" width="4" height="14" rx="1.5" fill="#172554" opacity="0.3" />
         </g>
         
-        {/* Text - Larger and more spaced out */}
+        {/* Text Block - Aligned and balanced */}
         <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-gold-grad)">
-            <text x="85" y="35" fontSize="16" fontWeight="700" opacity="0.8" letterSpacing="0.2em">MY</text>
-            <text x="85" y="75" fontSize="42" fontWeight="900" letterSpacing="0.01em">TICKET</text>
-            <text x="85" y="108" fontSize="36" fontWeight="800" letterSpacing="0.05em">BOOK</text>
+            {/* "MY" is now much larger and serves as a lead-in */}
+            <text x="85" y="42" fontSize="24" fontWeight="800" opacity="0.9" letterSpacing="0.1em">MY</text>
+            <text x="85" y="80" fontSize="42" fontWeight="900" letterSpacing="0.01em">TICKET</text>
+            <text x="85" y="112" fontSize="36" fontWeight="800" letterSpacing="0.05em">BOOK</text>
         </g>
       </g>
     </svg>
