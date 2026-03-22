@@ -1,4 +1,3 @@
-
 'use client';
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
@@ -32,12 +31,17 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
   });
 }
 
+/**
+ * Initializes the IndexedDB database.
+ * If the database is empty, it attempts to seed it with initialTickets (currently empty).
+ */
 export async function initializeDb() {
     if (typeof window === 'undefined') return;
     try {
         const db = await getDb();
         const count = await db.count(CERT_STORE);
-        if (count === 0) {
+        // Only seed if the store is completely empty and there are tickets to seed
+        if (count === 0 && initialTickets.length > 0) {
             const tx = db.transaction(CERT_STORE, 'readwrite');
             await Promise.all(initialTickets.map(cert => tx.store.put(cert)));
             await tx.done;
