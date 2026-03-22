@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import type { Certificate } from '@/lib/types';
@@ -36,40 +36,43 @@ export default function CertificateDetailsPage() {
 
     const id = params.id as string;
 
-    const fetchCertificate = useCallback(async () => {
-        if (!id || id === 'undefined') return;
-        
-        try {
-            // NextJS useParams is already decoded
-            const found = await getCertificate(id);
-            
-            if (!isMounted.current) return;
-
-            if (found) {
-                setCertificate(found);
-            } else {
-                toast({ 
-                    variant: 'destructive', 
-                    title: 'Not Found', 
-                    description: 'This certificate could not be located in your vault.' 
-                });
-                router.push('/');
-            }
-        } catch (error) {
-            if (isMounted.current) {
-                console.error("Database read error:", error);
-                router.push('/');
-            }
-        }
-    }, [id, router, toast]);
-
     useEffect(() => {
-        isMounted.current = true;
+        let isCurrent = true;
+        const fetchCertificate = async () => {
+            if (!id || id === 'undefined') return;
+            
+            try {
+                const found = await getCertificate(id);
+                
+                if (!isCurrent) return;
+
+                if (found) {
+                    setCertificate(found);
+                } else {
+                    // Only toast if we are still on this route and didn't find the cert
+                    // This prevents ghost toasts when backing out
+                    if (window.location.pathname.includes(id)) {
+                        toast({ 
+                            variant: 'destructive', 
+                            title: 'Not Found', 
+                            description: 'This certificate could not be located in your vault.' 
+                        });
+                        router.replace('/');
+                    }
+                }
+            } catch (error) {
+                if (isCurrent) {
+                    console.error("Database read error:", error);
+                    router.replace('/');
+                }
+            }
+        };
+
         fetchCertificate();
         return () => {
-            isMounted.current = false;
+            isCurrent = false;
         };
-    }, [fetchCertificate]);
+    }, [id, router, toast]);
 
     const handleUpdate = async (updated: Certificate) => {
         try {
