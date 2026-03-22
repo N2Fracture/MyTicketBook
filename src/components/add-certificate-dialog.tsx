@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -248,8 +247,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText || !rawImage) return;
     
-    // Secure random ID generation
-    const id = typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID 
+    // Secure random ID generation with fallback
+    const id = (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID)
       ? window.crypto.randomUUID() 
       : Math.random().toString(36).substring(2) + Date.now().toString(36);
 
@@ -258,7 +257,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
       id,
       title: values.title,
       imageUrl: capturedImage,
-      imageHint: 'scanned certificate',
+      imageHint: 'scanned document',
       extractedText,
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
@@ -322,15 +321,25 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     <Form {...form}>
                         <form id="add-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4">
                             <FormField control={form.control} name="title" render={({ field }) => (
-                                <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="e.g., Site Safety Certificate" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Name</FormLabel><FormControl><Input placeholder="e.g., Fall Protection" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="type" render={({ field }) => (
-                                <FormItem className="space-y-3"><FormLabel>Type</FormLabel><FormControl>
+                                <FormItem className="space-y-3">
+                                  <FormLabel>Category</FormLabel>
+                                  <FormControl>
                                     <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
-                                      <FormItem className="flex items-center space-x-3 space-y-0"><FormControl><RadioGroupItem value="Certification" /></FormControl><FormLabel className="font-normal">Certification</FormLabel></FormItem>
-                                      <FormItem className="flex items-center space-x-3 space-y-0"><FormControl><RadioGroupItem value="Orientation" /></FormControl><FormLabel className="font-normal">Orientation</FormLabel></FormItem>
+                                      <FormItem className="flex items-center space-x-3 space-y-0">
+                                        <FormControl><RadioGroupItem value="Certification" /></FormControl>
+                                        <FormLabel className="font-normal">Certification</FormLabel>
+                                      </FormItem>
+                                      <FormItem className="flex items-center space-x-3 space-y-0">
+                                        <FormControl><RadioGroupItem value="Orientation" /></FormControl>
+                                        <FormLabel className="font-normal">Orientation</FormLabel>
+                                      </FormItem>
                                     </RadioGroup>
-                                </FormControl><FormMessage /></FormItem>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
                             )} />
                              <FormField control={form.control} name="expiryDate" render={({ field }) => (
                                 <FormItem className="flex flex-col"><FormLabel>Expiry Date (Optional)</FormLabel><FormControl><Input placeholder="DD / MM / YYYY" inputMode="numeric" {...field} value={field.value ?? ''} onChange={(e) => {
@@ -342,7 +351,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                                 }} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="notes" render={({ field }) => (
-                                <FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Phone, URL, ID#, etc." className="min-h-[60px]" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="e.g., Company, ID#, Phone" className="min-h-[60px]" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </form>
                     </Form>

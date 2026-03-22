@@ -96,11 +96,11 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
         <div className="flex-1 overflow-y-auto">
           <form id="edit-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
               <div className="space-y-4">
-                <FormLabel className="text-base">Certificate Image</FormLabel>
+                <FormLabel className="text-base">Document Image</FormLabel>
                 <div className="relative aspect-[1.6/1] w-full rounded-lg overflow-hidden border bg-slate-900 group">
                   <Image 
                     src={form.watch('imageUrl')} 
-                    alt="Current certificate" 
+                    alt="Current document" 
                     fill 
                     className="object-contain" 
                   />
@@ -122,43 +122,38 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                 name="title"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-base">
-                          Certificate Title
-                        </FormLabel>
+                        <FormLabel className="text-base">Name</FormLabel>
                         <FormControl>
-                            <Input className="text-base" placeholder="e.g., Site Safety Ticket" {...field} />
+                            <Input className="text-base" placeholder="e.g., Fall Protection" {...field} />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="type"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel>Type</FormLabel>
+                    <FormLabel>Category</FormLabel>
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="flex space-x-4"
+                        className="flex flex-col space-y-1"
                       >
-                        <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="Certification" />
                           </FormControl>
-                          <FormLabel className="font-normal">
-                            Certification
-                          </FormLabel>
+                          <FormLabel className="font-normal">Certification</FormLabel>
                         </FormItem>
-                        <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="Orientation" />
                           </FormControl>
-                          <FormLabel className="font-normal">
-                            Orientation
-                          </Label>
+                          <FormLabel className="font-normal">Orientation</FormLabel>
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
@@ -166,6 +161,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                   </FormItem>
                 )}
               />
+
               <FormField
                   control={form.control}
                   name="expiryDate"
@@ -207,7 +203,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                         <FormLabel className="text-base">Notes</FormLabel>
                         <FormControl>
                             <Textarea
-                              placeholder="e.g., Company: ACME Inc., Phone: 555-1234"
+                              placeholder="e.g., Company, Phone, ID#"
                               className="min-h-[80px] resize-y"
                               {...field}
                               value={field.value ?? ''}

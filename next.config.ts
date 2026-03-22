@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
-  allowedDevOrigins: ["https://*.cloudworkstations.dev"],
+  allowedDevOrigins: [
+    "https://*.cloudworkstations.dev",
+    "https://*.googleusercontent.com"
+  ],
   typescript: {
     ignoreBuildErrors: true,
   },
