@@ -65,7 +65,7 @@ function HomePageContent() {
 
     const checkSharedImage = async () => {
         try {
-            if (!('caches' in window)) return;
+            if (typeof window === 'undefined' || !('caches' in window)) return;
             const cache = await caches.open('shared-files-cache');
             const response = await cache.match('/shared-image');
             if (response) {
@@ -97,7 +97,7 @@ function HomePageContent() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load vault.',
+        description: 'Could not load your vault.',
       });
     } finally {
       setIsLoading(false);
@@ -245,8 +245,8 @@ function HomePageContent() {
                         </>
                     ) : (
                         <>
-                            <h3 className="text-xl font-medium">No Certificates Found</h3>
-                            <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate.</p>
+                            <h3 className="text-xl font-medium">Your Vault is Empty</h3>
+                            <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate or orientation.</p>
                         </>
                     )}
                 </div>

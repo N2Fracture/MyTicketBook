@@ -2,17 +2,16 @@
 const CACHE_NAME = 'ticket-book-v4';
 const OFFLINE_URL = '/offline';
 
-const ASSETS_TO_CACHE = [
+const STATIC_ASSETS = [
   '/',
   '/offline',
-  '/manifest.json',
-  'https://placehold.co/180x180/172554/FBBF24?text=TB'
+  '/vault-v3.webmanifest',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      return cache.addAll(STATIC_ASSETS);
     })
   );
   self.skipWaiting();
@@ -22,11 +21,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
+        cacheNames.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
       );
     })
   );
@@ -50,21 +45,9 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Share Target handling
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
-    event.respondWith(
-      (async () => {
-        const formData = await event.request.formData();
-        const file = formData.get('file');
-        if (file) {
-          const cache = await caches.open('shared-files-cache');
-          await cache.put('/shared-image', new Response(file));
-          return Response.redirect('/?shared=true', 303);
-        }
-        return Response.redirect('/', 303);
-      })()
-    );
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'check-expirations') {
+    // Placeholder for background expiration checks
+    console.log('Background expiration check triggered');
   }
 });

@@ -26,7 +26,30 @@ import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
-import * as pdfjs from 'pdfjs-dist';
+
+// Dynamic import for PDF processing to prevent SSR errors
+const getPdfPreview = async (dataUri: string): Promise<string> => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const pdfjs = await import('pdfjs-dist');
+    pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+    
+    const loadingTask = pdfjs.getDocument(dataUri);
+    const pdf = await loadingTask.promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 1.5 });
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas context failed');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+    return canvas.toDataURL('image/webp', 0.8);
+  } catch (e) {
+    console.error('PDF preview error:', e);
+    return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  }
+};
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -47,25 +70,6 @@ interface AddCertificateDialogProps {
   onCertificateAdded: () => void;
   initialImage?: string | null;
 }
-
-const getPdfPreview = async (dataUri: string): Promise<string> => {
-  if (typeof window === 'undefined') return '';
-  try {
-    const loadingTask = pdfjs.getDocument(dataUri);
-    const pdf = await loadingTask.promise;
-    const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 1.5 });
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas context failed');
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
-    await page.render({ canvasContext: context, viewport: viewport }).promise;
-    return canvas.toDataURL('image/webp', 0.8);
-  } catch (e) {
-    return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-  }
-};
 
 export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'manual-crop' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
@@ -89,12 +93,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     resolver: zodResolver(formSchema),
     defaultValues: { title: '', expiryDate: '', type: 'Certification', notes: '' },
   });
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-       pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
-    }
-  }, []);
 
   const resetAll = (closeDialog: boolean = true) => {
     setStep('method');
@@ -249,9 +247,15 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText || !rawImage) return;
+    
+    // Secure random ID generation
+    const id = typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID 
+      ? window.crypto.randomUUID() 
+      : Math.random().toString(36).substring(2) + Date.now().toString(36);
+
     const isPdf = rawImage.startsWith('data:application/pdf');
     const newCert: Certificate = {
-      id: crypto.randomUUID(),
+      id,
       title: values.title,
       imageUrl: capturedImage,
       imageHint: 'scanned certificate',
@@ -359,7 +363,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 )}
                  {step === 'confirm' && capturedImage && (
                   <div className="space-y-4">
-                    <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-900">
+                    <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-950">
                       <Image src={capturedImage} alt="Preview" fill className="object-contain" />
                       {isStraightening && <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20"><Loader2 className="h-10 w-10 animate-spin text-white" /></div>}
                     </div>
@@ -376,7 +380,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 )}
                 {step === 'confirm-expiry' && capturedImage && (
                     <div className="space-y-4">
-                         <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-900">
+                         <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-950">
                           <Image src={capturedImage} alt="Preview" fill className="object-contain" />
                         </div>
                          <Form {...form}>
