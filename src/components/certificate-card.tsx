@@ -132,7 +132,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
           </div>
         </div>
         
-        {expiryInfo ? (
+        {isMounted && expiryInfo ? (
             <div className={cn(
               "mt-3 flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-semibold backdrop-blur-sm",
               expiryDisplay[expiryInfo.status].classes
@@ -143,11 +143,13 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
               </div>
               <span className="uppercase tracking-tighter opacity-80">{expiryInfo.relativeText}</span>
             </div>
-        ) : (
+        ) : isMounted ? (
             <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-white/5 bg-white/[0.02] text-xs font-medium text-muted-foreground italic">
                 <CalendarDays className="h-3.5 w-3.5 opacity-50" />
                 <span>No Expiry Set</span>
             </div>
+        ) : (
+            <div className="mt-3 h-8 bg-muted animate-pulse rounded-lg" />
         )}
       </div>
     </Card>

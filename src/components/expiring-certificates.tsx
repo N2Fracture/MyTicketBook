@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Certificate } from '@/lib/types';
 import { BellRing, Clock, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
@@ -20,31 +19,30 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         setIsMounted(true);
     }, []);
 
-    if (!isMounted) return null;
+    const { expiringWithin7Days, expiringWithin30Days } = useMemo(() => {
+        if (!isMounted) return { expiringWithin7Days: [], expiringWithin30Days: [] };
 
-    const expiringSoon = certificates
-        .filter(c => {
-            const days = getDaysUntilExpiry(c.expiryDate);
-            return days !== null && days >= 0 && days <= 30;
-        })
-        .sort((a, b) => {
-            const daysA = getDaysUntilExpiry(a.expiryDate);
-            const daysB = getDaysUntilExpiry(b.expiryDate);
-            if (daysA === null) return 1;
-            if (daysB === null) return -1;
-            return daysA - daysB;
-        });
+        const expiringSoon = certificates
+            .filter(c => {
+                const days = getDaysUntilExpiry(c.expiryDate);
+                return days !== null && days >= 0 && days <= 30;
+            })
+            .sort((a, b) => {
+                const daysA = getDaysUntilExpiry(a.expiryDate);
+                const daysB = getDaysUntilExpiry(b.expiryDate);
+                return (daysA || 0) - (daysB || 0);
+            });
 
-    const expiringWithin7Days = expiringSoon.filter(c => {
-        const days = getDaysUntilExpiry(c.expiryDate!);
-        return days !== null && days <= 7;
-    });
-    const expiringWithin30Days = expiringSoon.filter(c => {
-        const days = getDaysUntilExpiry(c.expiryDate!);
-        return days !== null && days > 7 && days <= 30;
-    });
+        return {
+            expiringWithin7Days: expiringSoon.filter(c => (getDaysUntilExpiry(c.expiryDate!) || 0) <= 7),
+            expiringWithin30Days: expiringSoon.filter(c => {
+                const days = getDaysUntilExpiry(c.expiryDate!);
+                return days !== null && days > 7 && days <= 30;
+            }),
+        };
+    }, [certificates, isMounted]);
 
-    if (expiringSoon.length === 0) {
+    if (!isMounted || (expiringWithin7Days.length === 0 && expiringWithin30Days.length === 0)) {
         return null;
     }
 
@@ -53,9 +51,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         if (days === null) return null;
         
         const isCritical = days <= 7;
-        const expiryClasses = isCritical
-            ? 'text-destructive'
-            : 'text-warning';
+        const expiryClasses = isCritical ? 'text-destructive' : 'text-warning';
         const Icon = isCritical ? AlertTriangle : Clock;
 
         return (
