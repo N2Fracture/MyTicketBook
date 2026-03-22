@@ -2,7 +2,6 @@
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import type { Certificate } from './types';
-import { initialTickets } from './data';
 
 const DB_NAME = 'certificate-vault-db';
 const CERT_STORE = 'certificates';
@@ -33,19 +32,11 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
 
 /**
  * Initializes the IndexedDB database.
- * If the database is empty, it attempts to seed it with initialTickets (currently empty).
  */
 export async function initializeDb() {
     if (typeof window === 'undefined') return;
     try {
-        const db = await getDb();
-        const count = await db.count(CERT_STORE);
-        // Only seed if the store is completely empty and there are tickets to seed
-        if (count === 0 && initialTickets.length > 0) {
-            const tx = db.transaction(CERT_STORE, 'readwrite');
-            await Promise.all(initialTickets.map(cert => tx.store.put(cert)));
-            await tx.done;
-        }
+        await getDb();
     } catch (e) {
         console.error('Database initialization failed', e);
     }
@@ -56,38 +47,31 @@ export async function getAllCertificates(): Promise<Certificate[]> {
     return await db.getAll(CERT_STORE);
 }
 
-// Aliases for terminology flexibility
-export const getAllTickets = getAllCertificates;
-
 export async function getCertificate(id: string): Promise<Certificate | undefined> {
     const db = await getDb();
     return await db.get(CERT_STORE, id);
 }
-export const getTicket = getCertificate;
 
 export async function addCertificate(cert: Certificate): Promise<string> {
     const db = await getDb();
     await db.put(CERT_STORE, cert);
     return cert.id;
 }
-export const addTicket = addCertificate;
 
 export async function updateCertificate(cert: Certificate): Promise<void> {
     const db = await getDb();
     await db.put(CERT_STORE, cert);
 }
-export const updateTicket = updateCertificate;
 
 export async function deleteCertificate(id: string): Promise<void> {
     const db = await getDb();
     await db.delete(CERT_STORE, id);
 }
-export const deleteTicket = deleteCertificate;
 
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
-        version: '4.0.0',
+        version: '4.1.0',
         exportedAt: new Date().toISOString(),
         certificates: certs,
     };
@@ -97,7 +81,7 @@ export async function exportBackup(): Promise<string> {
 export async function importBackup(jsonString: string): Promise<{ imported: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
-        const certsToImport = data.certificates || data.tickets; 
+        const certsToImport = data.certificates || data.tickets || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {
             throw new Error('Invalid backup file format.');
@@ -110,8 +94,11 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
 
         for (const cert of certsToImport) {
             try {
-                await tx.store.put(cert);
-                imported++;
+                // Ensure ID is present
+                if (cert.id) {
+                    await tx.store.put(cert);
+                    imported++;
+                }
             } catch (e) {
                 errors++;
             }

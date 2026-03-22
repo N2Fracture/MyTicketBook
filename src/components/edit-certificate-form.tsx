@@ -8,11 +8,11 @@ import type { Certificate } from '@/lib/types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Textarea } from './ui/textarea';
-import { Button } from './ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 import { Crop } from 'lucide-react';
 import Image from 'next/image';
-import { Dialog, DialogContent } from './ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import ImageManualCropper from './image-manual-cropper';
 
 const formSchema = z.object({
@@ -59,8 +59,9 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
   useEffect(() => {
     let formattedExpiryDate = '';
     if (certificate.expiryDate) { // YYYY-MM-DD
-        const [year, month, day] = certificate.expiryDate.split('-');
-        if (year && month && day) {
+        const parts = certificate.expiryDate.split('-');
+        if (parts.length === 3) {
+            const [year, month, day] = parts;
             formattedExpiryDate = `${day}/${month}/${year}`;
         }
     }
@@ -96,11 +97,11 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
         <div className="flex-1 overflow-y-auto">
           <form id="edit-cert-form" onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
               <div className="space-y-4">
-                <FormLabel className="text-base">Document Image</FormLabel>
+                <FormLabel className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Document Image</FormLabel>
                 <div className="relative aspect-[1.6/1] w-full rounded-lg overflow-hidden border bg-slate-900 group">
                   <Image 
                     src={form.watch('imageUrl')} 
-                    alt="Current document" 
+                    alt="Current certificate" 
                     fill 
                     className="object-contain" 
                   />
@@ -122,9 +123,9 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                 name="title"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-base">Name</FormLabel>
+                        <FormLabel>Certificate Name</FormLabel>
                         <FormControl>
-                            <Input className="text-base" placeholder="e.g., Fall Protection" {...field} />
+                            <Input placeholder="e.g., Fall Protection" {...field} />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -141,7 +142,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="flex flex-col space-y-1"
+                        className="flex flex-col space-y-2"
                       >
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
@@ -167,7 +168,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                   name="expiryDate"
                   render={({ field }) => (
                       <FormItem className="flex flex-col">
-                      <FormLabel className="text-base">Expiry Date (Optional)</FormLabel>
+                      <FormLabel>Expiry Date (Optional)</FormLabel>
                       <FormControl>
                           <Input
                               placeholder="DD / MM / YYYY"
@@ -200,11 +201,11 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                 name="notes"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-base">Notes</FormLabel>
+                        <FormLabel>Notes</FormLabel>
                         <FormControl>
                             <Textarea
                               placeholder="e.g., Company, Phone, ID#"
-                              className="min-h-[80px] resize-y"
+                              className="min-h-[100px] resize-none"
                               {...field}
                               value={field.value ?? ''}
                             />

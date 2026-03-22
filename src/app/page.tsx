@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
@@ -222,7 +221,7 @@ function HomePageContent() {
                                         exit={{ opacity: 0, scale: 0.9 }}
                                         transition={{ duration: 0.3, delay: index * 0.05 }}
                                     >
-                                        <Link href={`/certificate/${encodeURIComponent(cert.id)}`} className="block group">
+                                        <Link href={`/certificate/${cert.id}`} className="block group">
                                             <CertificateCard 
                                                 certificate={cert} 
                                                 onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
