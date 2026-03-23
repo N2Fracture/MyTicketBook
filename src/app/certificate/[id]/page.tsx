@@ -3,12 +3,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import type { Certificate } from '@/lib/types';
 import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, Pin, PinOff, FileText } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff, FileText, Loader2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import EditCertificateForm from '@/components/edit-certificate-form';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +23,17 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { getFormattedExpiryDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+
+// Dynamically import the edit form to significantly speed up initial page load
+const EditCertificateForm = dynamic(() => import('@/components/edit-certificate-form'), {
+  loading: () => (
+    <div className="flex flex-col items-center justify-center p-12 space-y-4">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <p className="text-sm text-muted-foreground">Loading editor...</p>
+    </div>
+  ),
+  ssr: false,
+});
 
 export default function CertificateDetailsPage() {
     const [certificate, setCertificate] = useState<Certificate | null>(null);
@@ -46,14 +57,13 @@ export default function CertificateDetailsPage() {
                 if (found) {
                     setCertificate(found);
                 } else {
-                    if (window.location.pathname.includes(`/certificate/${id}`)) {
-                        toast({ 
-                            variant: 'destructive', 
-                            title: 'Not Found', 
-                            description: 'This certificate could not be located in your book.' 
-                        });
-                        router.replace('/');
-                    }
+                    // Only redirect if we're sure it's missing
+                    toast({ 
+                        variant: 'destructive', 
+                        title: 'Not Found', 
+                        description: 'This certificate could not be located in your book.' 
+                    });
+                    router.replace('/');
                 }
             } catch (error) {
                 if (isCurrent) {
@@ -111,7 +121,12 @@ export default function CertificateDetailsPage() {
     };
 
     if (!certificate) {
-        return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+        return (
+            <div className="flex flex-col items-center justify-center min-h-screen space-y-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary/20" />
+                <p className="text-muted-foreground animate-pulse">Opening Book...</p>
+            </div>
+        );
     }
 
     return (
