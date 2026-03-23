@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload, Info } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload, Info, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { exportBackup, importBackup } from '@/lib/db';
@@ -123,10 +123,20 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-6 py-4">
-                <div className="space-y-2">
+                <div className="space-y-4">
                     <p className="text-sm leading-relaxed">
                         Store, search, and present your job site certificates and orientations offline. Designed for field use with instant-on performance.
                     </p>
+                    
+                    <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-2">
+                        <div className="flex items-center gap-2 text-primary">
+                            <ShieldCheck className="h-4 w-4" />
+                            <h5 className="text-[11px] font-bold uppercase tracking-wider">Privacy & Infrastructure</h5>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-normal">
+                            All your data is stored locally in your browser (IndexedDB). This means zero database costs and total privacy. AI analysis uses Gemini 1.5 Flash, optimized for speed and low cost.
+                        </p>
+                    </div>
                 </div>
                 
                 <div className="pt-6 border-t space-y-4">
