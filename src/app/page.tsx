@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense, useLayoutEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Certificate } from '@/lib/types';
 import { getAllCertificates, initializeDb } from '@/lib/db';
@@ -17,6 +17,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
 import { SearchX } from 'lucide-react';
+
+// Persistent cache to prevent "flash" during session navigation
+let cachedCertificates: Certificate[] | null = null;
 
 function CertificateCardSkeleton() {
   return (
@@ -38,8 +41,8 @@ function CertificateCardSkeleton() {
 }
 
 function HomePageContent() {
-  const [certificates, setCertificates] = useState<Certificate[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [certificates, setCertificates] = useState<Certificate[]>(cachedCertificates || []);
+  const [isLoading, setIsLoading] = useState(!cachedCertificates);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
@@ -49,6 +52,26 @@ function HomePageContent() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  // Restore scroll position after data is rendered
+  useLayoutEffect(() => {
+    if (!isLoading && certificates.length > 0) {
+      const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
+      if (savedScroll) {
+        window.scrollTo(0, parseInt(savedScroll, 10));
+      }
+    }
+  }, [isLoading, certificates.length]);
+
+  // Save scroll position when navigating away or scrolling
+  useEffect(() => {
+    const handleScroll = () => {
+      sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
       const timer = setTimeout(() => {
@@ -86,11 +109,16 @@ function HomePageContent() {
   }, [searchParams, router]);
 
   const fetchCertificates = useCallback(async () => {
-    setIsLoading(true);
+    // Only show loading if we have NO cached data
+    if (!cachedCertificates) {
+        setIsLoading(true);
+    }
+
     try {
       await initializeDb();
       const fetched = await getAllCertificates();
       setCertificates(fetched);
+      cachedCertificates = fetched; // Update cache
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -109,6 +137,8 @@ function HomePageContent() {
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
+    // When adding a new one, we usually want to be at the top
+    sessionStorage.removeItem('dashboard-scroll-pos');
     window.scrollTo(0, 0);
   };
     
@@ -187,7 +217,7 @@ function HomePageContent() {
           {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
           <div className="space-y-8">
-            {isLoading ? (
+            {isLoading && certificates.length === 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <CertificateCardSkeleton />
                     <CertificateCardSkeleton />
@@ -206,15 +236,15 @@ function HomePageContent() {
                                 </div>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                <AnimatePresence>
+                                <AnimatePresence initial={false}>
                                     {groupCerts.map((cert, index) => (
                                     <motion.div
                                         key={cert.id}
                                         layout
-                                        initial={{ opacity: 0, y: 20 }}
+                                        initial={isLoading ? { opacity: 0, y: 20 } : false}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, scale: 0.9 }}
-                                        transition={{ duration: 0.3, delay: index * 0.05 }}
+                                        transition={{ duration: 0.3, delay: isLoading ? index * 0.05 : 0 }}
                                     >
                                         <Link href={`/certificate/${cert.id}`} className="block group">
                                             <CertificateCard certificate={cert} />
@@ -226,7 +256,7 @@ function HomePageContent() {
                         </section>
                     )
                 ))
-            ) : (
+            ) : !isLoading && (
                 <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm border border-white/5">
                     {searchQuery ? (
                         <>
