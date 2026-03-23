@@ -89,6 +89,7 @@ export async function exportBackup(): Promise<string> {
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
+        // Normalize property names to handle various backup versions
         const certsToImport = data.certificates || data.tickets || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {

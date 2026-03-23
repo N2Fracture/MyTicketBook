@@ -51,6 +51,34 @@ function HomePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   
+  // Handle Lightbox History for Android Back Gesture
+  useEffect(() => {
+    const handlePopState = () => {
+      setZoomedImage(null);
+    };
+
+    if (zoomedImage) {
+      window.addEventListener('popstate', handlePopState);
+    }
+    
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [zoomedImage]);
+
+  const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
+    window.history.pushState({ lightbox: true }, '');
+    setZoomedImage(image);
+  };
+
+  const handleZoomClose = () => {
+    if (window.history.state?.lightbox) {
+      window.history.back();
+    } else {
+      setZoomedImage(null);
+    }
+  };
+
   useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
@@ -113,10 +141,6 @@ function HomePageContent() {
     window.scrollTo(0, 0);
   };
     
-  const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
-    setZoomedImage(image);
-  };
-
   const filteredAndSortedCertificates = useMemo(() => {
     let results: Certificate[];
 
@@ -264,7 +288,7 @@ function HomePageContent() {
       />
         
       {zoomedImage && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={() => setZoomedImage(null)}>
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={handleZoomClose}>
             <div className="relative w-full h-full flex items-center justify-center">
                 <Image
                     src={zoomedImage.src}
@@ -276,7 +300,7 @@ function HomePageContent() {
                     priority
                 />
             </div>
-             <Button variant="ghost" size="icon" className="absolute top-4 right-4 bg-black/50 text-white rounded-full h-12 w-12" onClick={() => setZoomedImage(null)}>
+             <Button variant="ghost" size="icon" className="absolute top-4 right-4 bg-black/50 text-white rounded-full h-12 w-12" onClick={handleZoomClose}>
                 <X />
                 <span className="sr-only">Close</span>
             </Button>
