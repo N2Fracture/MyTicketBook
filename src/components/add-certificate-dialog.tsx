@@ -14,9 +14,8 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X, Wand2 } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
-import { straightenCertificate } from '@/ai/flows/straighten-certificate';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
@@ -73,7 +72,6 @@ interface AddCertificateDialogProps {
 export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, initialImage }: AddCertificateDialogProps) {
   const [step, setStep] = useState<'method' | 'scan' | 'manual-crop' | 'confirm' | 'confirm-expiry' | 'finalize'>('method');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isStraightening, setIsStraightening] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
   const [rawImage, setRawImage] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -227,23 +225,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
 
-  const handleAutoStraighten = async () => {
-    if (!rawImage || rawImage.startsWith('data:application/pdf')) return;
-    setIsStraightening(true);
-    try {
-      const result = await straightenCertificate({ imageDataUri: rawImage });
-      if (result.straightenedImageUrl) {
-        setCapturedImage(result.straightenedImageUrl);
-        setRawImage(result.straightenedImageUrl);
-        toast({ title: 'Straighten Complete' });
-      }
-    } catch (e) {
-        toast({ variant: 'destructive', title: 'Straighten Failed' });
-    } finally {
-      setIsStraightening(false);
-    }
-  };
-
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText || !rawImage) return;
     
@@ -374,16 +355,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                   <div className="space-y-4">
                     <div className="relative aspect-[1.6/1] w-full border rounded-md overflow-hidden bg-slate-950">
                       <Image src={capturedImage} alt="Preview" fill className="object-contain" />
-                      {isStraightening && <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20"><Loader2 className="h-10 w-10 animate-spin text-white" /></div>}
                     </div>
                     <div className="flex flex-wrap justify-end gap-2">
                       {!rawImage?.startsWith('data:application/pdf') && (
-                        <>
-                          <Button variant="secondary" onClick={handleAutoStraighten} disabled={isStraightening}><Wand2 className="mr-2 h-4 w-4" />Auto-Straighten</Button>
-                          <Button variant="outline" onClick={() => setStep('manual-crop')} disabled={isStraightening}><RefreshCcw className="mr-2 h-4 w-4" />Recrop</Button>
-                        </>
+                        <Button variant="outline" onClick={() => setStep('manual-crop')}><RefreshCcw className="mr-2 h-4 w-4" />Recrop</Button>
                       )}
-                      <Button onClick={handleProcessImage} disabled={isStraightening}><Check className="mr-2 h-4 w-4" />Analyze & Save</Button>
+                      <Button onClick={handleProcessImage}><Check className="mr-2 h-4 w-4" />Analyze & Save</Button>
                     </div>
                   </div>
                 )}
