@@ -9,10 +9,10 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       {...props}
     >
       <defs>
-        <linearGradient id="logo-cyan-grad" x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0%" stopColor="#CFFAFE" />
-          <stop offset="60%" stopColor="#06B6D4" />
-          <stop offset="100%" stopColor="#0891B2" />
+        <linearGradient id="logo-orange-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stopColor="#FFEDD5" />
+          <stop offset="60%" stopColor="#F97316" />
+          <stop offset="100%" stopColor="#EA580C" />
         </linearGradient>
         <filter id="logo-shadow" x="-10%" y="-10%" width="120%" height="120%">
           <feDropShadow
@@ -27,7 +27,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
 
       <g filter="url(#logo-shadow)">
         <g transform="translate(10, 15)">
-            <rect x="0" y="0" width="55" height="90" rx="8" fill="url(#logo-cyan-grad)" />
+            <rect x="0" y="0" width="55" height="90" rx="8" fill="url(#logo-orange-grad)" />
             <rect x="0" y="0" width="10" height="90" rx="2" fill="#192435" opacity="0.3" />
             <g opacity="0.6">
                 <path d="M15 20H48C49.1 20 50 20.9 50 22V35C50 36.1 49.1 37 48 37H15C13.9 37 13 36.1 13 35V22C13 20.9 13.9 20 15 20Z" fill="#192435" />
@@ -40,7 +40,7 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
             <rect x="52" y="38" width="4" height="14" rx="1.5" fill="#192435" opacity="0.4" />
         </g>
         
-        <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-cyan-grad)">
+        <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-orange-grad)">
             <text x="105" y="42" fontSize="34" fontWeight="900" opacity="0.95" letterSpacing="0.08em">MY</text>
             <text x="105" y="78" fontSize="44" fontWeight="900" letterSpacing="0.02em">TICKET</text>
             <text x="105" y="105" fontSize="36" fontWeight="800" letterSpacing="0.08em">BOOK</text>
