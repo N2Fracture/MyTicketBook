@@ -97,15 +97,18 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     defaultValues: { title: '', expiryDate: '', type: 'Certification', notes: '' },
   });
 
-  const resetAll = (closeDialog: boolean = true) => {
+  const resetAll = useCallback((closeDialog: boolean = true) => {
     setStep('method');
     setIsProcessing(false);
+    setIsFileReading(false);
     setRawImage(null);
     setCapturedImage(null);
     setExtractedText(null);
     form.reset();
-    if (closeDialog) onOpenChange(false);
-  };
+    if (closeDialog) {
+        onOpenChange(false);
+    }
+  }, [form, onOpenChange]);
   
   const requestSensorPermission = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && 'requestPermission' in DeviceOrientationEvent) {
@@ -292,7 +295,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const isLevel = Math.abs(pitch) < 3 && Math.abs(roll) < 3;
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && resetAll(false)}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+        if (!isOpen) {
+            resetAll(true);
+        }
+    }}>
       <DialogContent className={cn(
           "sm:max-w-xl max-h-[90vh] p-0 flex flex-col overflow-hidden", 
           (step === 'scan' || step === 'manual-crop') && 'sm:max-w-5xl w-full h-[85vh] sm:h-[90vh]'
@@ -315,7 +322,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 
                 {showFlash && <div className="absolute inset-0 z-50 bg-white" />}
                 
-                {/* Spirit Level Bubble - Centered prominently */}
+                {/* Spirit Level Bubble */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
                     <div className={cn(
                         "relative w-24 h-24 border-2 rounded-full transition-colors duration-300",
@@ -355,7 +362,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                         variant="ghost" 
                         size="icon" 
                         className={cn("text-white h-12 w-12 transition-transform", isLandscape && "-rotate-90")} 
-                        onClick={() => setStep('method')}
+                        onClick={() => resetAll(true)}
                     >
                         <X size={24} />
                     </Button>
@@ -372,7 +379,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <canvas ref={canvasRef} className="hidden" />
           </div>
         ) : step === 'manual-crop' && rawImage ? (
-            <ImageManualCropper imageSrc={rawImage} onCropComplete={handleManualCropComplete} onCancel={() => setStep('method')} />
+            <ImageManualCropper imageSrc={rawImage} onCropComplete={handleManualCropComplete} onCancel={() => resetAll(true)} />
         ) : step === 'finalize' ? (
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
