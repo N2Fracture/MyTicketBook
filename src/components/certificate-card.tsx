@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Ticket } from '@/lib/types';
+import type { Certificate } from '@/lib/types';
 import { Clock, AlertTriangle, ShieldCheck, HardHat, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/tooltip"
 
 interface CertificateCardProps {
-  certificate: Ticket;
+  certificate: Certificate;
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
@@ -65,7 +65,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
   };
   
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
-  const typeTooltip = certificate.type === 'Certification' ? 'Trade Ticket' : 'Site Ticket';
+  const typeTooltip = certificate.type === 'Certification' ? 'Certification' : 'Orientation';
 
   const rivetClasses = "absolute w-[6px] h-[6px] rounded-full bg-gradient-to-br from-slate-400 to-slate-600 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.2),1px_1px_2px_rgba(0,0,0,0.5)] opacity-60";
 

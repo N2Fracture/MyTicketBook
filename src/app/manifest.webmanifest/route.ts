@@ -4,7 +4,7 @@ export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
     name: 'My Ticket Book',
     short_name: 'Ticket Book',
-    description: 'Your simple digital certificate and orientation book.',
+    description: 'A simple digital book for job site certificates and orientations.',
     start_url: '/',
     display: 'standalone',
     background_color: '#065F46',
