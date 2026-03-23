@@ -42,7 +42,7 @@ function CertificateCardSkeleton() {
 }
 
 function HomePageContent() {
-  // Always start with empty state to prevent hydration mismatch
+  // Always start with empty/loading state to prevent hydration mismatch
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -74,7 +74,7 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    // On mount, check cache first for instant UI
+    // On mount, check cache first for instant UI safely on the client
     if (cachedCertificates) {
         setCertificates(cachedCertificates);
         setIsLoading(false);
@@ -237,7 +237,7 @@ function HomePageContent() {
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                                 <AnimatePresence initial={false}>
-                                    {groupCerts.map((cert, index) => (
+                                    {groupCerts.map((cert) => (
                                     <motion.div
                                         key={cert.id}
                                         layout
