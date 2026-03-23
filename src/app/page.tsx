@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback, Suspense, useLayoutEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Certificate } from '@/lib/types';
 import { getAllCertificates, initializeDb } from '@/lib/db';
@@ -53,8 +53,8 @@ function HomePageContent() {
   const router = useRouter();
 
   // Restore scroll position after data is rendered
-  useLayoutEffect(() => {
-    if (!isLoading && certificates.length > 0) {
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !isLoading && certificates.length > 0) {
       const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
       if (savedScroll) {
         window.scrollTo(0, parseInt(savedScroll, 10));
@@ -64,6 +64,8 @@ function HomePageContent() {
 
   // Save scroll position when navigating away or scrolling
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
     const handleScroll = () => {
       sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
     };
@@ -108,7 +110,6 @@ function HomePageContent() {
   }, [searchParams, router]);
 
   const fetchCertificates = useCallback(async () => {
-    // Only show loading if we have NO cached data
     if (!cachedCertificates) {
         setIsLoading(true);
     }
@@ -117,7 +118,7 @@ function HomePageContent() {
       await initializeDb();
       const fetched = await getAllCertificates();
       setCertificates(fetched);
-      cachedCertificates = fetched; // Update cache
+      cachedCertificates = fetched;
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -136,9 +137,10 @@ function HomePageContent() {
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
-    // When adding a new one, we usually want to be at the top
-    sessionStorage.removeItem('dashboard-scroll-pos');
-    window.scrollTo(0, 0);
+    if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('dashboard-scroll-pos');
+        window.scrollTo(0, 0);
+    }
   };
     
   const filteredAndSortedCertificates = useMemo(() => {
