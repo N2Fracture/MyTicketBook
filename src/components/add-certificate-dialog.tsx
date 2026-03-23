@@ -79,7 +79,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [processingMessage, setProcessingMessage] = useState('Analyzing document...');
   const [showFlash, setShowFlash] = useState(false);
   
-  // Spirit level state
   const [pitch, setPitch] = useState(0);
   const [roll, setRoll] = useState(0);
 
@@ -106,12 +105,11 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     if (closeDialog) onOpenChange(false);
   };
   
-  // Device orientation for level indicator
   useEffect(() => {
     if (step === 'scan' && typeof window !== 'undefined') {
         const handleOrientation = (e: DeviceOrientationEvent) => {
-            setPitch(e.beta || 0); // front-back tilt
-            setRoll(e.gamma || 0);  // left-right tilt
+            setPitch(e.beta || 0);
+            setRoll(e.gamma || 0);
         };
         window.addEventListener('deviceorientation', handleOrientation);
         return () => window.removeEventListener('deviceorientation', handleOrientation);
@@ -274,7 +272,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
 
-  // Level indicator logic
   const isLevel = Math.abs(pitch) < 3 && Math.abs(roll) < 3;
 
   return (
@@ -301,38 +298,32 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 
                 {showFlash && <div className="absolute inset-0 z-50 bg-white" />}
                 
-                {/* Viewfinder Overlay */}
-                <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center">
-                    <div className={cn(
-                        "transition-all duration-500 border-2 rounded-lg",
-                        isLandscape ? "w-[75%] h-[55%]" : "w-[65%] h-[75%]",
-                        isLevel ? "border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-105" : "border-white/30"
-                    )} />
-                </div>
-
-                {/* Spirit Level Bubble */}
+                {/* Spirit Level Bubble - Centered prominently */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
-                    <div className="relative w-16 h-16 border border-white/20 rounded-full">
+                    <div className={cn(
+                        "relative w-24 h-24 border-2 rounded-full transition-colors duration-300",
+                        isLevel ? "border-emerald-400/50 bg-emerald-400/10" : "border-white/20 bg-black/10"
+                    )}>
                         <div 
                             className={cn(
-                                "absolute w-4 h-4 rounded-full transition-colors",
-                                isLevel ? "bg-emerald-400" : "bg-white/40"
+                                "absolute w-6 h-6 rounded-full transition-all duration-100 shadow-lg",
+                                isLevel ? "bg-emerald-400 scale-125" : "bg-white/40"
                             )}
                             style={{
-                                top: `calc(50% + ${pitch}px)`,
-                                left: `calc(50% + ${roll}px)`,
+                                top: `calc(50% + ${pitch * 1.5}px)`,
+                                left: `calc(50% + ${roll * 1.5}px)`,
                                 transform: 'translate(-50%, -50%)'
                             }}
                         />
-                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 bg-white/60 rounded-full" />
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-white/60 rounded-full" />
                     </div>
                 </div>
 
                 {/* Landscape Prompt */}
                 {!isLandscape && (
-                    <div className="absolute top-10 left-1/2 -translate-x-1/2 z-30 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-white/10 flex items-center gap-2 animate-bounce">
-                        <Smartphone className="h-4 w-4 rotate-90" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">Landscape recommended</span>
+                    <div className="absolute top-10 left-1/2 -translate-x-1/2 z-30 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-white/10 flex items-center gap-2 animate-pulse">
+                        <Smartphone className="h-4 w-4 rotate-90 text-emerald-400" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-white">Rotate for best fit</span>
                     </div>
                 )}
 

@@ -24,9 +24,9 @@ export default function ImageManualCropper({
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const magnifierCanvasRef = useRef<HTMLCanvasElement>(null);
   
-  // 4 corners of the quadrilateral (percentages 0-100)
-  // Order: NW, NE, SE, SW
+  // NW, NE, SE, SW (percentages 0-100)
   const [points, setPoints] = useState<Point[]>([
     { x: 10, y: 10 },
     { x: 90, y: 10 },
@@ -36,6 +36,7 @@ export default function ImageManualCropper({
   
   const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [magnifierPos, setMagnifierPos] = useState({ x: 0, y: 0 });
 
   const resetPoints = useCallback(() => {
     setPoints([
@@ -56,6 +57,46 @@ export default function ImageManualCropper({
     }
   };
 
+  const updateMagnifier = useCallback((xPercent: number, yPercent: number) => {
+    const image = imageRef.current;
+    const magCanvas = magnifierCanvasRef.current;
+    if (!image || !magCanvas) return;
+
+    const ctx = magCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const zoom = 2.5;
+    const size = 100; // Magnifier size in px
+    magCanvas.width = size;
+    magCanvas.height = size;
+
+    const sourceX = (xPercent / 100) * image.naturalWidth;
+    const sourceY = (yPercent / 100) * image.naturalHeight;
+    const sourceW = size / zoom;
+    const sourceH = size / zoom;
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(
+      image,
+      sourceX - sourceW / 2,
+      sourceY - sourceH / 2,
+      sourceW,
+      sourceH,
+      0,
+      0,
+      size,
+      size
+    );
+
+    // Add a crosshair to the center of the magnifier
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
+    ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2);
+    ctx.stroke();
+  }, []);
+
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || activePointIndex === null || !containerRef.current) return;
     
@@ -68,6 +109,10 @@ export default function ImageManualCropper({
       next[activePointIndex] = { x, y };
       return next;
     });
+
+    // Update magnifier position (offset from finger to avoid occlusion)
+    setMagnifierPos({ x: e.clientX - rect.left, y: e.clientY - rect.top - 100 });
+    updateMagnifier(x, y);
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
@@ -86,8 +131,6 @@ export default function ImageManualCropper({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // For the actual "crop", we take the bounding box of the 4 points
-    // The AI will handle the perspective correction later during analysis
     const minX = Math.min(...points.map(p => p.x));
     const maxX = Math.max(...points.map(p => p.x));
     const minY = Math.min(...points.map(p => p.y));
@@ -110,7 +153,6 @@ export default function ImageManualCropper({
     onCropComplete(canvas.toDataURL('image/webp', 0.9));
   };
 
-  // Draw the lines between points
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !containerRef.current) return;
@@ -125,7 +167,7 @@ export default function ImageManualCropper({
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Draw overlay shadow outside the polygon
+        // Draw overlay shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -143,7 +185,7 @@ export default function ImageManualCropper({
         ctx.fill('evenodd');
 
         // Draw borders
-        ctx.strokeStyle = '#10b981'; // Emerald-500
+        ctx.strokeStyle = '#10b981';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
@@ -168,14 +210,14 @@ export default function ImageManualCropper({
           <X className="h-6 w-6" />
         </Button>
         <div className="flex flex-col items-center">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-400">Amorphic Crop</h3>
-            <p className="text-[10px] text-muted-foreground">Match document corners</p>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-400">Match Corners</h3>
+            <p className="text-[10px] text-muted-foreground">AI will straighten automatically</p>
         </div>
         <div className="flex gap-2">
             <Button variant="ghost" size="icon" onClick={resetPoints} className="h-8 w-8 text-white/60">
                 <RotateCcw className="h-4 w-4" />
             </Button>
-            <Button onClick={handleCrop} size="sm" className="bg-emerald-600 hover:bg-emerald-500 px-4">
+            <Button onClick={handleCrop} size="sm" className="bg-emerald-600 hover:bg-emerald-500 px-4 shadow-lg shadow-emerald-900/20">
                 <Check className="mr-1 h-4 w-4" /> Done
             </Button>
         </div>
@@ -187,7 +229,7 @@ export default function ImageManualCropper({
             ref={imageRef}
             src={imageSrc} 
             alt="To crop" 
-            className="max-w-full max-h-[70vh] object-contain block"
+            className="max-w-full max-h-[75vh] object-contain block"
             onDragStart={(e) => e.preventDefault()}
           />
           
@@ -195,6 +237,19 @@ export default function ImageManualCropper({
             ref={canvasRef} 
             className="absolute inset-0 pointer-events-none z-10" 
           />
+
+          {/* Magnifier Loupe */}
+          {activePointIndex !== null && (
+            <div 
+              className="absolute z-50 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-8"
+              style={{ left: magnifierPos.x, top: magnifierPos.y }}
+            >
+              <div className="w-[100px] h-[100px] rounded-full border-4 border-emerald-400 overflow-hidden shadow-2xl bg-black">
+                <canvas ref={magnifierCanvasRef} className="w-full h-full" />
+              </div>
+              <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[12px] border-t-emerald-400" />
+            </div>
+          )}
 
           {points.map((p, i) => (
             <div
@@ -207,33 +262,27 @@ export default function ImageManualCropper({
                 top: `${p.y}%`,
                 left: `${p.x}%`,
                 transform: 'translate(-50%, -50%)',
-                zIndex: 30,
+                zIndex: 40,
                 cursor: 'move'
               }}
               className={cn(
                 "w-12 h-12 flex items-center justify-center group",
-                activePointIndex === i ? "scale-125" : ""
+                activePointIndex === i ? "scale-110" : ""
               )}
             >
               <div className={cn(
-                "w-6 h-6 rounded-full border-4 shadow-xl transition-all",
+                "w-6 h-6 rounded-full border-2 shadow-lg transition-all",
                 activePointIndex === i 
-                  ? "bg-emerald-400 border-white scale-110" 
+                  ? "bg-emerald-400 border-white scale-125 shadow-emerald-400/50" 
                   : "bg-white border-emerald-600"
-              )} />
-              
-              {/* Corner indicators */}
-              <div className={cn(
-                "absolute w-8 h-8 border-2 border-emerald-400/50 pointer-events-none transition-opacity",
-                activePointIndex === i ? "opacity-100" : "opacity-0"
               )} />
             </div>
           ))}
         </div>
       </div>
 
-      <div className="p-6 bg-emerald-950/20 text-center text-[11px] text-emerald-400/70 shrink-0 border-t border-emerald-900/30">
-        Drag each circle to the exact corners of your certificate.
+      <div className="p-4 bg-emerald-950/20 text-center text-[10px] text-emerald-400/70 shrink-0 border-t border-emerald-900/30">
+        Tip: A loupe will appear above your finger to help with precision.
       </div>
     </div>
   );
