@@ -2,8 +2,13 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Check, X } from 'lucide-react';
+import { Check, X, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+interface Point {
+  x: number;
+  y: number;
+}
 
 interface ImageManualCropperProps {
   imageSrc: string;
@@ -18,88 +23,56 @@ export default function ImageManualCropper({
 }: ImageManualCropperProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  // Crop area state (percentages of the image dimensions)
-  const [crop, setCrop] = useState({ x: 10, y: 10, width: 80, height: 60 });
-  const [isInteracting, setIsInteracting] = useState(false);
-  const interactionType = useRef<'move' | 'nw' | 'ne' | 'sw' | 'se' | null>(null);
-  const startPos = useRef({ x: 0, y: 0, crop: { x: 0, y: 0, w: 0, h: 0 } });
+  // 4 corners of the quadrilateral (percentages 0-100)
+  // Order: NW, NE, SE, SW
+  const [points, setPoints] = useState<Point[]>([
+    { x: 10, y: 10 },
+    { x: 90, y: 10 },
+    { x: 90, y: 90 },
+    { x: 10, y: 90 }
+  ]);
+  
+  const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const resetCrop = useCallback(() => {
-    setCrop({ x: 10, y: 10, width: 80, height: 80 });
+  const resetPoints = useCallback(() => {
+    setPoints([
+      { x: 15, y: 15 },
+      { x: 85, y: 15 },
+      { x: 85, y: 85 },
+      { x: 15, y: 85 }
+    ]);
   }, []);
 
-  useEffect(() => {
-    resetCrop();
-  }, [resetCrop]);
-
-  const handleInteractionStart = (type: 'move' | 'nw' | 'ne' | 'sw' | 'se', e: React.PointerEvent) => {
+  const handlePointerDown = (index: number, e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsInteracting(true);
-    interactionType.current = type;
-    startPos.current = { 
-      x: e.clientX, 
-      y: e.clientY, 
-      crop: { x: crop.x, y: crop.y, w: crop.width, h: crop.height } 
-    };
-    
+    setActivePointIndex(index);
+    setIsDragging(true);
     if (e.target && 'setPointerCapture' in e.target) {
         (e.target as any).setPointerCapture(e.pointerId);
     }
   };
 
-  const handleInteractionMove = (e: React.PointerEvent) => {
-    if (!isInteracting || !interactionType.current || !containerRef.current) return;
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging || activePointIndex === null || !containerRef.current) return;
     
     const rect = containerRef.current.getBoundingClientRect();
-    const deltaX = ((e.clientX - startPos.current.x) / rect.width) * 100;
-    const deltaY = ((e.clientY - startPos.current.y) / rect.height) * 100;
-    const s = startPos.current.crop;
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
 
-    setCrop(prev => {
-      let nX = prev.x;
-      let nY = prev.y;
-      let nW = prev.width;
-      let nH = prev.height;
-
-      if (interactionType.current === 'move') {
-        nX = Math.max(0, Math.min(s.x + deltaX, 100 - s.w));
-        nY = Math.max(0, Math.min(s.y + deltaY, 100 - s.h));
-        return { ...prev, x: nX, y: nY };
-      }
-
-      if (interactionType.current === 'nw') {
-        nX = Math.max(0, Math.min(s.x + deltaX, s.x + s.w - 10));
-        nY = Math.max(0, Math.min(s.y + deltaY, s.y + s.h - 10));
-        nW = s.w - (nX - s.x);
-        nH = s.h - (nY - s.y);
-      } else if (interactionType.current === 'ne') {
-        nW = Math.max(10, Math.min(s.w + deltaX, 100 - s.x));
-        nY = Math.max(0, Math.min(s.y + deltaY, s.y + s.h - 10));
-        nH = s.h - (nY - s.y);
-      } else if (interactionType.current === 'sw') {
-        nX = Math.max(0, Math.min(s.x + deltaX, s.x + s.w - 10));
-        nW = s.w - (nX - s.x);
-        nH = Math.max(10, Math.min(s.h + deltaY, 100 - s.y));
-      } else if (interactionType.current === 'se') {
-        nW = Math.max(10, Math.min(s.w + deltaX, 100 - s.x));
-        nH = Math.max(10, Math.min(s.h + deltaY, 100 - s.y));
-      }
-
-      // Safety checks for boundary
-      if (nX + nW > 100) nW = 100 - nX;
-      if (nY + nH > 100) nH = 100 - nY;
-      if (nX < 0) nX = 0;
-      if (nY < 0) nY = 0;
-
-      return { x: nX, y: nY, width: nW, height: nH };
+    setPoints(prev => {
+      const next = [...prev];
+      next[activePointIndex] = { x, y };
+      return next;
     });
   };
 
-  const handleInteractionEnd = (e: React.PointerEvent) => {
-    setIsInteracting(false);
-    interactionType.current = null;
+  const handlePointerUp = (e: React.PointerEvent) => {
+    setIsDragging(false);
+    setActivePointIndex(null);
     if (e.target && 'releasePointerCapture' in e.target) {
         (e.target as any).releasePointerCapture(e.pointerId);
     }
@@ -110,29 +83,83 @@ export default function ImageManualCropper({
     if (!image) return;
 
     const canvas = document.createElement('canvas');
-    const scaleX = image.naturalWidth / 100;
-    const scaleY = image.naturalHeight / 100;
-
-    canvas.width = crop.width * scaleX;
-    canvas.height = crop.height * scaleY;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // For the actual "crop", we take the bounding box of the 4 points
+    // The AI will handle the perspective correction later during analysis
+    const minX = Math.min(...points.map(p => p.x));
+    const maxX = Math.max(...points.map(p => p.x));
+    const minY = Math.min(...points.map(p => p.y));
+    const maxY = Math.max(...points.map(p => p.y));
+
+    const sourceX = (minX / 100) * image.naturalWidth;
+    const sourceY = (minY / 100) * image.naturalHeight;
+    const sourceWidth = ((maxX - minX) / 100) * image.naturalWidth;
+    const sourceHeight = ((maxY - minY) / 100) * image.naturalHeight;
+
+    canvas.width = sourceWidth;
+    canvas.height = sourceHeight;
+
     ctx.drawImage(
       image,
-      crop.x * scaleX,
-      crop.y * scaleY,
-      crop.width * scaleX,
-      crop.height * scaleY,
-      0,
-      0,
-      canvas.width,
-      canvas.height
+      sourceX, sourceY, sourceWidth, sourceHeight,
+      0, 0, sourceWidth, sourceHeight
     );
 
     onCropComplete(canvas.toDataURL('image/webp', 0.9));
   };
+
+  // Draw the lines between points
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !containerRef.current) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const updateCanvas = () => {
+        const rect = containerRef.current!.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw overlay shadow outside the polygon
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(canvas.width, 0);
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.lineTo(0, canvas.height);
+        ctx.closePath();
+
+        // Cut out the polygon
+        ctx.moveTo(points[0].x * canvas.width / 100, points[0].y * canvas.height / 100);
+        ctx.lineTo(points[1].x * canvas.width / 100, points[1].y * canvas.height / 100);
+        ctx.lineTo(points[2].x * canvas.width / 100, points[2].y * canvas.height / 100);
+        ctx.lineTo(points[3].x * canvas.width / 100, points[3].y * canvas.height / 100);
+        ctx.closePath();
+        ctx.fill('evenodd');
+
+        // Draw borders
+        ctx.strokeStyle = '#10b981'; // Emerald-500
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(points[0].x * canvas.width / 100, points[0].y * canvas.height / 100);
+        points.forEach((p, i) => {
+            if (i === 0) return;
+            ctx.lineTo(p.x * canvas.width / 100, p.y * canvas.height / 100);
+        });
+        ctx.closePath();
+        ctx.stroke();
+    };
+
+    updateCanvas();
+    window.addEventListener('resize', updateCanvas);
+    return () => window.removeEventListener('resize', updateCanvas);
+  }, [points]);
 
   return (
     <div className="flex flex-col h-full bg-black text-white select-none">
@@ -140,89 +167,73 @@ export default function ImageManualCropper({
         <Button variant="ghost" size="icon" onClick={onCancel}>
           <X className="h-6 w-6" />
         </Button>
-        <h3 className="text-sm font-medium">Crop Certificate</h3>
-        <Button onClick={handleCrop} size="sm" className="bg-primary hover:bg-primary/90 px-4">
-          <Check className="mr-1 h-4 w-4" /> Done
-        </Button>
+        <div className="flex flex-col items-center">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-400">Amorphic Crop</h3>
+            <p className="text-[10px] text-muted-foreground">Match document corners</p>
+        </div>
+        <div className="flex gap-2">
+            <Button variant="ghost" size="icon" onClick={resetPoints} className="h-8 w-8 text-white/60">
+                <RotateCcw className="h-4 w-4" />
+            </Button>
+            <Button onClick={handleCrop} size="sm" className="bg-emerald-600 hover:bg-emerald-500 px-4">
+                <Check className="mr-1 h-4 w-4" /> Done
+            </Button>
+        </div>
       </div>
 
       <div className="flex-1 relative overflow-hidden bg-slate-950 flex items-center justify-center p-4">
-        <div ref={containerRef} className="relative inline-block touch-none">
+        <div ref={containerRef} className="relative inline-block touch-none max-w-full max-h-full">
           <img 
             ref={imageRef}
             src={imageSrc} 
             alt="To crop" 
-            className="max-w-full max-h-[65vh] object-contain block"
+            className="max-w-full max-h-[70vh] object-contain block"
             onDragStart={(e) => e.preventDefault()}
           />
           
-          <div className="absolute inset-0 pointer-events-none z-10">
-            <div className="absolute bg-black/60 top-0 left-0 w-full" style={{ height: `${crop.y}%` }} />
-            <div className="absolute bg-black/60 bottom-0 left-0 w-full" style={{ height: `${100 - crop.y - crop.height}%` }} />
-            <div className="absolute bg-black/60 left-0" style={{ top: `${crop.y}%`, height: `${crop.height}%`, width: `${crop.x}%` }} />
-            <div className="absolute bg-black/60 right-0" style={{ top: `${crop.y}%`, height: `${crop.height}%`, width: `${100 - crop.x - crop.width}%` }} />
-          </div>
+          <canvas 
+            ref={canvasRef} 
+            className="absolute inset-0 pointer-events-none z-10" 
+          />
 
-          <div 
-            onPointerDown={(e) => handleInteractionStart('move', e)}
-            onPointerMove={handleInteractionMove}
-            onPointerUp={handleInteractionEnd}
-            style={{
-              position: 'absolute',
-              top: `${crop.y}%`,
-              left: `${crop.x}%`,
-              width: `${crop.width}%`,
-              height: `${crop.height}%`,
-              cursor: 'move',
-              zIndex: 20
-            }}
-            className="border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
-          >
-            <div className={cn(
-              "absolute inset-0 grid grid-cols-3 grid-rows-3 transition-opacity duration-200 pointer-events-none",
-              isInteracting ? "opacity-60" : "opacity-20"
-            )}>
-              <div className="border-r border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-r border-b border-white/40" />
-              <div className="border-b border-white/40" />
-              <div className="border-r border-white/40" />
-              <div className="border-r border-white/40" />
-              <div />
-            </div>
-
-            <div 
-              onPointerDown={(e) => handleInteractionStart('nw', e)}
-              className="absolute -top-4 -left-4 w-10 h-10 flex items-center justify-center cursor-nw-resize z-30" 
+          {points.map((p, i) => (
+            <div
+              key={i}
+              onPointerDown={(e) => handlePointerDown(i, e)}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              style={{
+                position: 'absolute',
+                top: `${p.y}%`,
+                left: `${p.x}%`,
+                transform: 'translate(-50%, -50%)',
+                zIndex: 30,
+                cursor: 'move'
+              }}
+              className={cn(
+                "w-12 h-12 flex items-center justify-center group",
+                activePointIndex === i ? "scale-125" : ""
+              )}
             >
-              <div className="w-5 h-5 border-t-4 border-l-4 border-white" />
+              <div className={cn(
+                "w-6 h-6 rounded-full border-4 shadow-xl transition-all",
+                activePointIndex === i 
+                  ? "bg-emerald-400 border-white scale-110" 
+                  : "bg-white border-emerald-600"
+              )} />
+              
+              {/* Corner indicators */}
+              <div className={cn(
+                "absolute w-8 h-8 border-2 border-emerald-400/50 pointer-events-none transition-opacity",
+                activePointIndex === i ? "opacity-100" : "opacity-0"
+              )} />
             </div>
-            <div 
-              onPointerDown={(e) => handleInteractionStart('ne', e)}
-              className="absolute -top-4 -right-4 w-10 h-10 flex items-center justify-center cursor-ne-resize z-30" 
-            >
-              <div className="w-5 h-5 border-t-4 border-r-4 border-white" />
-            </div>
-            <div 
-              onPointerDown={(e) => handleInteractionStart('sw', e)}
-              className="absolute -bottom-4 -left-4 w-10 h-10 flex items-center justify-center cursor-sw-resize z-30" 
-            >
-              <div className="w-5 h-5 border-b-4 border-l-4 border-white" />
-            </div>
-            <div 
-              onPointerDown={(e) => handleInteractionStart('se', e)}
-              className="absolute -bottom-4 -right-4 w-10 h-10 flex items-center justify-center cursor-se-resize z-30" 
-            >
-              <div className="w-5 h-5 border-b-4 border-r-4 border-white" />
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
-      <div className="p-6 bg-black/80 text-center text-xs text-slate-400 shrink-0">
-        Adjust the handles to select the certificate area.
+      <div className="p-6 bg-emerald-950/20 text-center text-[11px] text-emerald-400/70 shrink-0 border-t border-emerald-900/30">
+        Drag each circle to the exact corners of your certificate.
       </div>
     </div>
   );

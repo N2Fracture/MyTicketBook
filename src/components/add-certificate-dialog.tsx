@@ -14,7 +14,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X, Smartphone } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -24,8 +24,8 @@ import { addCertificate } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
+import { useOrientation } from '@/hooks/use-orientation';
 
-// Dynamic import for PDF processing to prevent SSR errors
 const getPdfPreview = async (dataUri: string): Promise<string> => {
   if (typeof window === 'undefined') return '';
   try {
@@ -78,11 +78,16 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing document...');
   const [showFlash, setShowFlash] = useState(false);
+  
+  // Spirit level state
+  const [pitch, setPitch] = useState(0);
+  const [roll, setRoll] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isLandscape = useOrientation();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -101,6 +106,18 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     if (closeDialog) onOpenChange(false);
   };
   
+  // Device orientation for level indicator
+  useEffect(() => {
+    if (step === 'scan' && typeof window !== 'undefined') {
+        const handleOrientation = (e: DeviceOrientationEvent) => {
+            setPitch(e.beta || 0); // front-back tilt
+            setRoll(e.gamma || 0);  // left-right tilt
+        };
+        window.addEventListener('deviceorientation', handleOrientation);
+        return () => window.removeEventListener('deviceorientation', handleOrientation);
+    }
+  }, [step]);
+
   useEffect(() => {
     if (initialImage && open) {
         const handleInitialFile = async () => {
@@ -228,7 +245,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!capturedImage || !extractedText || !rawImage) return;
     
-    // Secure random ID generation with fallback
     const id = (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID)
       ? window.crypto.randomUUID() 
       : Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -258,11 +274,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     }
   };
 
+  // Level indicator logic
+  const isLevel = Math.abs(pitch) < 3 && Math.abs(roll) < 3;
+
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && resetAll(false)}>
       <DialogContent className={cn(
           "sm:max-w-xl max-h-[90vh] p-0 flex flex-col overflow-hidden", 
-          (step === 'scan' || step === 'manual-crop') && 'sm:max-w-4xl w-full h-[85vh]'
+          (step === 'scan' || step === 'manual-crop') && 'sm:max-w-5xl w-full h-[85vh] sm:h-[90vh]'
         )}>
         
         {step === 'finalize' ? (
@@ -279,11 +298,67 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         {step === 'scan' ? (
           <div className="w-full h-full flex flex-col bg-black overflow-hidden relative">
                 <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" autoPlay playsInline muted />
+                
                 {showFlash && <div className="absolute inset-0 z-50 bg-white" />}
-                <div className="absolute inset-0 z-10 pointer-events-none border-[40px] border-black/40" />
-                <div className="absolute bottom-0 left-0 right-0 z-20 bg-black/50 backdrop-blur-md flex items-center justify-around p-8">
-                    <Button variant="ghost" size="icon" className="text-white h-12 w-12" onClick={() => setStep('method')}><X size={32} /></Button>
-                    <button onClick={handleCapture} className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition-transform"><div className="w-16 h-16 rounded-full bg-white" /></button>
+                
+                {/* Viewfinder Overlay */}
+                <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center">
+                    <div className={cn(
+                        "transition-all duration-500 border-2 rounded-lg",
+                        isLandscape ? "w-[75%] h-[55%]" : "w-[65%] h-[75%]",
+                        isLevel ? "border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-105" : "border-white/30"
+                    )} />
+                </div>
+
+                {/* Spirit Level Bubble */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
+                    <div className="relative w-16 h-16 border border-white/20 rounded-full">
+                        <div 
+                            className={cn(
+                                "absolute w-4 h-4 rounded-full transition-colors",
+                                isLevel ? "bg-emerald-400" : "bg-white/40"
+                            )}
+                            style={{
+                                top: `calc(50% + ${pitch}px)`,
+                                left: `calc(50% + ${roll}px)`,
+                                transform: 'translate(-50%, -50%)'
+                            }}
+                        />
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 bg-white/60 rounded-full" />
+                    </div>
+                </div>
+
+                {/* Landscape Prompt */}
+                {!isLandscape && (
+                    <div className="absolute top-10 left-1/2 -translate-x-1/2 z-30 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-white/10 flex items-center gap-2 animate-bounce">
+                        <Smartphone className="h-4 w-4 rotate-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Landscape recommended</span>
+                    </div>
+                )}
+
+                {/* Controls */}
+                <div className={cn(
+                    "absolute z-20 transition-all duration-300",
+                    isLandscape 
+                        ? "top-0 right-0 bottom-0 w-24 bg-black/50 backdrop-blur-md flex flex-col items-center justify-around py-8"
+                        : "bottom-0 left-0 right-0 h-32 bg-black/50 backdrop-blur-md flex items-center justify-around p-8"
+                )}>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("text-white h-12 w-12 transition-transform", isLandscape && "-rotate-90")} 
+                        onClick={() => setStep('method')}
+                    >
+                        <X size={24} />
+                    </Button>
+                    
+                    <button 
+                        onClick={handleCapture} 
+                        className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition-transform"
+                    >
+                        <div className={cn("w-16 h-16 rounded-full transition-colors", isLevel ? "bg-emerald-400" : "bg-white")} />
+                    </button>
+                    
                     <div className="w-12 h-12" />
                 </div>
             <canvas ref={canvasRef} className="hidden" />
@@ -294,7 +369,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
                     <div className="flex flex-col items-center justify-center p-12 space-y-4 text-center">
-                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                        <Loader2 className="h-12 w-12 animate-spin text-emerald-600 opacity-20" />
                         <p className="text-lg font-medium">{processingMessage}</p>
                         <Button variant="outline" size="sm" onClick={() => handleManualFallback('Cancelled')}>Skip Analysis</Button>
                     </div>
@@ -343,7 +418,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 {step === 'method' && (
                     <div className="pt-2 text-center space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => setStep('scan')}><Camera className="h-8 w-8 mb-2" />Scan Camera</Button>
+                            <Button variant="outline" size="lg" className="h-24 flex-col border-emerald-500/10 hover:border-emerald-500/30 hover:bg-emerald-50/5" onClick={() => setStep('scan')}><Camera className="h-8 w-8 mb-2 text-emerald-600" />Scan Camera</Button>
                             <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()} disabled={isFileReading}>
                                {isFileReading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8 mb-2" />}Upload File
                             </Button>
@@ -360,7 +435,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       {!rawImage?.startsWith('data:application/pdf') && (
                         <Button variant="outline" onClick={() => setStep('manual-crop')}><RefreshCcw className="mr-2 h-4 w-4" />Recrop</Button>
                       )}
-                      <Button onClick={handleProcessImage}><Check className="mr-2 h-4 w-4" />Analyze & Save</Button>
+                      <Button onClick={handleProcessImage} className="bg-emerald-600 hover:bg-emerald-500"><Check className="mr-2 h-4 w-4" />Analyze & Save</Button>
                     </div>
                   </div>
                 )}
