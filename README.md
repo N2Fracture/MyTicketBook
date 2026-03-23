@@ -1,4 +1,4 @@
-# My Ticket Book
+# My Certificate Vault
 
 This is a secure, offline-first digital vault for job site certificates and orientations, built with Next.js 15 and Firebase.
 
@@ -19,7 +19,7 @@ npm run dev
 ```
 
 ### AI Integration
-The app uses **Genkit** with **Gemini 1.5 Flash** for document straightening and data extraction. To test Genkit flows locally:
+The app uses **Genkit** with **Gemini 1.5 Flash** for data extraction and perspective correction. To test Genkit flows locally:
 ```bash
 npm run genkit:dev
 ```

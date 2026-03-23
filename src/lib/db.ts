@@ -74,7 +74,7 @@ export async function deleteCertificate(id: string): Promise<void> {
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
-        version: '1.0.0',
+        version: '1.1.0',
         exportedAt: new Date().toISOString(),
         certificates: certs,
     };
@@ -83,17 +83,12 @@ export async function exportBackup(): Promise<string> {
 
 /**
  * Imports certificates from a backup.
- * 
- * Logic: 
- * 1. Only adds certificates that don't already exist (by ID).
- * 2. Does not delete any locally existing certificates.
- * 3. Prevents duplicates while preserving newly added local data.
  */
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
-        // Handle various terminology iterations in backup files
-        const certsToImport = data.certificates || data.tickets || []; 
+        // Handle various legacy terminology iterations in backup files if necessary
+        const certsToImport = data.certificates || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {
             throw new Error('Invalid backup file format.');

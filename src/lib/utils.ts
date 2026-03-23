@@ -44,3 +44,21 @@ export function getFormattedExpiryDate(expiryDate: string | null | undefined): s
         timeZone: 'UTC' // important to display the date as it was intended
     });
 }
+
+/**
+ * Formats a string as DD/MM/YYYY for input masking.
+ */
+export function formatAsDateMask(value: string): string {
+    const digitsOnly = value.replace(/\D/g, '');
+    let formatted = '';
+    if (digitsOnly.length > 0) {
+        formatted = digitsOnly.slice(0, 2);
+    }
+    if (digitsOnly.length > 2) {
+        formatted += '/' + digitsOnly.slice(2, 4);
+    }
+    if (digitsOnly.length > 4) {
+        formatted += '/' + digitsOnly.slice(4, 8);
+    }
+    return formatted;
+}

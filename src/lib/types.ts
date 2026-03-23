@@ -1,4 +1,3 @@
-
 export type Certificate = {
   id: string;
   title: string;
@@ -12,6 +11,3 @@ export type Certificate = {
   notes?: string | null;
   pdfUrl?: string | null;
 };
-
-// Alias for terminology flexibility in the codebase
-export type Ticket = Certificate;

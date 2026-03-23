@@ -19,6 +19,7 @@ import { SearchX } from 'lucide-react';
 
 // Persistent cache to prevent "flash" during session navigation
 let cachedCertificates: Certificate[] | null = null;
+let lastScrollPosition = 0;
 
 function CertificateCardSkeleton() {
   return (
@@ -52,28 +53,50 @@ function HomePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Restore scroll position after data is rendered
+  // Load certificates
+  const fetchCertificates = useCallback(async () => {
+    if (!cachedCertificates) {
+        setIsLoading(true);
+    }
+
+    try {
+      await initializeDb();
+      const fetched = await getAllCertificates();
+      setCertificates(fetched);
+      cachedCertificates = fetched;
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not load your vault.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
   useEffect(() => {
-    if (typeof window !== 'undefined' && !isLoading && certificates.length > 0) {
-      const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
-      if (savedScroll) {
-        window.scrollTo(0, parseInt(savedScroll, 10));
-      }
+    fetchCertificates();
+  }, [fetchCertificates]);
+
+  // Restore scroll position only once when loading is complete
+  useEffect(() => {
+    if (!isLoading && certificates.length > 0 && lastScrollPosition > 0) {
+        window.scrollTo({ top: lastScrollPosition, behavior: 'instant' });
+        // Don't reset lastScrollPosition here, we might need it for dynamic updates
     }
   }, [isLoading, certificates.length]);
 
-  // Save scroll position when navigating away or scrolling
+  // Track scroll position
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const handleScroll = () => {
-      sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
+      lastScrollPosition = window.scrollY;
     };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Debounced search
   useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
@@ -81,6 +104,7 @@ function HomePageContent() {
       return () => clearTimeout(timer);
   }, [searchInput]);
 
+  // Handle shared images from PWA
   useEffect(() => {
     const isShared = searchParams.get('shared');
     if (!isShared) return;
@@ -109,38 +133,11 @@ function HomePageContent() {
     checkSharedImage();
   }, [searchParams, router]);
 
-  const fetchCertificates = useCallback(async () => {
-    if (!cachedCertificates) {
-        setIsLoading(true);
-    }
-
-    try {
-      await initializeDb();
-      const fetched = await getAllCertificates();
-      setCertificates(fetched);
-      cachedCertificates = fetched;
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not load your vault.',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    fetchCertificates();
-  }, [fetchCertificates]);
-  
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
-    if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('dashboard-scroll-pos');
-        window.scrollTo(0, 0);
-    }
+    lastScrollPosition = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
     
   const filteredAndSortedCertificates = useMemo(() => {
@@ -211,7 +208,7 @@ function HomePageContent() {
         setSearchQuery={setSearchInput}
         sortBy={sortBy}
         setSortBy={setSortBy}
-        onAddTicket={() => setAddDialogOpen(true)}
+        onAddCertificate={() => setAddDialogOpen(true)}
       />
       <main className="flex-1 px-4 py-8">
         <div className="max-w-4xl mx-auto">

@@ -2,22 +2,22 @@ import { MetadataRoute } from 'next';
 
 export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
-    name: 'My Ticket Book',
-    short_name: 'Ticket Book',
-    description: 'Your secure and simple digital ticket and certificate locker.',
+    name: 'My Certificate Vault',
+    short_name: 'Cert Vault',
+    description: 'Your secure and simple digital certificate and orientation locker.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#047857',
-    theme_color: '#047857',
+    background_color: '#065F46',
+    theme_color: '#065F46',
     icons: [
       {
-        src: 'https://placehold.co/192x192/047857/FFFFFF?text=TB',
+        src: 'https://placehold.co/192x192/065F46/FFFFFF?text=CV',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any maskable',
       },
       {
-        src: 'https://placehold.co/512x512/047857/FFFFFF?text=TB',
+        src: 'https://placehold.co/512x512/065F46/FFFFFF?text=CV',
         sizes: '512x512',
         type: 'image/png',
       },

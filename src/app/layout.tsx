@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
-  title: 'My Ticket Book',
-  description: 'Your secure and simple digital ticket and certificate locker.',
+  title: 'My Certificate Vault',
+  description: 'Your secure and simple digital certificate and orientation locker.',
   manifest: '/vault-v3.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/047857/FFFFFF?text=TB',
+    apple: 'https://placehold.co/180x180/065F46/FFFFFF?text=CV',
   },
 };
 
@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   interactiveWidget: 'resizes-content',
-  themeColor: '#047857',
+  themeColor: '#065F46',
 };
 
 export default function RootLayout({

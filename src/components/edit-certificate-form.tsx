@@ -14,6 +14,7 @@ import { Crop } from 'lucide-react';
 import Image from 'next/image';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import ImageManualCropper from './image-manual-cropper';
+import { formatAsDateMask } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -172,19 +173,7 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                               {...field}
                               value={field.value ?? ''}
                               onChange={(e) => {
-                                  const inputVal = e.target.value;
-                                  const digitsOnly = inputVal.replace(/\D/g, '');
-                                  let formatted = '';
-                                  if (digitsOnly.length > 0) {
-                                      formatted = digitsOnly.slice(0, 2);
-                                  }
-                                  if (digitsOnly.length > 2) {
-                                      formatted += '/' + digitsOnly.slice(2, 4);
-                                  }
-                                  if (digitsOnly.length > 4) {
-                                      formatted += '/' + digitsOnly.slice(4, 8);
-                                  }
-                                  field.onChange(formatted);
+                                  field.onChange(formatAsDateMask(e.target.value));
                               }}
                           />
                       </FormControl>

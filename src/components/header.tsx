@@ -33,10 +33,10 @@ interface HeaderProps {
   setSearchQuery: (query: string) => void;
   sortBy: 'default' | 'title' | 'expiryDate';
   setSortBy: (value: 'default' | 'title' | 'expiryDate') => void;
-  onAddTicket: () => void;
+  onAddCertificate: () => void;
 }
 
-export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy, onAddTicket }: HeaderProps) {
+export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy, onAddCertificate }: HeaderProps) {
   const { toast } = useToast();
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSearchPopoverOpen, setIsSearchPopoverOpen] = useState(false);
@@ -58,12 +58,12 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         const a = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
         a.href = url;
-        a.download = `my-ticket-book-backup-${date}.json`;
+        a.download = `cert-vault-backup-${date}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast({ title: 'Backup Saved', description: 'Your tickets are safely exported.' });
+        toast({ title: 'Backup Saved', description: 'Your data is safely exported.' });
     } catch (e) {
         toast({ variant: 'destructive', title: 'Backup Failed' });
     } finally {
@@ -111,15 +111,15 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 pr-2 rounded-md transition-transform active:scale-95" aria-label="About My Ticket Book">
+                <button className="flex items-center pl-5 pr-2 rounded-md transition-transform active:scale-95" aria-label="About My Certificate Vault">
                     <Logo className="h-11 md:h-12 w-auto" />
                 </button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                    <Info className="h-5 w-5 text-primary" />
-                    My Ticket Book <span className="text-xs font-normal text-muted-foreground ml-auto">v1.0.0</span>
+                    <ShieldCheck className="h-5 w-5 text-primary" />
+                    My Certificate Vault <span className="text-xs font-normal text-muted-foreground ml-auto">v1.1.0</span>
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-6 py-4">
@@ -131,10 +131,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                     <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-2">
                         <div className="flex items-center gap-2 text-primary">
                             <ShieldCheck className="h-4 w-4" />
-                            <h5 className="text-[11px] font-bold uppercase tracking-wider">Privacy & Infrastructure</h5>
+                            <h5 className="text-[11px] font-bold uppercase tracking-wider">Privacy & Costs</h5>
                         </div>
                         <p className="text-xs text-muted-foreground leading-normal">
-                            All your data is stored locally in your browser (IndexedDB). This means zero database costs and total privacy. AI analysis uses Gemini 1.5 Flash, optimized for speed and low cost.
+                            All your data is stored locally in your browser (IndexedDB). This means zero database costs and total privacy. AI analysis uses Gemini 1.5 Flash, which is highly cost-effective.
                         </p>
                     </div>
                 </div>
@@ -152,7 +152,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                         </Button>
                     </div>
                     <p className="text-[11px] text-muted-foreground italic text-center">
-                        Backups are additive. Restoring will not delete your current tickets.
+                        Backups are additive. Restoring will not delete your current certificates.
                     </p>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} accept=".json" className="hidden" />
                 </div>
@@ -188,7 +188,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button variant="ghost" className="h-full w-[70px] rounded-none border-l" onClick={onAddTicket} aria-label="Add Certificate">
+          <Button variant="ghost" className="h-full w-[70px] rounded-none border-l" onClick={onAddCertificate} aria-label="Add Certificate">
             <Plus className="h-7 w-7" strokeWidth={2.5} />
           </Button>
         </div>

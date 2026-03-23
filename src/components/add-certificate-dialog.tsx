@@ -21,16 +21,18 @@ import type { Certificate } from '@/lib/types';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { addCertificate } from '@/lib/db';
-import { cn } from '@/lib/utils';
+import { cn, formatAsDateMask } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import ImageManualCropper from './image-manual-cropper';
 import { useOrientation } from '@/hooks/use-orientation';
+
+const PDFJS_VERSION = '4.10.38';
 
 const getPdfPreview = async (dataUri: string): Promise<string> => {
   if (typeof window === 'undefined') return '';
   try {
     const pdfjs = await import('pdfjs-dist');
-    pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+    pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`;
     
     const loadingTask = pdfjs.getDocument(dataUri);
     const pdf = await loadingTask.promise;
@@ -105,6 +107,20 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     if (closeDialog) onOpenChange(false);
   };
   
+  const requestSensorPermission = async () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && 'requestPermission' in DeviceOrientationEvent) {
+        try {
+            // @ts-ignore
+            const permission = await DeviceOrientationEvent.requestPermission();
+            return permission === 'granted';
+        } catch (e) {
+            console.error('Sensor permission error:', e);
+            return false;
+        }
+    }
+    return true; // Assume granted on non-iOS
+  };
+
   useEffect(() => {
     if (step === 'scan' && typeof window !== 'undefined') {
         const handleOrientation = (e: DeviceOrientationEvent) => {
@@ -141,6 +157,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   const startCamera = useCallback(async () => {
     try {
+        await requestSensorPermission();
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
         });
@@ -390,11 +407,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                             )} />
                              <FormField control={form.control} name="expiryDate" render={({ field }) => (
                                 <FormItem className="flex flex-col"><FormLabel>Expiry Date (Optional)</FormLabel><FormControl><Input placeholder="DD / MM / YYYY" inputMode="numeric" {...field} value={field.value ?? ''} onChange={(e) => {
-                                    const d = e.target.value.replace(/\D/g, '');
-                                    let f = d.slice(0, 2);
-                                    if (d.length > 2) f += '/' + d.slice(2, 4);
-                                    if (d.length > 4) f += '/' + d.slice(4, 8);
-                                    field.onChange(f);
+                                    field.onChange(formatAsDateMask(e.target.value));
                                 }} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="notes" render={({ field }) => (
@@ -439,11 +452,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                              <form onSubmit={(e) => { e.preventDefault(); setStep('finalize'); }} className="space-y-2">
                                  <FormField control={form.control} name="expiryDate" render={({ field }) => (
                                     <FormItem className="flex flex-col"><FormLabel>Confirm Expiry Date</FormLabel><FormControl><Input placeholder="DD / MM / YYYY" inputMode="numeric" {...field} value={field.value ?? ''} onChange={(e) => {
-                                        const d = e.target.value.replace(/\D/g, '');
-                                        let f = d.slice(0, 2);
-                                        if (d.length > 2) f += '/' + d.slice(2, 4);
-                                        if (d.length > 4) f += '/' + d.slice(4, 8);
-                                        field.onChange(f);
+                                        field.onChange(formatAsDateMask(e.target.value));
                                     }} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                  <Button type="submit" className="w-full">Continue <ArrowRight className="ml-2 h-4 w-4" /></Button>
