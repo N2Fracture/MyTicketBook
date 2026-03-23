@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { exportBackup, importBackup } from '@/lib/db';
@@ -58,12 +58,12 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         const a = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
         a.href = url;
-        a.download = `ticket-book-backup-${date}.json`;
+        a.download = `my-ticket-book-backup-${date}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast({ title: 'Backup Saved' });
+        toast({ title: 'Backup Saved', description: 'Your tickets are safely exported.' });
     } catch (e) {
         toast({ variant: 'destructive', title: 'Backup Failed' });
     } finally {
@@ -82,10 +82,13 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         try {
             const content = e.target?.result as string;
             const result = await importBackup(content);
-            toast({ title: 'Restore Complete', description: `Recovered ${result.imported} certificates.` });
+            toast({ 
+                title: 'Restore Complete', 
+                description: `Added ${result.imported} new items to your vault.` 
+            });
             window.location.reload();
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Restore Failed' });
+            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Invalid backup file.' });
         } finally {
             setIsImporting(false);
         }
@@ -108,24 +111,39 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 rounded-md" aria-label="About My Ticket Book">
+                <button className="flex items-center pl-5 rounded-md transition-transform active:scale-95" aria-label="About My Ticket Book">
                     <Logo className="h-11 md:h-12" />
                 </button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
-              <DialogHeader><DialogTitle>My Ticket Book</DialogTitle></DialogHeader>
-              <div className="space-y-4 py-4">
-                <p className="text-sm text-muted-foreground">Store, search, and present your job site certificates and orientations offline.</p>
-                <div className="pt-4 border-t space-y-3">
-                    <h4 className="text-sm font-bold uppercase tracking-widest text-slate-400">Data Backup</h4>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                    <Info className="h-5 w-5 text-primary" />
+                    My Ticket Book <span className="text-xs font-normal text-muted-foreground ml-auto">v1.0.0</span>
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-6 py-4">
+                <div className="space-y-2">
+                    <p className="text-sm leading-relaxed">
+                        Store, search, and present your job site certificates and orientations offline. Designed for field use with instant-on performance.
+                    </p>
+                </div>
+                
+                <div className="pt-6 border-t space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-slate-400">Data Management</h4>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
-                        <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting}>
+                        <Button variant="outline" className="h-12" onClick={handleExport} disabled={isExporting}>
                             {isExporting ? 'Exporting...' : <><Download className="mr-2 h-4 w-4" /> Backup</>}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleImportClick} disabled={isImporting}>
+                        <Button variant="outline" className="h-12" onClick={handleImportClick} disabled={isImporting}>
                             {isImporting ? 'Restoring...' : <><Upload className="mr-2 h-4 w-4" /> Restore</>}
                         </Button>
                     </div>
+                    <p className="text-[11px] text-muted-foreground italic text-center">
+                        Backups are additive. Restoring will not delete your current tickets.
+                    </p>
                     <input type="file" ref={fileInputRef} onChange={handleFileChange} accept=".json" className="hidden" />
                 </div>
               </div>

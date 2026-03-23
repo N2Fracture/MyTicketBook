@@ -1,4 +1,3 @@
-
 'use client';
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
@@ -75,7 +74,7 @@ export async function deleteCertificate(id: string): Promise<void> {
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
-        version: '5.0.0', // Incremented version for stability
+        version: '1.0.0',
         exportedAt: new Date().toISOString(),
         certificates: certs,
     };
@@ -93,6 +92,7 @@ export async function exportBackup(): Promise<string> {
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
+        // Handle various terminology iterations in backup files
         const certsToImport = data.certificates || data.tickets || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {
@@ -112,7 +112,7 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
                     continue;
                 }
 
-                // Check if certificate already exists locally
+                // Check if certificate already exists locally to prevent duplicates
                 const existing = await tx.store.get(cert.id);
                 if (!existing) {
                     await tx.store.add(cert);
