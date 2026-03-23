@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -7,9 +8,11 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
+  // Next.js 15+ requires explicit origins for workstation development to prevent CSRF blocks
   allowedDevOrigins: [
-    "https://*.cloudworkstations.dev",
-    "https://*.googleusercontent.com"
+    '*.cloudworkstations.dev',
+    '*.google.com',
+    '*.googleusercontent.com',
   ],
   typescript: {
     ignoreBuildErrors: true,
