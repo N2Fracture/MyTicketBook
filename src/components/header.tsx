@@ -111,8 +111,8 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 rounded-md transition-transform active:scale-95" aria-label="About My Ticket Book">
-                    <Logo className="h-11 md:h-12" />
+                <button className="flex items-center pl-5 pr-2 rounded-md transition-transform active:scale-95" aria-label="About My Ticket Book">
+                    <Logo className="h-11 md:h-12 w-auto" />
                 </button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
