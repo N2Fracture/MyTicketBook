@@ -6,7 +6,7 @@ import Image from 'next/image';
 import type { Certificate } from '@/lib/types';
 import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Trash2, Pin, PinOff, X, FileText } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Pin, PinOff, FileText } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import EditCertificateForm from '@/components/edit-certificate-form';
 import {
@@ -21,7 +21,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
-import { useOrientation } from '@/hooks/use-orientation';
 import { getFormattedExpiryDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
@@ -31,7 +30,6 @@ export default function CertificateDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const { toast } = useToast();
-    const isLandscape = useOrientation();
 
     const id = params.id as string;
 
@@ -48,8 +46,6 @@ export default function CertificateDetailsPage() {
                 if (found) {
                     setCertificate(found);
                 } else {
-                    // Check if we are still on the certificate route before showing a toast
-                    // This avoids error toasts when navigating away or swiping back
                     if (window.location.pathname.includes(`/certificate/${id}`)) {
                         toast({ 
                             variant: 'destructive', 
@@ -116,30 +112,6 @@ export default function CertificateDetailsPage() {
 
     if (!certificate) {
         return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-    }
-
-    if (isLandscape) {
-        return (
-            <div className="fixed inset-0 bg-black z-50 flex items-center justify-center">
-                <Image
-                    src={certificate.imageUrl}
-                    alt={certificate.title}
-                    data-ai-hint={certificate.imageHint}
-                    fill
-                    className="object-contain"
-                    priority
-                />
-                 <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    onClick={() => router.back()}
-                    className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white hover:text-white rounded-full h-12 w-12"
-                >
-                    <X className="h-6 w-6" />
-                    <span className="sr-only">Close</span>
-                </Button>
-            </div>
-        );
     }
 
     return (

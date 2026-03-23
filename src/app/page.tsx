@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
-import { SearchX, X } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 
 function CertificateCardSkeleton() {
   return (
@@ -45,39 +45,10 @@ function HomePageContent() {
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [sharedImage, setSharedImage] = useState<string | null>(null);
-  const [zoomedImage, setZoomedImage] = useState<{src: string; hint: string; title: string;} | null>(null);
 
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-  
-  // Handle Lightbox History for Android Back Gesture
-  useEffect(() => {
-    const handlePopState = () => {
-      setZoomedImage(null);
-    };
-
-    if (zoomedImage) {
-      window.addEventListener('popstate', handlePopState);
-    }
-    
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [zoomedImage]);
-
-  const handleZoomOpen = (image: {src: string; hint: string; title: string;}) => {
-    window.history.pushState({ lightbox: true }, '');
-    setZoomedImage(image);
-  };
-
-  const handleZoomClose = () => {
-    if (window.history.state?.lightbox) {
-      window.history.back();
-    } else {
-      setZoomedImage(null);
-    }
-  };
 
   useEffect(() => {
       const timer = setTimeout(() => {
@@ -246,10 +217,7 @@ function HomePageContent() {
                                         transition={{ duration: 0.3, delay: index * 0.05 }}
                                     >
                                         <Link href={`/certificate/${cert.id}`} className="block group">
-                                            <CertificateCard 
-                                                certificate={cert} 
-                                                onThumbnailClick={() => handleZoomOpen({src: cert.imageUrl, hint: cert.imageHint, title: cert.title})} 
-                                            />
+                                            <CertificateCard certificate={cert} />
                                         </Link>
                                     </motion.div>
                                     ))}
@@ -286,26 +254,6 @@ function HomePageContent() {
         onCertificateAdded={onCertificateAdded}
         initialImage={sharedImage}
       />
-        
-      {zoomedImage && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={handleZoomClose}>
-            <div className="relative w-full h-full flex items-center justify-center">
-                <Image
-                    src={zoomedImage.src}
-                    alt={zoomedImage.title}
-                    data-ai-hint={zoomedImage.hint}
-                    width={1920}
-                    height={1080}
-                    className="object-contain max-w-[90vw] max-h-[90vh] rounded-lg"
-                    priority
-                />
-            </div>
-             <Button variant="ghost" size="icon" className="absolute top-4 right-4 bg-black/50 text-white rounded-full h-12 w-12" onClick={handleZoomClose}>
-                <X />
-                <span className="sr-only">Close</span>
-            </Button>
-        </div>
-      )}
     </div>
   );
 }

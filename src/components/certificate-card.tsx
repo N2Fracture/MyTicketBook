@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Ticket } from '@/lib/types';
-import { Clock, AlertTriangle, ShieldCheck, HardHat, Maximize2, CalendarDays } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldCheck, HardHat, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
 import {
@@ -17,10 +17,9 @@ import {
 
 interface CertificateCardProps {
   certificate: Ticket;
-  onThumbnailClick: () => void;
 }
 
-function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps) {
+function CertificateCard({ certificate }: CertificateCardProps) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -63,12 +62,6 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
     warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-500' },
     critical: { icon: AlertTriangle, classes: 'bg-destructive/10 text-destructive border-destructive/20' },
     safe: { icon: CalendarDays, classes: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-500' },
-  };
-
-  const handleThumbnailClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onThumbnailClick();
   };
   
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
@@ -116,10 +109,7 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
       </CardHeader>
 
       <div className="px-4 pb-4 flex-grow flex flex-col">
-        <div 
-          onClick={handleThumbnailClick}
-          className="relative aspect-[1.6/1] w-full rounded-lg overflow-hidden border border-white/5 bg-slate-950 group/img cursor-zoom-in"
-        >
+        <div className="relative aspect-[1.6/1] w-full rounded-lg overflow-hidden border border-white/5 bg-slate-950 group/img">
           <Image
             src={certificate.imageUrl}
             alt={`Preview of ${certificate.title}`}
@@ -127,9 +117,6 @@ function CertificateCard({ certificate, onThumbnailClick }: CertificateCardProps
             fill
             className="object-cover transition-transform duration-500 group-hover/img:scale-105"
           />
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-             <Maximize2 className="text-white h-6 w-6" />
-          </div>
         </div>
         
         {isMounted && expiryInfo ? (
