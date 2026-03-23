@@ -1,3 +1,4 @@
+
 'use client';
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
@@ -68,10 +69,13 @@ export async function deleteCertificate(id: string): Promise<void> {
     await db.delete(CERT_STORE, id);
 }
 
+/**
+ * Exports all certificates to a JSON backup string.
+ */
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
-        version: '4.2.0',
+        version: '5.0.0', // Incremented version for stability
         exportedAt: new Date().toISOString(),
         certificates: certs,
     };
@@ -82,14 +86,13 @@ export async function exportBackup(): Promise<string> {
  * Imports certificates from a backup.
  * 
  * Logic: 
- * 1. Only adds tickets that don't already exist (by ID).
- * 2. Does not delete any locally existing tickets.
- * 3. Prevents duplicates.
+ * 1. Only adds certificates that don't already exist (by ID).
+ * 2. Does not delete any locally existing certificates.
+ * 3. Prevents duplicates while preserving newly added local data.
  */
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
-        // Normalize property names to handle various backup versions
         const certsToImport = data.certificates || data.tickets || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {
