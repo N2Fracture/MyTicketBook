@@ -1,6 +1,6 @@
-# My Certificate Vault
+# My Ticket Book
 
-This is a secure, offline-first digital vault for job site certificates and orientations, built with Next.js 15 and Firebase.
+This is a simple, offline-first digital book for job site certificates and orientations, built with Next.js 15 and Firebase.
 
 ## Deployment & Iteration
 

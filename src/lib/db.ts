@@ -3,9 +3,9 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import type { Certificate } from './types';
 
-const DB_NAME = 'certificate-vault-db';
+const DB_NAME = 'ticket-book-db';
 const CERT_STORE = 'certificates';
-const DB_VERSION = 11; 
+const DB_VERSION = 1; 
 
 interface CertificateDB extends DBSchema {
   [CERT_STORE]: {
@@ -87,7 +87,6 @@ export async function exportBackup(): Promise<string> {
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
-        // Handle various legacy terminology iterations in backup files if necessary
         const certsToImport = data.certificates || []; 
         
         if (!certsToImport || !Array.isArray(certsToImport)) {
@@ -107,7 +106,6 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
                     continue;
                 }
 
-                // Check if certificate already exists locally to prevent duplicates
                 const existing = await tx.store.get(cert.id);
                 if (!existing) {
                     await tx.store.add(cert);

@@ -50,7 +50,7 @@ export default function CertificateDetailsPage() {
                         toast({ 
                             variant: 'destructive', 
                             title: 'Not Found', 
-                            description: 'This certificate could not be located in your vault.' 
+                            description: 'This certificate could not be located in your book.' 
                         });
                         router.replace('/');
                     }
@@ -86,7 +86,7 @@ export default function CertificateDetailsPage() {
                 await deleteCertificate(certificate.id);
                 toast({
                     title: "Deleted",
-                    description: `"${certificate?.title}" removed from vault.`,
+                    description: `"${certificate?.title}" removed from book.`,
                 });
                 router.push('/');
             } catch (e) {
@@ -160,7 +160,7 @@ export default function CertificateDetailsPage() {
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Delete Certificate?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This will permanently remove &quot;{certificate.title}&quot; from your local vault.
+                                    This will permanently remove &quot;{certificate.title}&quot; from your local book.
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>

@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 import ServiceWorkerRegistrar from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
-  title: 'My Certificate Vault',
-  description: 'Your secure and simple digital certificate and orientation locker.',
-  manifest: '/vault-v3.webmanifest',
+  title: 'My Ticket Book',
+  description: 'Your simple digital certificate and orientation book.',
+  manifest: '/manifest.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/065F46/FFFFFF?text=CV',
+    apple: 'https://placehold.co/180x180/065F46/FFFFFF?text=TB',
   },
 };
 

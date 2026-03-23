@@ -68,7 +68,7 @@ function HomePageContent() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not load your vault.',
+        description: 'Could not load your book.',
       });
     } finally {
       setIsLoading(false);
@@ -83,7 +83,6 @@ function HomePageContent() {
   useEffect(() => {
     if (!isLoading && certificates.length > 0 && lastScrollPosition > 0) {
         window.scrollTo({ top: lastScrollPosition, behavior: 'instant' });
-        // Don't reset lastScrollPosition here, we might need it for dynamic updates
     }
   }, [isLoading, certificates.length]);
 
@@ -264,7 +263,7 @@ function HomePageContent() {
                         </>
                     ) : (
                         <>
-                            <h3 className="text-xl font-medium">Your Vault is Empty</h3>
+                            <h3 className="text-xl font-medium">Your Book is Empty</h3>
                             <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate or orientation.</p>
                         </>
                     )}

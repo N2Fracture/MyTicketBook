@@ -41,9 +41,9 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
         </g>
         
         <g textAnchor="start" fontFamily="Inter, sans-serif" fill="url(#logo-emerald-grad)">
-            <text x="105" y="42" fontSize="34" fontWeight="900" opacity="0.95" letterSpacing="0.08em">MY</text>
-            <text x="105" y="78" fontSize="36" fontWeight="900" letterSpacing="0.02em">CERTIFICATE</text>
-            <text x="105" y="105" fontSize="36" fontWeight="800" letterSpacing="0.08em">VAULT</text>
+            <text x="105" y="45" fontSize="38" fontWeight="900" opacity="0.95" letterSpacing="0.08em">MY</text>
+            <text x="105" y="80" fontSize="42" fontWeight="900" letterSpacing="0.02em">TICKET</text>
+            <text x="105" y="110" fontSize="42" fontWeight="800" letterSpacing="0.08em">BOOK</text>
         </g>
       </g>
     </svg>

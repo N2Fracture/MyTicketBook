@@ -12,9 +12,9 @@ import {
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@/components/ui/popover"
 import {
   Dialog,
@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload, Info, ShieldCheck } from 'lucide-react';
+import { Plus, Search, ArrowUpDown, Clock, ArrowDownAZ, Download, Upload, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { exportBackup, importBackup } from '@/lib/db';
@@ -58,7 +58,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
         const a = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
         a.href = url;
-        a.download = `cert-vault-backup-${date}.json`;
+        a.download = `ticket-book-backup-${date}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -84,7 +84,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
             const result = await importBackup(content);
             toast({ 
                 title: 'Restore Complete', 
-                description: `Added ${result.imported} new items to your vault.` 
+                description: `Added ${result.imported} new items to your book.` 
             });
             window.location.reload();
         } catch (error) {
@@ -111,7 +111,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
       <div className="flex items-center justify-between h-20">
         <Dialog open={isAboutDialogOpen} onOpenChange={setIsAboutDialogOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center pl-5 pr-2 rounded-md transition-transform active:scale-95" aria-label="About My Certificate Vault">
+                <button className="flex items-center pl-5 pr-2 rounded-md transition-transform active:scale-95" aria-label="About My Ticket Book">
                     <Logo className="h-11 md:h-12 w-auto" />
                 </button>
             </DialogTrigger>
@@ -119,7 +119,7 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                     <ShieldCheck className="h-5 w-5 text-primary" />
-                    My Certificate Vault <span className="text-xs font-normal text-muted-foreground ml-auto">v1.1.0</span>
+                    My Ticket Book <span className="text-xs font-normal text-muted-foreground ml-auto">v1.1.0</span>
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-6 py-4">
@@ -131,10 +131,10 @@ export default function Header({ searchQuery, setSearchQuery, sortBy, setSortBy,
                     <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-2">
                         <div className="flex items-center gap-2 text-primary">
                             <ShieldCheck className="h-4 w-4" />
-                            <h5 className="text-[11px] font-bold uppercase tracking-wider">Privacy & Costs</h5>
+                            <h5 className="text-[11px] font-bold uppercase tracking-wider">Privacy & Data</h5>
                         </div>
                         <p className="text-xs text-muted-foreground leading-normal">
-                            All your data is stored locally in your browser (IndexedDB). This means zero database costs and total privacy. AI analysis uses Gemini 1.5 Flash, which is highly cost-effective.
+                            All your data is stored locally in your browser (IndexedDB). This ensures zero usage costs and total privacy. AI analysis uses Gemini 1.5 Flash, which is highly cost-effective.
                         </p>
                     </div>
                 </div>
