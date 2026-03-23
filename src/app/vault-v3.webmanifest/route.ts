@@ -7,17 +7,17 @@ export function GET(): Response {
     description: 'Your secure and simple digital ticket and certificate locker.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F97316',
-    theme_color: '#F97316',
+    background_color: '#047857',
+    theme_color: '#047857',
     icons: [
       {
-        src: 'https://placehold.co/192x192/F97316/FFFFFF?text=TB',
+        src: 'https://placehold.co/192x192/047857/FFFFFF?text=TB',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any maskable',
       },
       {
-        src: 'https://placehold.co/512x512/F97316/FFFFFF?text=TB',
+        src: 'https://placehold.co/512x512/047857/FFFFFF?text=TB',
         sizes: '512x512',
         type: 'image/png',
       },

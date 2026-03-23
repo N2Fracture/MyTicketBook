@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Your secure and simple digital ticket and certificate locker.',
   manifest: '/vault-v3.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/0891B2/FFFFFF?text=TB',
+    apple: 'https://placehold.co/180x180/047857/FFFFFF?text=TB',
   },
 };
 
@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   interactiveWidget: 'resizes-content',
-  themeColor: '#0891B2',
+  themeColor: '#047857',
 };
 
 export default function RootLayout({
