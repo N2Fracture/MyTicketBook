@@ -41,8 +41,9 @@ function CertificateCardSkeleton() {
 }
 
 function HomePageContent() {
-  const [certificates, setCertificates] = useState<Certificate[]>(cachedCertificates || []);
-  const [isLoading, setIsLoading] = useState(!cachedCertificates);
+  // Always start with empty state to prevent hydration mismatch
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
@@ -55,10 +56,6 @@ function HomePageContent() {
 
   // Load certificates
   const fetchCertificates = useCallback(async () => {
-    if (!cachedCertificates) {
-        setIsLoading(true);
-    }
-
     try {
       await initializeDb();
       const fetched = await getAllCertificates();
@@ -76,6 +73,11 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
+    // On mount, check cache first for instant UI
+    if (cachedCertificates) {
+        setCertificates(cachedCertificates);
+        setIsLoading(false);
+    }
     fetchCertificates();
   }, [fetchCertificates]);
 
@@ -238,10 +240,10 @@ function HomePageContent() {
                                     <motion.div
                                         key={cert.id}
                                         layout
-                                        initial={isLoading ? { opacity: 0, y: 20 } : false}
+                                        initial={{ opacity: 0, y: 20 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, scale: 0.9 }}
-                                        transition={{ duration: 0.3, delay: isLoading ? index * 0.05 : 0 }}
+                                        transition={{ duration: 0.3 }}
                                     >
                                         <Link href={`/certificate/${cert.id}`} className="block group">
                                             <CertificateCard certificate={cert} />
