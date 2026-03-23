@@ -9,7 +9,6 @@ import CertificateCard from '@/components/certificate-card';
 import { AddCertificateDialog } from '@/components/add-certificate-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
 import ExpiringCertificates from '@/components/expiring-certificates';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
