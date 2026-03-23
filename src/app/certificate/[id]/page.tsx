@@ -32,7 +32,6 @@ export default function CertificateDetailsPage() {
     const router = useRouter();
     const { toast } = useToast();
     const isLandscape = useOrientation();
-    const isMounted = useRef(true);
 
     const id = params.id as string;
 
@@ -49,9 +48,9 @@ export default function CertificateDetailsPage() {
                 if (found) {
                     setCertificate(found);
                 } else {
-                    // Only toast if we are still on this route and didn't find the cert
-                    // This prevents ghost toasts when backing out
-                    if (window.location.pathname.includes(id)) {
+                    // Check if we are still on the certificate route before showing a toast
+                    // This avoids error toasts when navigating away or swiping back
+                    if (window.location.pathname.includes(`/certificate/${id}`)) {
                         toast({ 
                             variant: 'destructive', 
                             title: 'Not Found', 
@@ -133,7 +132,7 @@ export default function CertificateDetailsPage() {
                  <Button 
                     variant="ghost" 
                     size="icon" 
-                    onClick={() => router.push('/')}
+                    onClick={() => router.back()}
                     className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white hover:text-white rounded-full h-12 w-12"
                 >
                     <X className="h-6 w-6" />
@@ -149,7 +148,7 @@ export default function CertificateDetailsPage() {
                 "bg-card/70 backdrop-blur-xl sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b dark:border-white/10 shadow-sm"
             )}>
                 <div className="flex items-center justify-between h-20">
-                    <Button variant="ghost" onClick={() => router.push('/')} className="h-full w-[70px] rounded-none flex-shrink-0">
+                    <Button variant="ghost" onClick={() => router.back()} className="h-full w-[70px] rounded-none flex-shrink-0">
                         <ArrowLeft className="h-7 w-7" strokeWidth={2.5} />
                         <span className="sr-only">Back</span>
                     </Button>

@@ -71,14 +71,22 @@ export async function deleteCertificate(id: string): Promise<void> {
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
-        version: '4.1.0',
+        version: '4.2.0',
         exportedAt: new Date().toISOString(),
         certificates: certs,
     };
     return JSON.stringify(data);
 }
 
-export async function importBackup(jsonString: string): Promise<{ imported: number; errors: number }> {
+/**
+ * Imports certificates from a backup.
+ * 
+ * Logic: 
+ * 1. Only adds tickets that don't already exist (by ID).
+ * 2. Does not delete any locally existing tickets.
+ * 3. Prevents duplicates.
+ */
+export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
     try {
         const data = JSON.parse(jsonString);
         const certsToImport = data.certificates || data.tickets || []; 
@@ -90,14 +98,23 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
         const db = await getDb();
         const tx = db.transaction(CERT_STORE, 'readwrite');
         let imported = 0;
+        let skipped = 0;
         let errors = 0;
 
         for (const cert of certsToImport) {
             try {
-                // Ensure ID is present
-                if (cert.id) {
-                    await tx.store.put(cert);
+                if (!cert.id) {
+                    errors++;
+                    continue;
+                }
+
+                // Check if certificate already exists locally
+                const existing = await tx.store.get(cert.id);
+                if (!existing) {
+                    await tx.store.add(cert);
                     imported++;
+                } else {
+                    skipped++;
                 }
             } catch (e) {
                 errors++;
@@ -105,7 +122,7 @@ export async function importBackup(jsonString: string): Promise<{ imported: numb
         }
 
         await tx.done;
-        return { imported, errors };
+        return { imported, skipped, errors };
     } catch (e) {
         throw e;
     }

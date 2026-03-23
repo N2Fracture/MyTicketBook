@@ -144,18 +144,14 @@ export default function EditCertificateForm({ certificate, onUpdate }: EditCerti
                         defaultValue={field.value}
                         className="flex flex-col space-y-2"
                       >
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="Certification" />
-                          </FormControl>
-                          <FormLabel className="font-normal">Certification</FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="Orientation" />
-                          </FormControl>
-                          <FormLabel className="font-normal">Orientation</FormLabel>
-                        </FormItem>
+                        <div className="flex items-center space-x-3">
+                          <RadioGroupItem value="Certification" id="type-cert" />
+                          <label htmlFor="type-cert" className="text-sm font-normal">Certification</label>
+                        </div>
+                        <div className="flex items-center space-x-3">
+                          <RadioGroupItem value="Orientation" id="type-ori" />
+                          <label htmlFor="type-ori" className="text-sm font-normal">Orientation</label>
+                        </div>
                       </RadioGroup>
                     </FormControl>
                     <FormMessage />
