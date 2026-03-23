@@ -1,9 +1,30 @@
-# Firebase Studio
+# My Ticket Book
 
-This is a NextJS starter in Firebase Studio.
+This is a secure, offline-first digital vault for job site certificates and orientations, built with Next.js 15 and Firebase.
 
-To get started, take a look at src/app/page.tsx.
+## Deployment & Iteration
 
-## Testing on a physical device
+This project is configured for **Firebase App Hosting**. 
 
-You can test this web application on your phone by scanning the QR code provided in Firebase Studio. This will open the app in your phone's browser, where you can test camera-based features.
+### How to Update
+1. **Push to GitHub**: Simply push your changes to your connected GitHub repository.
+2. **Automatic Build**: Firebase will automatically detect the push, build your Next.js application, and deploy the new version.
+3. **Rollbacks**: If a new update has issues, you can use the "Rollback" feature in the Firebase Console to revert to a previous stable build instantly.
+
+### Local Development
+To run the project locally:
+```bash
+npm install
+npm run dev
+```
+
+### AI Integration
+The app uses **Genkit** with **Gemini 1.5 Flash** for document straightening and data extraction. To test Genkit flows locally:
+```bash
+npm run genkit:dev
+```
+
+## Privacy & Costs
+- **Zero Database Costs**: Uses IndexedDB for local storage.
+- **Offline First**: All certificates are stored on your device and are accessible without an internet connection.
+- **Low-Cost AI**: Gemini 1.5 Flash is optimized for high-speed, low-cost document processing.
