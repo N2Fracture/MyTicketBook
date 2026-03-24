@@ -199,7 +199,7 @@ function HomePageContent() {
         onAddCertificate={() => setAddDialogOpen(true)}
       />
       <main className="flex-1 px-4 py-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl auto">
           {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
           <div className="space-y-8">
