@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -34,20 +35,20 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 
     const formattedDate = getFormattedExpiryDate(expiryDate);
     let relativeText = "";
-    let status: 'warning' | 'critical' | 'safe' = 'safe';
+    let status: 'info' | 'warning' | 'critical' | 'safe' = 'safe';
 
     if (diffDays < 0) {
       relativeText = 'Expired';
       status = 'critical';
-    } else if (diffDays === 0) {
-      relativeText = 'Today';
-      status = 'critical';
-    } else if (diffDays <= 7) {
-      relativeText = `${diffDays}d left`;
-      status = 'critical';
     } else if (diffDays <= 30) {
       relativeText = `${diffDays}d left`;
+      status = 'critical';
+    } else if (diffDays <= 60) {
+      relativeText = `${diffDays}d left`;
       status = 'warning';
+    } else if (diffDays <= 90) {
+      relativeText = `${diffDays}d left`;
+      status = 'info';
     } else {
       relativeText = `${diffDays}d left`;
       status = 'safe';
@@ -59,7 +60,8 @@ function CertificateCard({ certificate }: CertificateCardProps) {
   const expiryInfo = isMounted ? getExpiryInfo(certificate.expiryDate) : null;
 
   const expiryDisplay = {
-    warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-500' },
+    info: { icon: Info, classes: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
+    warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
     critical: { icon: AlertTriangle, classes: 'bg-destructive/10 text-destructive border-destructive/20' },
     safe: { icon: CalendarDays, classes: 'bg-primary/10 text-primary border-primary/20' },
   };

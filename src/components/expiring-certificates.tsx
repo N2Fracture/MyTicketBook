@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import type { Certificate } from '@/lib/types';
-import { BellRing, Clock, AlertTriangle } from 'lucide-react';
+import { BellRing, Clock, AlertTriangle, Info } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDaysUntilExpiry } from '@/lib/utils';
@@ -20,13 +20,13 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         setIsMounted(true);
     }, []);
 
-    const { expiringWithin7Days, expiringWithin30Days } = useMemo(() => {
-        if (!isMounted) return { expiringWithin7Days: [], expiringWithin30Days: [] };
+    const { expiringWithin30, expiringWithin60, expiringWithin90 } = useMemo(() => {
+        if (!isMounted) return { expiringWithin30: [], expiringWithin60: [], expiringWithin90: [] };
 
         const expiringSoon = certificates
             .filter(c => {
                 const days = getDaysUntilExpiry(c.expiryDate);
-                return days !== null && days >= 0 && days <= 30;
+                return days !== null && days >= 0 && days <= 90;
             })
             .sort((a, b) => {
                 const daysA = getDaysUntilExpiry(a.expiryDate);
@@ -35,15 +35,19 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
             });
 
         return {
-            expiringWithin7Days: expiringSoon.filter(c => (getDaysUntilExpiry(c.expiryDate!) || 0) <= 7),
-            expiringWithin30Days: expiringSoon.filter(c => {
+            expiringWithin30: expiringSoon.filter(c => (getDaysUntilExpiry(c.expiryDate!) || 0) <= 30),
+            expiringWithin60: expiringSoon.filter(c => {
                 const days = getDaysUntilExpiry(c.expiryDate!);
-                return days !== null && days > 7 && days <= 30;
+                return days !== null && days > 30 && days <= 60;
+            }),
+            expiringWithin90: expiringSoon.filter(c => {
+                const days = getDaysUntilExpiry(c.expiryDate!);
+                return days !== null && days > 60 && days <= 90;
             }),
         };
     }, [certificates, isMounted]);
 
-    if (!isMounted || (expiringWithin7Days.length === 0 && expiringWithin30Days.length === 0)) {
+    if (!isMounted || (expiringWithin30.length === 0 && expiringWithin60.length === 0 && expiringWithin90.length === 0)) {
         return null;
     }
 
@@ -51,17 +55,24 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const days = getDaysUntilExpiry(cert.expiryDate!);
         if (days === null) return null;
         
-        const isCritical = days <= 7;
-        const expiryClasses = isCritical ? 'text-destructive' : 'text-warning';
-        const Icon = isCritical ? AlertTriangle : Clock;
+        let colorClasses = 'text-primary';
+        let Icon = Info;
+
+        if (days <= 30) {
+            colorClasses = 'text-destructive';
+            Icon = AlertTriangle;
+        } else if (days <= 60) {
+            colorClasses = 'text-warning';
+            Icon = Clock;
+        }
 
         return (
             <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center text-sm">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
-                    <div className={cn("inline-flex items-center gap-1.5 text-base font-semibold", expiryClasses)}>
+                    <div className={cn("inline-flex items-center gap-1.5 font-bold whitespace-nowrap", colorClasses)}>
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span>{days === 0 ? 'Expires today' : `${days}d`}</span>
+                        <span>{days === 0 ? 'Expires today' : `${days}d left`}</span>
                     </div>
                 </div>
             </Link>
@@ -69,27 +80,35 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
     }
 
     return (
-        <Card className="mb-8">
+        <Card className="mb-8 border-primary/20 bg-primary/[0.02]">
             <CardHeader className="flex-row items-center gap-4 space-y-0 pb-4">
-                <div className="p-2.5 rounded-full bg-secondary">
-                    <BellRing className="h-5 w-5 text-muted-foreground" />
+                <div className="p-2.5 rounded-full bg-primary/10">
+                    <BellRing className="h-5 w-5 text-primary" />
                 </div>
-                <CardTitle>Expiring Soon</CardTitle>
+                <CardTitle className="text-lg">Expiry Notifications</CardTitle>
             </CardHeader>
-            <CardContent>
-                {expiringWithin7Days.length > 0 && (
-                    <div className='mb-4'>
-                        <h4 className="text-sm font-semibold mb-2 text-destructive">In the next 7 days</h4>
+            <CardContent className="space-y-6">
+                {expiringWithin30.length > 0 && (
+                    <div>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-destructive mb-2">Action Required (Within 30 Days)</h4>
                         <div className="space-y-1">
-                            {expiringWithin7Days.map(renderItem)}
+                            {expiringWithin30.map(renderItem)}
                         </div>
                     </div>
                 )}
-                 {expiringWithin30Days.length > 0 && (
+                 {expiringWithin60.length > 0 && (
                     <div>
-                        <h4 className="text-sm font-semibold mb-2 text-warning">In the next 30 days</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-warning mb-2">Attention Needed (Within 60 Days)</h4>
                          <div className="space-y-1">
-                            {expiringWithin30Days.map(renderItem)}
+                            {expiringWithin60.map(renderItem)}
+                        </div>
+                    </div>
+                )}
+                {expiringWithin90.length > 0 && (
+                    <div>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Upcoming (Within 90 Days)</h4>
+                         <div className="space-y-1">
+                            {expiringWithin90.map(renderItem)}
                         </div>
                     </div>
                 )}
