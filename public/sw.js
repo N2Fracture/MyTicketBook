@@ -1,78 +1,82 @@
-const CACHE_NAME = 'ticket-book-v2';
-const OFFLINE_URL = '/offline';
+/**
+ * My Ticket Book - Service Worker
+ * Implements an Offline-First / Cache-First strategy for the App Shell.
+ */
 
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'ticket-book-shell-v2';
+const STATIC_ASSETS = [
   '/',
   '/offline',
   '/manifest.webmanifest',
+  '/favicon.ico',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
 ];
 
+// Install: Cache the application shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      console.log('Caching App Shell');
+      return cache.addAll(STATIC_ASSETS);
     })
   );
   self.skipWaiting();
 });
 
+// Activate: Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
+    caches.keys().then((keys) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
   self.clients.claim();
 });
 
+// Fetch: Network-First for dynamic, Cache-First for static, Navigation Fallback for dynamic routes
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  const url = new URL(request.url);
 
-  // Handle Share Target
-  if (request.method === 'POST' && request.url.includes('?shared=true')) {
+  // 1. Navigation Fallback (App Shell)
+  // This ensures /certificate/[id] works offline by serving the root index
+  if (request.mode === 'navigate') {
     event.respondWith(
-      (async () => {
-        const formData = await event.request.formData();
-        const file = formData.get('file');
-        if (file) {
-          const cache = await caches.open('shared-files-cache');
-          await cache.put('/shared-image', new Response(file));
-        }
-        return Response.redirect('/?shared=true', 303);
-      })()
+      fetch(request).catch(() => {
+        return caches.match('/');
+      })
     );
     return;
   }
 
-  // Cache-First for assets, Network-First for navigation
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match(request).then((response) => {
-          return response || caches.match(OFFLINE_URL);
-        });
-      })
-    );
-  } else {
-    event.respondWith(
-      caches.match(request).then((response) => {
-        return response || fetch(request);
-      })
-    );
-  }
+  // 2. Handle static assets (JS, CSS, Fonts, Images from Unsplash/Picsum)
+  event.respondWith(
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) return cachedResponse;
+
+      return fetch(request).then((networkResponse) => {
+        // Cache successful basic requests
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseToCache);
+          });
+        }
+        return networkResponse;
+      }).catch(() => {
+        // If everything fails and it's an image, we could provide a placeholder here if needed
+        return null;
+      });
+    })
+  );
 });
 
-// Periodic background check for expirations (mock logic for browser notification)
+// Background Sync / Periodic Sync could be handled here for expirations
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    // In a real app, this would query IndexedDB and trigger local notifications
-    console.log('Checking for expiring certificates in background...');
+    // In a real app, you'd trigger a local notification here
+    console.log('Background check for expiring certificates...');
   }
 });

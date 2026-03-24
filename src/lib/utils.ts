@@ -24,7 +24,9 @@ export function getDaysUntilExpiry(expiryDate: string | null | undefined): numbe
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    const expiry = new Date(expiryDate); // Parsed as UTC midnight
+    // Parse as UTC to avoid local timezone shifts
+    const [y, m, d] = expiryDate.split('-').map(Number);
+    const expiry = new Date(Date.UTC(y, m - 1, d));
     
     const diffTime = expiry.getTime() - today.getTime();
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -35,13 +37,14 @@ export function getFormattedExpiryDate(expiryDate: string | null | undefined): s
         return 'Check Expiry';
     }
     
-    const expiry = new Date(expiryDate); // Parsed as UTC midnight
+    const [y, m, d] = expiryDate.split('-').map(Number);
+    const expiry = new Date(Date.UTC(y, m - 1, d));
     
     return expiry.toLocaleDateString(undefined, { 
         year: 'numeric', 
         month: 'short', 
         day: 'numeric',
-        timeZone: 'UTC' // important to display the date as it was intended
+        timeZone: 'UTC' 
     });
 }
 
