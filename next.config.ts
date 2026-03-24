@@ -8,15 +8,7 @@ const nextConfig: NextConfig = {
     },
   },
   // Security is not a priority for this dev environment; allowing broad origins to prevent CORS blocks.
-  allowedDevOrigins: [
-    'localhost:9002',
-    '*.cloudworkstations.dev',
-    '*.cluster-*.cloudworkstations.dev',
-    '*.google.com',
-    '*.googleusercontent.com',
-    '*.*.cloudworkstations.dev',
-    '*',
-  ],
+  allowedDevOrigins: ['*'],
   typescript: {
     ignoreBuildErrors: true,
   },
