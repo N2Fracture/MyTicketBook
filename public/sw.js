@@ -1,16 +1,17 @@
-
 const CACHE_NAME = 'ticket-book-v2';
-const ASSETS = [
+const OFFLINE_URL = '/offline';
+
+const ASSETS_TO_CACHE = [
   '/',
   '/offline',
   '/manifest.webmanifest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
+      return cache.addAll(ASSETS_TO_CACHE);
     })
   );
   self.skipWaiting();
@@ -18,9 +19,13 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
+    caches.keys().then((cacheNames) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
       );
     })
   );
@@ -29,10 +34,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
 
   // Handle Share Target
-  if (request.method === 'POST' && url.pathname === '/add-certificate') {
+  if (request.method === 'POST' && request.url.includes('?shared=true')) {
     event.respondWith(
       (async () => {
         const formData = await event.request.formData();
@@ -47,37 +51,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Standard fetch logic
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-
-      return fetch(request)
-        .then((networkResponse) => {
-          // Don't cache data uris or large blobs automatically to save storage
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-            return networkResponse;
-          }
-          
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-          return networkResponse;
-        })
-        .catch(() => {
-          if (request.mode === 'navigate') {
-            return caches.match('/offline');
-          }
+  // Cache-First for assets, Network-First for navigation
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => {
+        return caches.match(request).then((response) => {
+          return response || caches.match(OFFLINE_URL);
         });
-    })
-  );
+      })
+    );
+  } else {
+    event.respondWith(
+      caches.match(request).then((response) => {
+        return response || fetch(request);
+      })
+    );
+  }
 });
 
-// Periodic background sync for expiration checks
+// Periodic background check for expirations (mock logic for browser notification)
 self.addEventListener('periodicsync', (event) => {
-    if (event.tag === 'check-expirations') {
-        console.log('Background periodic sync triggered');
-        // In a real app, this would query IndexedDB and show local notifications
-    }
+  if (event.tag === 'check-expirations') {
+    // In a real app, this would query IndexedDB and trigger local notifications
+    console.log('Checking for expiring certificates in background...');
+  }
 });

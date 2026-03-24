@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -35,7 +34,10 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
             });
 
         return {
-            expiringWithin30: expiringSoon.filter(c => (getDaysUntilExpiry(c.expiryDate!) || 0) <= 30),
+            expiringWithin30: expiringSoon.filter(c => {
+                const days = getDaysUntilExpiry(c.expiryDate!);
+                return days !== null && days <= 30;
+            }),
             expiringWithin60: expiringSoon.filter(c => {
                 const days = getDaysUntilExpiry(c.expiryDate!);
                 return days !== null && days > 30 && days <= 60;
@@ -55,7 +57,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const days = getDaysUntilExpiry(cert.expiryDate!);
         if (days === null) return null;
         
-        let colorClasses = 'text-primary';
+        let colorClasses = 'text-blue-500';
         let Icon = Info;
 
         if (days <= 30) {
@@ -67,7 +69,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         }
 
         return (
-            <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary">
+            <Link href={`/certificate/${encodeURIComponent(cert.id)}`} key={cert.id} className="block p-3 -mx-3 rounded-lg hover:bg-secondary transition-colors">
                 <div className="flex justify-between items-center text-sm">
                     <span className="font-medium truncate pr-4" title={cert.title}>{cert.title}</span>
                     <div className={cn("inline-flex items-center gap-1.5 font-bold whitespace-nowrap", colorClasses)}>
@@ -80,7 +82,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
     }
 
     return (
-        <Card className="mb-8 border-primary/20 bg-primary/[0.02]">
+        <Card className="mb-8 border-primary/20 bg-primary/[0.02] shadow-sm">
             <CardHeader className="flex-row items-center gap-4 space-y-0 pb-4">
                 <div className="p-2.5 rounded-full bg-primary/10">
                     <BellRing className="h-5 w-5 text-primary" />
