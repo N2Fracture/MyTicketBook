@@ -25,6 +25,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const expiringSoon = certificates
             .filter(c => {
                 const days = getDaysUntilExpiry(c.expiryDate);
+                // Surface if expiring within 90 days
                 return days !== null && days >= 0 && days <= 90;
             })
             .sort((a, b) => {

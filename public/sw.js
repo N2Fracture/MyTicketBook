@@ -1,29 +1,21 @@
-/**
- * My Ticket Book - Service Worker
- * Implements an Offline-First / Cache-First strategy for the App Shell.
- */
-
-const CACHE_NAME = 'ticket-book-shell-v2';
-const STATIC_ASSETS = [
+const CACHE_NAME = 'ticket-book-v2';
+const APP_SHELL = [
   '/',
   '/offline',
   '/manifest.webmanifest',
-  '/favicon.ico',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
-// Install: Cache the application shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('Caching App Shell');
-      return cache.addAll(STATIC_ASSETS);
+      console.log('Pre-caching App Shell');
+      return cache.addAll(APP_SHELL);
     })
   );
   self.skipWaiting();
 });
 
-// Activate: Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -35,48 +27,61 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch: Network-First for dynamic, Cache-First for static, Navigation Fallback for dynamic routes
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
+  const url = new URL(event.request.url);
 
-  // 1. Navigation Fallback (App Shell)
-  // This ensures /certificate/[id] works offline by serving the root index
-  if (request.mode === 'navigate') {
+  // Handle PWA Share Target (POST request to /add-certificate)
+  if (event.request.method === 'POST' && url.pathname === '/add-certificate') {
     event.respondWith(
-      fetch(request).catch(() => {
+      (async () => {
+        const formData = await event.request.formData();
+        const file = formData.get('file');
+        if (file) {
+          const cache = await caches.open('shared-files-cache');
+          await cache.put('/shared-image', new Response(file));
+        }
+        return Response.redirect('/?shared=true', 303);
+      })()
+    );
+    return;
+  }
+
+  // App Shell Strategy: 
+  // Intercept navigation requests to show the shell even if the specific page isn't cached
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        // Fallback to the root '/' which is the cached App Shell
         return caches.match('/');
       })
     );
     return;
   }
 
-  // 2. Handle static assets (JS, CSS, Fonts, Images from Unsplash/Picsum)
+  // Cache-First strategy for static assets and shell components
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-
-      return fetch(request).then((networkResponse) => {
-        // Cache successful basic requests
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
+    caches.match(event.request).then((response) => {
+      return response || fetch(event.request).then((fetchResponse) => {
+        // Optionally cache new successful GET requests
+        if (event.request.method === 'GET' && fetchResponse.status === 200) {
+           const responseClone = fetchResponse.clone();
+           caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
         }
-        return networkResponse;
-      }).catch(() => {
-        // If everything fails and it's an image, we could provide a placeholder here if needed
-        return null;
+        return fetchResponse;
       });
+    }).catch(() => {
+      if (event.request.destination === 'image') {
+        return caches.match('https://placehold.co/600x400/065F46/FFFFFF?text=Offline');
+      }
     })
   );
 });
 
-// Background Sync / Periodic Sync could be handled here for expirations
+// Periodic Sync for expiration notifications
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'check-expirations') {
-    // In a real app, you'd trigger a local notification here
-    console.log('Background check for expiring certificates...');
+    // In a real implementation, this would trigger a background fetch 
+    // and local notification. For now, we log the event.
+    console.log('Background Expiry Check Triggered');
   }
 });
