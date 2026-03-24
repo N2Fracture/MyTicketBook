@@ -1,16 +1,17 @@
+
 const CACHE_NAME = 'ticket-book-shell-v2';
-const ASSETS_TO_CACHE = [
+const APP_SHELL = [
   '/',
   '/offline',
   '/manifest.webmanifest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
-  'https://placehold.co/180x180/065F46/FFFFFF?text=TB'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      console.log('Precaching App Shell');
+      return cache.addAll(APP_SHELL);
     })
   );
   self.skipWaiting();
@@ -18,13 +19,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
+    caches.keys().then((keys) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME && cacheName !== 'shared-files-cache') {
-            return caches.delete(cacheName);
-          }
-        })
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
@@ -35,45 +32,30 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Handle PWA Share Target POST request
-  if (request.method === 'POST' && url.pathname === '/add-certificate') {
+  // 1. App Shell Strategy: For navigation requests (like /certificate/123)
+  // return the cached home page HTML (the Shell) so React can take over.
+  if (request.mode === 'navigate') {
     event.respondWith(
-      (async () => {
-        try {
-          const formData = await event.request.formData();
-          const file = formData.get('file');
-          if (file) {
-            const cache = await caches.open('shared-files-cache');
-            await cache.put('/shared-image', new Response(file));
-          }
-          return Response.redirect('/?shared=true', 303);
-        } catch (err) {
-          return Response.redirect('/', 303);
-        }
-      })()
+      fetch(request).catch(() => caches.match('/'))
     );
     return;
   }
 
-  // App Shell Strategy: Cache First for navigation and assets
-  event.respondWith(
-    caches.match(request).then((response) => {
-      if (response) {
-        return response;
-      }
-
-      // Intercept navigation requests (e.g., /certificate/[id]) to return the cached root (App Shell)
-      if (request.mode === 'navigate') {
-        return caches.match('/').then((shell) => {
-          return shell || fetch(request).catch(() => caches.match('/offline'));
+  // 2. Cache-First for static assets (Next.js chunks, fonts, icons)
+  if (
+    url.origin === self.location.origin || 
+    url.hostname.includes('fonts.googleapis.com') ||
+    url.hostname.includes('fonts.gstatic.com')
+  ) {
+    event.respondWith(
+      caches.match(request).then((response) => {
+        return response || fetch(request).then((networkResponse) => {
+          return caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, networkResponse.clone());
+            return networkResponse;
+          });
         });
-      }
-
-      return fetch(request).catch(() => {
-        if (request.destination === 'image') {
-          return caches.match('https://placehold.co/180x180/065F46/FFFFFF?text=TB');
-        }
-      });
-    })
-  );
+      })
+    );
+  }
 });

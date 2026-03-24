@@ -61,7 +61,3 @@
     @apply bg-background text-foreground font-sans selection:bg-primary/30;
   }
 }
-
-.page-transition {
-  @apply transition-all duration-300 ease-in-out;
-}

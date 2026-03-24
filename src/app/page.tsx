@@ -17,7 +17,6 @@ import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
 import { SearchX, Loader2 } from 'lucide-react';
 
-// Persistent cache reference for client session scroll position
 let lastScrollPosition = 0;
 
 function CertificateCardSkeleton() {
@@ -72,14 +71,12 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
-  // Restore scroll position after initial load
   useEffect(() => {
     if (!isLoading && certificates.length > 0 && lastScrollPosition > 0) {
         window.scrollTo({ top: lastScrollPosition, behavior: 'instant' });
     }
   }, [isLoading, certificates.length]);
 
-  // Track scroll position for returns
   useEffect(() => {
     const handleScroll = () => {
       lastScrollPosition = window.scrollY;
@@ -88,7 +85,6 @@ function HomePageContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Debounce search
   useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
@@ -96,7 +92,6 @@ function HomePageContent() {
       return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Handle PWA Share Target
   useEffect(() => {
     const isShared = searchParams.get('shared');
     if (!isShared) return;
