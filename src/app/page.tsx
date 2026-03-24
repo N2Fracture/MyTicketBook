@@ -15,18 +15,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
-import { SearchX } from 'lucide-react';
+import { SearchX, Loader2 } from 'lucide-react';
 
-// Persistent cache to prevent "flash" during session navigation
+// Persistent cache reference for client session
 let cachedCertificates: Certificate[] | null = null;
 let lastScrollPosition = 0;
 
 function CertificateCardSkeleton() {
   return (
-    <Card className="overflow-hidden h-full flex flex-col">
+    <Card className="overflow-hidden h-full flex flex-col border-white/5 bg-card/50">
       <CardHeader className="p-0">
         <div className="aspect-[3/2] w-full relative">
-          <Skeleton className="w-full h-full" />
+          <Skeleton className="w-full h-full rounded-none" />
         </div>
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">
@@ -70,6 +70,7 @@ function HomePageContent() {
     }
   }, [toast]);
 
+  // Safe hydration effect
   useEffect(() => {
     if (cachedCertificates) {
         setCertificates(cachedCertificates);
@@ -221,10 +222,10 @@ function HomePageContent() {
                         <section key={groupName}>
                             {groupName.trim() && (
                                 <div className="flex items-center gap-4 mb-4">
-                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-400 shrink-0">
+                                    <h2 className="text-xs font-bold uppercase tracking-widest text-slate-500 shrink-0">
                                         {groupName}
                                     </h2>
-                                    <div className="flex-grow border-t border-border"></div>
+                                    <div className="flex-grow border-t border-white/5"></div>
                                 </div>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -249,7 +250,7 @@ function HomePageContent() {
                     )
                 ))
             ) : !isLoading && (
-                <div className="text-center py-16 px-6 bg-card rounded-lg shadow-sm border border-white/5">
+                <div className="text-center py-20 px-6 bg-card/40 rounded-2xl shadow-sm border border-white/5 backdrop-blur-sm">
                     {searchQuery ? (
                         <>
                             <SearchX className="mx-auto h-12 w-12 text-slate-500" />
@@ -282,7 +283,7 @@ function HomePageContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Loading...</div>}>
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
       <HomePageContent />
     </Suspense>
   );

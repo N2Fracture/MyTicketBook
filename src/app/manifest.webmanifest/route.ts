@@ -4,10 +4,10 @@ export function GET(): Response {
   const manifest: MetadataRoute.Manifest = {
     name: 'My Ticket Book',
     short_name: 'Ticket Book',
-    description: 'A simple digital book for job site certificates and orientations.',
+    description: 'A professional offline digital book for job site certificates and orientations.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#065F46',
+    background_color: '#0a101f',
     theme_color: '#065F46',
     icons: [
       {

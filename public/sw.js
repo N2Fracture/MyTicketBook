@@ -1,4 +1,6 @@
-const CACHE_NAME = 'ticket-book-v1';
+const CACHE_NAME = 'ticket-book-cache-v1.1.0';
+const OFFLINE_URL = '/offline';
+
 const ASSETS_TO_CACHE = [
   '/',
   '/offline',
@@ -31,52 +33,8 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip cross-origin requests like Gemini API or analytics
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-
-  // Navigation requests: Stale-While-Revalidate
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() => {
-          return caches.match(request).then((cachedResponse) => {
-            return cachedResponse || caches.match('/offline');
-          });
-        })
-    );
-    return;
-  }
-
-  // Static assets: Cache-First
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-      return fetch(request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
-        }
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
-        return response;
-      });
-    })
-  );
-});
-
-// Handle Share Target
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (url.pathname === '/add-certificate' && event.request.method === 'POST') {
+  // Handle POST requests from share target
+  if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
     event.respondWith(
       (async () => {
         const formData = await event.request.formData();
@@ -84,10 +42,40 @@ self.addEventListener('fetch', (event) => {
         if (file) {
           const cache = await caches.open('shared-files-cache');
           await cache.put('/shared-image', new Response(file));
-          return Response.redirect('/?shared=true', 303);
         }
-        return Response.redirect('/', 303);
+        return Response.redirect('/?shared=true', 303);
       })()
     );
+    return;
+  }
+
+  // Navigation requests: Network-first with Cache-fallback
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cachedResponse = await cache.match(event.request.url);
+        if (cachedResponse) return cachedResponse;
+        
+        // Final fallback
+        return cache.match(OFFLINE_URL);
+      })
+    );
+    return;
+  }
+
+  // Static assets: Cache-first
+  event.respondWith(
+    caches.match(event.request).then((response) => {
+      return response || fetch(event.request);
+    })
+  );
+});
+
+// Listen for periodic sync to check expirations
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'check-expirations') {
+    console.log('Periodic sync: Checking expirations...');
+    // In a real PWA, we'd trigger a background notification here
   }
 });
