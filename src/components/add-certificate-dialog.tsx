@@ -14,7 +14,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X, Smartphone } from 'lucide-react';
+import { Loader2, Camera, RefreshCcw, Check, Upload, ArrowRight, X, Smartphone, WifiOff } from 'lucide-react';
 import { processCertificateImage } from '@/ai/flows/summarize-certificate-content';
 import { useToast } from '@/hooks/use-toast';
 import type { Certificate } from '@/lib/types';
@@ -117,11 +117,10 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             const permission = await DeviceOrientationEvent.requestPermission();
             return permission === 'granted';
         } catch (e) {
-            console.error('Sensor permission error:', e);
             return false;
         }
     }
-    return true; // Assume granted on non-iOS
+    return true; 
   };
 
   useEffect(() => {
@@ -190,7 +189,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             context.drawImage(video, 0, 0);
             setShowFlash(true);
             setTimeout(() => {
-                setRawImage(canvas.toDataURL('image/webp', 0.9));
+                const dataUrl = canvas.toDataURL('image/webp', 0.9);
+                setRawImage(dataUrl);
                 setStep('manual-crop');
                 setShowFlash(false);
             }, 100);
@@ -225,22 +225,55 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setStep('confirm');
   };
   
-  const handleManualFallback = useCallback((reason?: string) => {
-    setExtractedText(reason || 'Manual entry.');
-    form.reset({ title: '', expiryDate: '', type: 'Certification', notes: '' });
-    setIsProcessing(false);
-    setStep('finalize');
-  }, [form]);
+  const handleSaveOffline = async () => {
+    if (!capturedImage || !rawImage) return;
+
+    const id = crypto.randomUUID();
+    const isPdf = rawImage.startsWith('data:application/pdf');
+
+    const newCert: Certificate = {
+      id,
+      title: 'Digitizing...',
+      imageUrl: capturedImage,
+      rawImageUrl: rawImage,
+      imageHint: 'scanned document',
+      extractedText: '',
+      type: 'Certification',
+      expiryDate: null,
+      notes: null,
+      pinned: false,
+      notifiedSteps: [],
+      pdfUrl: isPdf ? rawImage : null,
+      status: 'pending'
+    };
+
+    try {
+        await addCertificate(newCert);
+        onCertificateAdded();
+        toast({ title: 'Saved Locally', description: 'AI processing will begin when online.' });
+        resetAll(true);
+    } catch (e) {
+        toast({ variant: 'destructive', title: 'Save Failed' });
+    }
+  };
 
   const handleProcessImage = async () => {
     if (!capturedImage || !rawImage) return;
+
+    // Check online status
+    if (!navigator.onLine) {
+        handleSaveOffline();
+        return;
+    }
+
     setIsProcessing(true);
     setProcessingMessage('Analyzing document...');
     setStep('finalize');
     try {
         const result = await processCertificateImage({ imageDataUri: rawImage.startsWith('data:application/pdf') ? rawImage : capturedImage });
         if (result.error || !result.extractedText) {
-            handleManualFallback(result.error);
+            setExtractedText('Manual entry.');
+            setIsProcessing(false);
             return;
         }
         setExtractedText(result.extractedText);
@@ -256,35 +289,37 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             setStep('confirm-expiry');
         }
     } catch (error: any) {
-        handleManualFallback('Analysis Failed');
+        setExtractedText('Manual fallback.');
+        setIsProcessing(false);
     }
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!capturedImage || !extractedText || !rawImage) return;
+    if (!capturedImage || !rawImage) return;
     
-    const id = (typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID)
-      ? window.crypto.randomUUID() 
-      : Math.random().toString(36).substring(2) + Date.now().toString(36);
-
+    const id = crypto.randomUUID();
     const isPdf = rawImage.startsWith('data:application/pdf');
+
     const newCert: Certificate = {
       id,
       title: values.title,
       imageUrl: capturedImage,
+      rawImageUrl: rawImage,
       imageHint: 'scanned document',
-      extractedText,
+      extractedText: extractedText || '',
       type: values.type,
       expiryDate: values.expiryDate ? values.expiryDate.split('/').reverse().join('-') : null,
       notes: values.notes || null,
       pinned: false,
       notifiedSteps: [],
       pdfUrl: isPdf ? rawImage : null,
+      status: 'completed'
     };
+
     try {
         const newId = await addCertificate(newCert);
         onCertificateAdded();
-        toast({ title: 'Certificate Saved' });
+        toast({ title: 'Saved successfully' });
         resetAll(true);
         router.push(`/certificate/${encodeURIComponent(newId)}`);
     } catch (e) {
@@ -296,9 +331,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => {
-        if (!isOpen) {
-            resetAll(true);
-        }
+        if (!isOpen) resetAll(true);
     }}>
       <DialogContent className={cn(
           "sm:max-w-xl max-h-[90vh] p-0 flex flex-col overflow-hidden", 
@@ -307,12 +340,12 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         
         {step === 'finalize' ? (
           <DialogHeader className="p-6 border-b shrink-0 flex flex-row justify-between items-center bg-background z-10">
-            <DialogTitle>Finalize Certificate</DialogTitle>
+            <DialogTitle>Finalize</DialogTitle>
             <Button type="submit" form="add-cert-form" size="lg">Save</Button>
           </DialogHeader>
         ) : (step !== 'scan' && step !== 'manual-crop') && (
             <DialogHeader className="p-6 pb-4 border-b shrink-0">
-              <DialogTitle>Add Certificate</DialogTitle>
+              <DialogTitle>Add to Book</DialogTitle>
             </DialogHeader>
         )}
 
@@ -322,16 +355,15 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 
                 {showFlash && <div className="absolute inset-0 z-50 bg-white" />}
                 
-                {/* Spirit Level Bubble */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
                     <div className={cn(
                         "relative w-24 h-24 border-2 rounded-full transition-colors duration-300",
-                        isLevel ? "border-emerald-400/50 bg-emerald-400/10" : "border-white/20 bg-black/10"
+                        isLevel ? "border-primary/50 bg-primary/10" : "border-white/20 bg-black/10"
                     )}>
                         <div 
                             className={cn(
                                 "absolute w-6 h-6 rounded-full transition-all duration-100 shadow-lg",
-                                isLevel ? "bg-emerald-400 scale-125" : "bg-white/40"
+                                isLevel ? "bg-primary scale-125" : "bg-white/40"
                             )}
                             style={{
                                 top: `calc(50% + ${pitch * 1.5}px)`,
@@ -343,37 +375,16 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     </div>
                 </div>
 
-                {/* Landscape Prompt */}
-                {!isLandscape && (
-                    <div className="absolute top-10 left-1/2 -translate-x-1/2 z-30 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-white/10 flex items-center gap-2 animate-pulse">
-                        <Smartphone className="h-4 w-4 rotate-90 text-emerald-400" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-white">Rotate for best fit</span>
-                    </div>
-                )}
-
-                {/* Controls */}
                 <div className={cn(
                     "absolute z-20 transition-all duration-300",
                     isLandscape 
                         ? "top-0 right-0 bottom-0 w-24 bg-black/50 backdrop-blur-md flex flex-col items-center justify-around py-8"
                         : "bottom-0 left-0 right-0 h-32 bg-black/50 backdrop-blur-md flex items-center justify-around p-8"
                 )}>
-                    <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className={cn("text-white h-12 w-12 transition-transform", isLandscape && "-rotate-90")} 
-                        onClick={() => resetAll(true)}
-                    >
-                        <X size={24} />
-                    </Button>
-                    
-                    <button 
-                        onClick={handleCapture} 
-                        className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition-transform"
-                    >
-                        <div className={cn("w-16 h-16 rounded-full transition-colors", isLevel ? "bg-emerald-400" : "bg-white")} />
+                    <Button variant="ghost" size="icon" className={cn("text-white h-12 w-12", isLandscape && "-rotate-90")} onClick={() => resetAll(true)}><X size={24} /></Button>
+                    <button onClick={handleCapture} className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition-transform">
+                        <div className={cn("w-16 h-16 rounded-full", isLevel ? "bg-primary" : "bg-white")} />
                     </button>
-                    
                     <div className="w-12 h-12" />
                 </div>
             <canvas ref={canvasRef} className="hidden" />
@@ -384,9 +395,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
                     <div className="flex flex-col items-center justify-center p-12 space-y-4 text-center">
-                        <Loader2 className="h-12 w-12 animate-spin text-emerald-600 opacity-20" />
+                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
                         <p className="text-lg font-medium">{processingMessage}</p>
-                        <Button variant="outline" size="sm" onClick={() => handleManualFallback('Cancelled')}>Skip Analysis</Button>
                     </div>
                 ) : (
                     <Form {...form}>
@@ -429,7 +439,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 {step === 'method' && (
                     <div className="pt-2 text-center space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Button variant="outline" size="lg" className="h-24 flex-col border-emerald-500/10 hover:border-emerald-500/30 hover:bg-emerald-50/5" onClick={() => setStep('scan')}><Camera className="h-8 w-8 mb-2 text-emerald-600" />Scan Camera</Button>
+                            <Button variant="outline" size="lg" className="h-24 flex-col border-primary/10 hover:border-primary/30 hover:bg-primary/5" onClick={() => setStep('scan')}><Camera className="h-8 w-8 mb-2 text-primary" />Scan Camera</Button>
                             <Button variant="outline" size="lg" className="h-24 flex-col" onClick={() => fileInputRef.current?.click()} disabled={isFileReading}>
                                {isFileReading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8 mb-2" />}Upload File
                             </Button>
@@ -443,10 +453,9 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                       <Image src={capturedImage} alt="Preview" fill className="object-contain" />
                     </div>
                     <div className="flex flex-wrap justify-end gap-2">
-                      {!rawImage?.startsWith('data:application/pdf') && (
-                        <Button variant="outline" onClick={() => setStep('manual-crop')}><RefreshCcw className="mr-2 h-4 w-4" />Recrop</Button>
-                      )}
-                      <Button onClick={handleProcessImage} className="bg-emerald-600 hover:bg-emerald-500"><Check className="mr-2 h-4 w-4" />Analyze & Save</Button>
+                      <Button onClick={handleProcessImage} className="bg-primary hover:bg-primary/90">
+                        {typeof navigator !== 'undefined' && !navigator.onLine ? <><WifiOff className="mr-2 h-4 w-4" /> Save Offline</> : <><Check className="mr-2 h-4 w-4" /> Analyze & Save</>}
+                      </Button>
                     </div>
                   </div>
                 )}

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Certificate } from '@/lib/types';
-import { Clock, AlertTriangle, ShieldCheck, HardHat, CalendarDays } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldCheck, HardHat, CalendarDays, Loader2, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDaysUntilExpiry, getFormattedExpiryDate, isValidDateString } from '@/lib/utils';
 import {
@@ -61,13 +61,14 @@ function CertificateCard({ certificate }: CertificateCardProps) {
   const expiryDisplay = {
     warning: { icon: Clock, classes: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-500' },
     critical: { icon: AlertTriangle, classes: 'bg-destructive/10 text-destructive border-destructive/20' },
-    safe: { icon: CalendarDays, classes: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-500' },
+    safe: { icon: CalendarDays, classes: 'bg-primary/10 text-primary border-primary/20' },
   };
   
   const TypeIcon = certificate.type === 'Certification' ? ShieldCheck : HardHat;
-  const typeTooltip = certificate.type === 'Certification' ? 'Certification' : 'Orientation';
 
   const rivetClasses = "absolute w-[6px] h-[6px] rounded-full bg-gradient-to-br from-slate-400 to-slate-600 pointer-events-none z-20 shadow-[inset_1px_1px_1px_rgba(255,255,255,0.2),1px_1px_2px_rgba(0,0,0,0.5)] opacity-60";
+
+  const isPending = certificate.status === 'pending' || certificate.status === 'processing';
 
   return (
     <Card 
@@ -101,7 +102,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
                 </div>
               </TooltipTrigger>
               <TooltipContent side="top">
-                <p>{typeTooltip}</p>
+                <p>{certificate.type}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -115,8 +116,17 @@ function CertificateCard({ certificate }: CertificateCardProps) {
             alt={`Preview of ${certificate.title}`}
             data-ai-hint={certificate.imageHint}
             fill
-            className="object-cover transition-transform duration-500 group-hover/img:scale-105"
+            className={cn(
+                "object-cover transition-transform duration-500 group-hover/img:scale-105",
+                isPending && "opacity-40 grayscale"
+            )}
           />
+          {isPending && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                <Loader2 className="h-8 w-8 text-white animate-spin mb-2" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-white">Analyzing...</span>
+            </div>
+          )}
         </div>
         
         {isMounted && expiryInfo ? (
@@ -130,10 +140,15 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               </div>
               <span className="uppercase tracking-tighter opacity-80">{expiryInfo.relativeText}</span>
             </div>
+        ) : isMounted && certificate.status === 'failed' ? (
+            <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/20 bg-destructive/5 text-xs font-medium text-destructive">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                <span>Digitization Failed - Check Connection</span>
+            </div>
         ) : isMounted ? (
             <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-white/5 bg-white/[0.02] text-xs font-medium text-muted-foreground italic">
                 <CalendarDays className="h-3.5 w-3.5 opacity-50" />
-                <span>No Expiry Set</span>
+                <span>{isPending ? 'Calculating Expiry...' : 'No Expiry Set'}</span>
             </div>
         ) : (
             <div className="mt-3 h-8 bg-muted animate-pulse rounded-lg" />
