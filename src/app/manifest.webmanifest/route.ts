@@ -1,4 +1,3 @@
-
 import { MetadataRoute } from 'next';
 
 export function GET(): Response {

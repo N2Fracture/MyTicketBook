@@ -8,7 +8,6 @@ const nextConfig: NextConfig = {
     },
   },
   // Next.js 15+ requires explicit origins for workstation development to prevent CSRF blocks
-  // We include broad wildcards to handle deep workstation subdomains and specific patterns
   allowedDevOrigins: [
     'localhost:9002',
     '*.cloudworkstations.dev',
