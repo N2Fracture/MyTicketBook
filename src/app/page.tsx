@@ -18,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import { SearchX, Loader2 } from 'lucide-react';
 
 // Persistent cache reference for client session
-let cachedCertificates: Certificate[] | null = null;
 let lastScrollPosition = 0;
 
 function CertificateCardSkeleton() {
@@ -58,7 +57,6 @@ function HomePageContent() {
       await initializeDb();
       const fetched = await getAllCertificates();
       setCertificates(fetched);
-      cachedCertificates = fetched;
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -72,10 +70,6 @@ function HomePageContent() {
 
   // Safe hydration effect
   useEffect(() => {
-    if (cachedCertificates) {
-        setCertificates(cachedCertificates);
-        setIsLoading(false);
-    }
     fetchCertificates();
   }, [fetchCertificates]);
 
@@ -225,7 +219,7 @@ function HomePageContent() {
                                     <h2 className="text-xs font-bold uppercase tracking-widest text-slate-500 shrink-0">
                                         {groupName}
                                     </h2>
-                                    <div className="flex-grow border-t border-white/5"></div>
+                                    <div className="flex-grow border-t border-white/10"></div>
                                 </div>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

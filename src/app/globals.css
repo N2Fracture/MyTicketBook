@@ -4,28 +4,26 @@
 
 @layer base {
   :root {
-    /* Deep Sea Blue Theme */
-    --background: 222 47% 7%;
+    /* Professional Dark Theme (Slate) */
+    --background: 222 47% 4%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 10%;
+    --card: 222 47% 4%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 8%;
+    --popover: 222 47% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 161 64% 45%;
-    --primary-foreground: 222 47% 7%;
-    --secondary: 222 47% 15%;
+    --primary: 161 72% 38%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 222 47% 12%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 222 47% 15%;
+    --muted: 222 47% 12%;
     --muted-foreground: 215 20% 65%;
-    --accent: 161 64% 55%;
-    --accent-foreground: 222 47% 7%;
-    --destructive: 0 84.2% 60.2%;
+    --accent: 222 47% 12%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 5%;
-    --border: 222 47% 15%;
-    --input: 222 47% 15%;
-    --ring: 161 64% 45%;
+    --border: 222 47% 12%;
+    --input: 222 47% 12%;
+    --ring: 161 72% 38%;
     --radius: 0.75rem;
   }
 }
