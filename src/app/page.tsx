@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
@@ -42,7 +41,6 @@ function CertificateCardSkeleton() {
 }
 
 function HomePageContent() {
-  // Always start with empty/loading state to prevent hydration mismatch
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -55,7 +53,6 @@ function HomePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Load certificates
   const fetchCertificates = useCallback(async () => {
     try {
       await initializeDb();
@@ -74,7 +71,6 @@ function HomePageContent() {
   }, [toast]);
 
   useEffect(() => {
-    // On mount, check cache first for instant UI safely on the client
     if (cachedCertificates) {
         setCertificates(cachedCertificates);
         setIsLoading(false);
@@ -82,14 +78,12 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
-  // Restore scroll position only once when loading is complete
   useEffect(() => {
     if (!isLoading && certificates.length > 0 && lastScrollPosition > 0) {
         window.scrollTo({ top: lastScrollPosition, behavior: 'instant' });
     }
   }, [isLoading, certificates.length]);
 
-  // Track scroll position
   useEffect(() => {
     const handleScroll = () => {
       lastScrollPosition = window.scrollY;
@@ -98,7 +92,6 @@ function HomePageContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Debounced search
   useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
@@ -106,7 +99,6 @@ function HomePageContent() {
       return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Handle shared images from PWA
   useEffect(() => {
     const isShared = searchParams.get('shared');
     if (!isShared) return;

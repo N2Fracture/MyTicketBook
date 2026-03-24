@@ -4,52 +4,28 @@
 
 @layer base {
   :root {
-    --background: 204 86% 94%;
-    --foreground: 216 65% 15%;
-    --card: 0 0% 100%;
-    --card-foreground: 216 65% 15%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 216 65% 15%;
-    --primary: 218 100% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 25% 85%;
-    --secondary-foreground: 216 65% 15%;
-    --muted: 210 25% 82%;
-    --muted-foreground: 215 20% 40%;
-    --accent: 217 100% 63%;
-    --accent-foreground: 0 0% 100%;
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 13%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 222 47% 20%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 222 47% 20%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 91% 65%;
+    --accent-foreground: 222 47% 11%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive-foreground: 210 40% 98%;
     --warning: 38 92% 50%;
     --warning-foreground: 38 92% 5%;
-    --border: 214 32% 78%;
-    --input: 214 32% 78%;
-    --ring: 218 100% 58%;
+    --border: 222 47% 20%;
+    --input: 222 47% 20%;
+    --ring: 217 91% 60%;
     --radius: 0.75rem;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --background: 216 35% 12%;
-      --foreground: 210 20% 92%;
-      --card: 216 25% 18%;
-      --card-foreground: 210 20% 92%;
-      --popover: 216 25% 16%;
-      --popover-foreground: 210 20% 92%;
-      --primary: 218 100% 65%;
-      --primary-foreground: 216 65% 5%;
-      --secondary: 216 25% 20%;
-      --secondary-foreground: 210 20% 92%;
-      --muted: 216 20% 25%;
-      --muted-foreground: 215 20% 70%;
-      --accent: 217 100% 68%;
-      --accent-foreground: 0 0% 100%;
-      --destructive: 0 72% 51%;
-      --destructive-foreground: 0 0% 98%;
-      --border: 216 20% 25%;
-      --input: 216 20% 25%;
-      --ring: 218 100% 65%;
-    }
   }
 }
 

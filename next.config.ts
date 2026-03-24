@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     '*.cluster-*.cloudworkstations.dev',
     '*.google.com',
     '*.googleusercontent.com',
+    '*.*.cloudworkstations.dev',
   ],
   typescript: {
     ignoreBuildErrors: true,
