@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -6,7 +7,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
-  // Broadly allow workstation origins to prevent compilation stalls and cross-origin blocks
+  // Allow all workstation origins to prevent compilation stalls and cross-origin blocks in studio
   allowedDevOrigins: ['*'],
   typescript: {
     ignoreBuildErrors: true,

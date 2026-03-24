@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ticket-book-v2';
+
+const CACHE_NAME = 'ticket-book-shell-v1';
 const ASSETS_TO_CACHE = [
   '/',
   '/offline',
@@ -31,45 +32,33 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Handle POST requests for Share Target
+  // PWA Share Target logic: Catch shared images or PDFs
   if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
     event.respondWith(
       (async () => {
         const formData = await event.request.formData();
         const file = formData.get('file');
-        
         if (file) {
           const cache = await caches.open('shared-files-cache');
           await cache.put('/shared-image', new Response(file));
-          return Response.redirect('/?shared=true', 303);
         }
-        
-        return Response.redirect('/', 303);
+        return Response.redirect('/?shared=true', 303);
       })()
     );
     return;
   }
 
-  // standard fetch strategy: Network first, fallback to cache
+  // Application Shell: Cache-First strategy for static assets, Network-First for others
   event.respondWith(
-    fetch(event.request)
-      .catch(() => {
-        return caches.match(event.request).then((response) => {
-          if (response) {
-            return response;
-          }
-          if (event.request.mode === 'navigate') {
-            return caches.match('/offline');
-          }
-        });
-      })
+    caches.match(event.request).then((response) => {
+      if (response) return response;
+      
+      return fetch(event.request).catch(() => {
+        // Fallback to offline page for navigation requests
+        if (event.request.mode === 'navigate') {
+          return caches.match('/offline');
+        }
+      });
+    })
   );
-});
-
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'check-expirations') {
-    // This would ideally check IndexedDB and send a push notification
-    // But push notifications require a backend or VAPID keys.
-    console.log('Periodic sync triggered');
-  }
 });
