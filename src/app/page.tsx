@@ -68,7 +68,6 @@ function HomePageContent() {
     }
   }, [toast]);
 
-  // Safe hydration effect
   useEffect(() => {
     fetchCertificates();
   }, [fetchCertificates]);
@@ -254,7 +253,7 @@ function HomePageContent() {
                     ) : (
                         <>
                             <h3 className="text-xl font-medium">Your Book is Empty</h3>
-                            <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate or orientation.</p>
+                            <p className="text-muted-foreground mt-2">Tap the '+' button to add your first certificate.</p>
                         </>
                     )}
                 </div>

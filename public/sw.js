@@ -1,10 +1,8 @@
-const CACHE_NAME = 'ticket-book-cache-v1.1.0';
-const OFFLINE_URL = '/offline';
-
+const CACHE_NAME = 'ticket-book-v1';
 const ASSETS_TO_CACHE = [
   '/',
-  '/offline',
   '/manifest.webmanifest',
+  '/offline',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
@@ -19,13 +17,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
+    caches.keys().then((keys) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
@@ -33,8 +27,53 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Handle POST requests from share target
-  if (event.request.method === 'POST' && event.request.url.includes('/add-certificate')) {
+  if (event.request.method !== 'GET') return;
+
+  // Handle cross-origin font requests
+  if (event.request.url.startsWith('https://fonts.')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        return cached || fetch(event.request).then((response) => {
+          const cloned = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Navigation-specific logic (HTML)
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return caches.match(event.request).then((cached) => {
+          return cached || caches.match('/offline') || caches.match('/');
+        });
+      })
+    );
+    return;
+  }
+
+  // Standard assets
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return cached || fetch(event.request).then((response) => {
+        // Cache successful GET responses for future offline use
+        if (response.status === 200) {
+          const cloned = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+        }
+        return response;
+      });
+    })
+  );
+});
+
+// PWA Share Target Handler
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.pathname === '/add-certificate' && event.request.method === 'POST') {
     event.respondWith(
       (async () => {
         const formData = await event.request.formData();
@@ -46,36 +85,5 @@ self.addEventListener('fetch', (event) => {
         return Response.redirect('/?shared=true', 303);
       })()
     );
-    return;
-  }
-
-  // Navigation requests: Network-first with Cache-fallback
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cachedResponse = await cache.match(event.request.url);
-        if (cachedResponse) return cachedResponse;
-        
-        // Final fallback
-        return cache.match(OFFLINE_URL);
-      })
-    );
-    return;
-  }
-
-  // Static assets: Cache-first
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
-  );
-});
-
-// Listen for periodic sync to check expirations
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'check-expirations') {
-    console.log('Periodic sync: Checking expirations...');
-    // In a real PWA, we'd trigger a background notification here
   }
 });

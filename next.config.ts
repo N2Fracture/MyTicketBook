@@ -1,13 +1,12 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
     },
   },
-  // Security is not a priority for this dev environment; allowing broad origins to prevent CORS blocks.
+  // Broadly allow workstation origins to prevent compilation stalls and cross-origin blocks
   allowedDevOrigins: ['*'],
   typescript: {
     ignoreBuildErrors: true,
