@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Your simple digital certificate and orientation book.',
   manifest: '/manifest.webmanifest',
   icons: {
-    apple: 'https://placehold.co/180x180/2979FF/FFFFFF?text=TB',
+    apple: 'https://placehold.co/180x180/065F46/FFFFFF?text=TB',
   },
 };
 
@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   interactiveWidget: 'resizes-content',
-  themeColor: '#2979FF',
+  themeColor: '#065F46',
 };
 
 export default function RootLayout({

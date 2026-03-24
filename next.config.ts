@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
-  // Next.js 15+ requires explicit origins for workstation development to prevent CSRF blocks
+  // Security is not a priority for this dev environment; allowing broad origins to prevent CORS blocks.
   allowedDevOrigins: [
     'localhost:9002',
     '*.cloudworkstations.dev',
@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     '*.google.com',
     '*.googleusercontent.com',
     '*.*.cloudworkstations.dev',
+    '*',
   ],
   typescript: {
     ignoreBuildErrors: true,
