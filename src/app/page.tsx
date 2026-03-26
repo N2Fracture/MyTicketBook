@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense, useRef } from 'react';
@@ -46,6 +47,7 @@ function HomePageContent() {
   const [sharedImage, setSharedImage] = useState<string | null>(null);
   
   const hasRestoredScroll = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -71,23 +73,23 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
-  // Disable native scroll restoration to let our custom logic handle it
+  // Disable native scroll restoration
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
   }, []);
 
-  // Scroll Restoration Logic
+  // Enhanced Scroll Restoration Logic
   useEffect(() => {
-    if (!isLoading && certificates.length > 0 && !hasRestoredScroll.current) {
+    if (!isLoading && certificates.length >= 0 && !hasRestoredScroll.current) {
         const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
         if (savedScroll) {
-            // Use a timeout to ensure React has finished rendering the list
+            // Wait for two frames to ensure DOM layout is truly stable
             const timeoutId = setTimeout(() => {
                 window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
                 hasRestoredScroll.current = true;
-            }, 100);
+            }, 150);
             return () => clearTimeout(timeoutId);
         } else {
             hasRestoredScroll.current = true;
@@ -95,10 +97,10 @@ function HomePageContent() {
     }
   }, [isLoading, certificates.length]);
 
+  // Persistence of scroll position
   useEffect(() => {
     const handleScroll = () => {
-      // Only save if we are not currently loading
-      if (!isLoading) {
+      if (!isLoading && hasRestoredScroll.current) {
         sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
       }
     };
@@ -219,7 +221,7 @@ function HomePageContent() {
         onAddCertificate={() => setAddDialogOpen(true)}
       />
       <main className="flex-1 px-4 py-8">
-        <div className="max-w-4xl auto mx-auto">
+        <div className="max-w-4xl auto mx-auto" ref={listRef}>
           {!isLoading && !searchQuery && <ExpiringCertificates certificates={certificates} />}
 
           <div className="space-y-8">
@@ -252,7 +254,14 @@ function HomePageContent() {
                                         exit={{ opacity: 0, scale: 0.9 }}
                                         transition={{ duration: 0.3 }}
                                     >
-                                        <Link href={`/certificate/${cert.id}`} className="block group">
+                                        <Link 
+                                          href={`/certificate/${cert.id}`} 
+                                          className="block group"
+                                          onClick={() => {
+                                            // Capture position explicitly on click
+                                            sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
+                                          }}
+                                        >
                                             <CertificateCard certificate={cert} />
                                         </Link>
                                     </motion.div>

@@ -1,35 +1,29 @@
-/**
- * Service Worker for My Ticket Book
- * Implements a Cache-First App Shell strategy for offline-first usage.
- */
 
-const CACHE_NAME = 'ticket-book-shell-v1';
-const OFFLINE_URL = '/offline';
-
+const CACHE_NAME = 'ticket-book-v2';
 const APP_SHELL = [
   '/',
-  OFFLINE_URL,
+  '/offline',
   '/manifest.webmanifest',
-  '/favicon.ico',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
+// Install event: Precache the App Shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('Opened cache');
       return cache.addAll(APP_SHELL);
     })
   );
   self.skipWaiting();
 });
 
+// Activate event: Cleanup old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -39,37 +33,34 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Fetch event: Network-first for dynamic routes, with App Shell fallback
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // 1. Navigation Fallback: Handle /certificate/* and other routes by serving the root shell
+  // Handle navigation requests (e.g., /certificate/123)
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
-        // Return the root shell for any navigation request while offline.
-        // Next.js will then handle the route on the client side using local IndexedDB data.
-        return caches.match('/') || caches.match(OFFLINE_URL);
+        // If network fails, return the cached index/root for App Shell routing
+        return caches.match('/').then((response) => {
+          return response || caches.match('/offline');
+        });
       })
     );
     return;
   }
 
-  // 2. Strategy: Cache-First for static assets (Next.js chunks, fonts, local images)
-  if (
-    url.origin === self.origin && 
-    (url.pathname.startsWith('/_next/static/') || 
-     url.pathname.startsWith('/static/') ||
-     url.pathname.endsWith('.woff2') ||
-     url.pathname.endsWith('.js') ||
-     url.pathname.endsWith('.css'))
-  ) {
+  // Cache-first for images and fonts
+  if (request.destination === 'image' || request.destination === 'font') {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
         return fetch(request).then((networkResponse) => {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseClone);
+          });
           return networkResponse;
         });
       })
@@ -77,7 +68,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Strategy: Network-First fallback to cache for everything else
+  // Default: Network-first
   event.respondWith(
     fetch(request).catch(() => caches.match(request))
   );
