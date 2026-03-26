@@ -72,53 +72,6 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
-  // Disable native scroll restoration to handle it deterministically
-  useEffect(() => {
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
-  }, []);
-
-  // Robust Scroll Restoration Logic
-  useEffect(() => {
-    // Only attempt restoration if loading is done AND certificates are set (even if empty)
-    if (!isLoading && !hasRestoredScroll.current) {
-        const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
-        if (savedScroll) {
-            // Wait for the DOM to paint the list items
-            requestAnimationFrame(() => {
-              const timeoutId = setTimeout(() => {
-                window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
-                hasRestoredScroll.current = true;
-              }, 100); // Small buffer for Framer Motion initial layout
-              return () => clearTimeout(timeoutId);
-            });
-        } else {
-            hasRestoredScroll.current = true;
-        }
-    }
-  }, [isLoading, certificates]);
-
-  // Real-time tracking of scroll position
-  useEffect(() => {
-    const handleScroll = () => {
-      // Only track if we've finished restoring and are actually scrolling manually
-      if (!isLoading && hasRestoredScroll.current) {
-        sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isLoading]);
-
-  // Search Debouncing
-  useEffect(() => {
-      const timer = setTimeout(() => {
-          setSearchQuery(searchInput);
-      }, 150);
-      return () => clearTimeout(timer);
-  }, [searchInput]);
-
   // Handle Share Target / Shared Image
   useEffect(() => {
     const isShared = searchParams.get('shared');
@@ -148,9 +101,36 @@ function HomePageContent() {
     checkSharedImage();
   }, [searchParams, router]);
 
+  // Robust Scroll Restoration Logic
+  useEffect(() => {
+    // Only attempt restoration if loading is done AND certificates are set
+    if (!isLoading && certificates.length >= 0 && !hasRestoredScroll.current) {
+        const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
+        if (savedScroll) {
+            // Wait for next paint cycles to ensure items are rendered
+            const timeoutId = setTimeout(() => {
+                window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
+                hasRestoredScroll.current = true;
+            }, 150); // Small buffer for Framer Motion layout stability
+            return () => clearTimeout(timeoutId);
+        } else {
+            hasRestoredScroll.current = true;
+        }
+    }
+  }, [isLoading, certificates]);
+
+  // Search Debouncing
+  useEffect(() => {
+      const timer = setTimeout(() => {
+          setSearchQuery(searchInput);
+      }, 150);
+      return () => clearTimeout(timer);
+  }, [searchInput]);
+
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
+    // Clear scroll position when adding new items so user sees them at the top
     sessionStorage.removeItem('dashboard-scroll-pos');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -263,7 +243,7 @@ function HomePageContent() {
                                           href={`/certificate/${cert.id}`} 
                                           className="block group"
                                           onClick={() => {
-                                            // Ensure position is captured exactly at the moment of navigation
+                                            // Explicitly capture scroll position at the exact moment of navigation
                                             sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
                                           }}
                                         >
