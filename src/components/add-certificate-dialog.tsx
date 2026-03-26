@@ -37,17 +37,17 @@ const getPdfPreview = async (dataUri: string): Promise<string> => {
     const loadingTask = pdfjs.getDocument(dataUri);
     const pdf = await loadingTask.promise;
     const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 1.5 });
+    const viewport = page.getViewport({ scale: 2.0 }); // Higher scale for better cropping quality
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas context failed');
     canvas.height = viewport.height;
     canvas.width = viewport.width;
     await page.render({ canvasContext: context, viewport: viewport }).promise;
-    return canvas.toDataURL('image/webp', 0.8);
+    return canvas.toDataURL('image/webp', 0.9);
   } catch (e) {
     console.error('PDF preview error:', e);
-    return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    return "";
   }
 };
 
@@ -76,6 +76,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFileReading, setIsFileReading] = useState(false);
   const [rawImage, setRawImage] = useState<string | null>(null);
+  const [croppingSource, setCroppingSource] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
   const [processingMessage, setProcessingMessage] = useState('Analyzing document...');
@@ -102,6 +103,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
     setIsProcessing(false);
     setIsFileReading(false);
     setRawImage(null);
+    setCroppingSource(null);
     setCapturedImage(null);
     setExtractedText(null);
     form.reset();
@@ -142,11 +144,14 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                     setIsFileReading(true);
                     setRawImage(initialImage);
                     const preview = await getPdfPreview(initialImage);
-                    setCapturedImage(preview);
+                    if (preview) {
+                      setCroppingSource(preview);
+                      setStep('manual-crop');
+                    }
                     setIsFileReading(false);
-                    setStep('confirm');
                 } else {
                     setRawImage(initialImage);
+                    setCroppingSource(initialImage);
                     setStep('manual-crop');
                 }
             } catch (e) {
@@ -191,6 +196,7 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
             setTimeout(() => {
                 const dataUrl = canvas.toDataURL('image/webp', 0.9);
                 setRawImage(dataUrl);
+                setCroppingSource(dataUrl);
                 setStep('manual-crop');
                 setShowFlash(false);
             }, 100);
@@ -208,10 +214,15 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
         if (file.type === 'application/pdf') {
             setRawImage(dataUri);
             const preview = await getPdfPreview(dataUri);
-            setCapturedImage(preview);
-            setStep('confirm');
+            if (preview) {
+                setCroppingSource(preview);
+                setStep('manual-crop');
+            } else {
+                toast({ variant: 'destructive', title: 'PDF Error', description: 'Could not render PDF preview.' });
+            }
         } else {
             setRawImage(dataUri);
+            setCroppingSource(dataUri);
             setStep('manual-crop');
         }
         setIsFileReading(false);
@@ -260,7 +271,6 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
   const handleProcessImage = async () => {
     if (!capturedImage || !rawImage) return;
 
-    // Check online status
     if (!navigator.onLine) {
         handleSaveOffline();
         return;
@@ -389,8 +399,8 @@ export function AddCertificateDialog({ open, onOpenChange, onCertificateAdded, i
                 </div>
             <canvas ref={canvasRef} className="hidden" />
           </div>
-        ) : step === 'manual-crop' && rawImage ? (
-            <ImageManualCropper imageSrc={rawImage} onCropComplete={handleManualCropComplete} onCancel={() => resetAll(true)} />
+        ) : step === 'manual-crop' && croppingSource ? (
+            <ImageManualCropper imageSrc={croppingSource} onCropComplete={handleManualCropComplete} onCancel={() => resetAll(true)} />
         ) : step === 'finalize' ? (
             <div className="flex-1 overflow-y-auto">
                 {isProcessing ? (
