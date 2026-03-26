@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useCallback, Suspense, useRef } from 'react';
@@ -73,33 +72,37 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
-  // Disable native scroll restoration
+  // Disable native scroll restoration to handle it deterministically
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
   }, []);
 
-  // Enhanced Scroll Restoration Logic
+  // Robust Scroll Restoration Logic
   useEffect(() => {
-    if (!isLoading && certificates.length >= 0 && !hasRestoredScroll.current) {
+    // Only attempt restoration if loading is done AND certificates are set (even if empty)
+    if (!isLoading && !hasRestoredScroll.current) {
         const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
         if (savedScroll) {
-            // Wait for two frames to ensure DOM layout is truly stable
-            const timeoutId = setTimeout(() => {
+            // Wait for the DOM to paint the list items
+            requestAnimationFrame(() => {
+              const timeoutId = setTimeout(() => {
                 window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
                 hasRestoredScroll.current = true;
-            }, 150);
-            return () => clearTimeout(timeoutId);
+              }, 100); // Small buffer for Framer Motion initial layout
+              return () => clearTimeout(timeoutId);
+            });
         } else {
             hasRestoredScroll.current = true;
         }
     }
-  }, [isLoading, certificates.length]);
+  }, [isLoading, certificates]);
 
-  // Persistence of scroll position
+  // Real-time tracking of scroll position
   useEffect(() => {
     const handleScroll = () => {
+      // Only track if we've finished restoring and are actually scrolling manually
       if (!isLoading && hasRestoredScroll.current) {
         sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
       }
@@ -108,6 +111,7 @@ function HomePageContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isLoading]);
 
+  // Search Debouncing
   useEffect(() => {
       const timer = setTimeout(() => {
           setSearchQuery(searchInput);
@@ -115,6 +119,7 @@ function HomePageContent() {
       return () => clearTimeout(timer);
   }, [searchInput]);
 
+  // Handle Share Target / Shared Image
   useEffect(() => {
     const isShared = searchParams.get('shared');
     if (!isShared) return;
@@ -258,7 +263,7 @@ function HomePageContent() {
                                           href={`/certificate/${cert.id}`} 
                                           className="block group"
                                           onClick={() => {
-                                            // Capture position explicitly on click
+                                            // Ensure position is captured exactly at the moment of navigation
                                             sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
                                           }}
                                         >
