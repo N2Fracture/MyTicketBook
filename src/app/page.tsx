@@ -17,8 +17,6 @@ import Fuse from 'fuse.js';
 import { Button } from '@/components/ui/button';
 import { SearchX, Loader2 } from 'lucide-react';
 
-let lastScrollPosition = 0;
-
 function CertificateCardSkeleton() {
   return (
     <Card className="overflow-hidden h-full flex flex-col border-white/5 bg-card/50">
@@ -71,15 +69,22 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
+  // Scroll Restoration Logic
   useEffect(() => {
-    if (!isLoading && certificates.length > 0 && lastScrollPosition > 0) {
-        window.scrollTo({ top: lastScrollPosition, behavior: 'instant' });
+    if (!isLoading && certificates.length > 0) {
+        const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
+        if (savedScroll) {
+            // Use a small timeout to ensure DOM has settled
+            setTimeout(() => {
+                window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
+            }, 50);
+        }
     }
   }, [isLoading, certificates.length]);
 
   useEffect(() => {
     const handleScroll = () => {
-      lastScrollPosition = window.scrollY;
+      sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
@@ -123,7 +128,7 @@ function HomePageContent() {
   const onCertificateAdded = () => {
     fetchCertificates();
     setAddDialogOpen(false);
-    lastScrollPosition = 0;
+    sessionStorage.removeItem('dashboard-scroll-pos');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
     

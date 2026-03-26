@@ -1,29 +1,20 @@
-/**
- * My Ticket Book - Service Worker
- * Implements a Cache-First strategy for the App Shell and assets.
- * Provides a navigation fallback to support offline SPA routing.
- */
-
-const CACHE_NAME = 'ticket-book-v1.1.0';
+const CACHE_NAME = 'ticket-book-v2';
 const APP_SHELL = [
   '/',
   '/offline',
   '/manifest.webmanifest',
-  '/favicon.ico'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
-// Install Event: Pre-cache the App Shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('Pre-caching App Shell');
       return cache.addAll(APP_SHELL);
     })
   );
   self.skipWaiting();
 });
 
-// Activate Event: Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -35,14 +26,10 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch Event: Cache-First Strategy
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
 
-  // 1. App Shell Navigation Fallback
-  // If the user navigates to any internal route (like /certificate/id), 
-  // serve the root '/' from cache if offline.
+  // Handle Navigation requests for App Shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
@@ -52,31 +39,41 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Cache-First for static assets (scripts, styles, images)
+  // Cache-First strategy for static assets and font files
   event.respondWith(
-    caches.match(request).then((response) => {
-      if (response) return response;
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) return cachedResponse;
 
-      return fetch(request).then((fetchResponse) => {
-        // Only cache valid responses from our origin or trusted CDNs
-        if (
-          fetchResponse.ok && 
-          (url.origin === self.origin || 
-           url.hostname.includes('fonts.googleapis.com') || 
-           url.hostname.includes('fonts.gstatic.com'))
-        ) {
-          const responseClone = fetchResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
+      return fetch(request).then((response) => {
+        // Only cache valid GET responses
+        if (!response || response.status !== 200 || response.type !== 'basic' || request.method !== 'GET') {
+          return response;
         }
-        return fetchResponse;
+
+        const responseToCache = response.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(request, responseToCache);
+        });
+
+        return response;
+      }).catch(() => {
+        // Fallback for images if needed
+        if (request.destination === 'image') {
+          return caches.match('https://placehold.co/600x400?text=Offline');
+        }
       });
-    }).catch(() => {
-      // Return a placeholder for failed image requests if offline
-      if (request.destination === 'image') {
-        return caches.match('/favicon.ico');
-      }
     })
   );
 });
+
+// Periodic background sync for notifications (mockup)
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'check-expirations') {
+    event.waitUntil(checkExpirationsAndNotify());
+  }
+});
+
+async function checkExpirationsAndNotify() {
+  // This would typically involve checking IndexedDB and showing a notification
+  console.log('Periodic sync check for certificate expirations...');
+}
