@@ -58,7 +58,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
         const days = getDaysUntilExpiry(cert.expiryDate!);
         if (days === null) return null;
         
-        let colorClasses = 'text-blue-500';
+        let colorClasses = 'text-primary'; // Defaults to Deep Sea Blue for 90-day info
         let Icon = Info;
 
         if (days <= 30) {
@@ -109,7 +109,7 @@ export default function ExpiringCertificates({ certificates }: ExpiringCertifica
                 )}
                 {expiringWithin90.length > 0 && (
                     <div>
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Upcoming (Within 90 Days)</h4>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Upcoming (Within 90 Days)</h4>
                          <div className="space-y-1">
                             {expiringWithin90.map(renderItem)}
                         </div>

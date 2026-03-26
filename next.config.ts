@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
-  // Allow all workstation origins to prevent compilation stalls and cross-origin blocks in the studio environment
+  // Allow all workstation origins to prevent compilation stalls and cross-origin blocks
   allowedDevOrigins: ['*'],
   typescript: {
     ignoreBuildErrors: true,
