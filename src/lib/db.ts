@@ -1,8 +1,8 @@
-
 'use client';
 
 /**
  * @fileOverview IndexedDB management for offline-first persistence.
+ * Uses the 'idb' library for a promise-based interface to IndexedDB.
  */
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';

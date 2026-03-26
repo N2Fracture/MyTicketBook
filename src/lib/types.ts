@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Core type definitions for the application.
  */

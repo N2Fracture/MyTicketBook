@@ -1,9 +1,13 @@
+/**
+ * @fileOverview Service Worker for My Ticket Book.
+ * Implements a Cache-First strategy with an App Shell fallback for 100% offline usability.
+ */
 
-const CACHE_NAME = 'ticket-book-shell-v2';
+const CACHE_NAME = 'ticket-book-v1.1.0';
 const APP_SHELL = [
   '/',
-  '/offline',
   '/manifest.webmanifest',
+  '/offline',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
@@ -20,17 +24,18 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
+  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // App Shell Strategy: Serve the index for any navigation request (offline-first SPA)
+  // 1. Navigation Fallback: Return the cached App Shell for any internal page request
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
@@ -40,7 +45,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First for static assets (CSS, JS, Fonts)
+  // 2. Cache-First for internal static assets and fonts
   if (
     url.origin === self.location.origin || 
     url.hostname === 'fonts.googleapis.com' || 
@@ -59,8 +64,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First for everything else
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
+  // 3. Network-Only for everything else (like AI API calls)
+  event.respondWith(fetch(request));
 });
