@@ -1,4 +1,9 @@
+
 'use client';
+
+/**
+ * @fileOverview IndexedDB management for offline-first persistence.
+ */
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import type { Certificate } from './types';
@@ -20,7 +25,7 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
     throw new Error('IndexedDB is only available in the browser.');
   }
   return openDB<CertificateDB>(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion, newVersion, transaction) {
+    upgrade(db) {
       if (!db.objectStoreNames.contains(CERT_STORE)) {
         const store = db.createObjectStore(CERT_STORE, { keyPath: 'id' });
         store.createIndex('by-title', 'title');
@@ -30,9 +35,6 @@ async function getDb(): Promise<IDBPDatabase<CertificateDB>> {
   });
 }
 
-/**
- * Initializes the IndexedDB database.
- */
 export async function initializeDb() {
     if (typeof window === 'undefined') return;
     try {
@@ -68,9 +70,6 @@ export async function deleteCertificate(id: string): Promise<void> {
     await db.delete(CERT_STORE, id);
 }
 
-/**
- * Exports all certificates to a JSON backup string.
- */
 export async function exportBackup(): Promise<string> {
     const certs = await getAllCertificates();
     const data = {
@@ -81,46 +80,25 @@ export async function exportBackup(): Promise<string> {
     return JSON.stringify(data);
 }
 
-/**
- * Imports certificates from a backup.
- */
 export async function importBackup(jsonString: string): Promise<{ imported: number; skipped: number; errors: number }> {
-    try {
-        const data = JSON.parse(jsonString);
-        const certsToImport = data.certificates || []; 
-        
-        if (!certsToImport || !Array.isArray(certsToImport)) {
-            throw new Error('Invalid backup file format.');
-        }
+    const data = JSON.parse(jsonString);
+    const certsToImport = data.certificates || []; 
+    const db = await getDb();
+    const tx = db.transaction(CERT_STORE, 'readwrite');
+    let imported = 0, skipped = 0, errors = 0;
 
-        const db = await getDb();
-        const tx = db.transaction(CERT_STORE, 'readwrite');
-        let imported = 0;
-        let skipped = 0;
-        let errors = 0;
-
-        for (const cert of certsToImport) {
-            try {
-                if (!cert.id) {
-                    errors++;
-                    continue;
-                }
-
-                const existing = await tx.store.get(cert.id);
-                if (!existing) {
-                    await tx.store.add(cert);
-                    imported++;
-                } else {
-                    skipped++;
-                }
-            } catch (e) {
-                errors++;
+    for (const cert of certsToImport) {
+        try {
+            if (!cert.id) { errors++; continue; }
+            const existing = await tx.store.get(cert.id);
+            if (!existing) {
+                await tx.store.add(cert);
+                imported++;
+            } else {
+                skipped++;
             }
-        }
-
-        await tx.done;
-        return { imported, skipped, errors };
-    } catch (e) {
-        throw e;
+        } catch (e) { errors++; }
     }
+    await tx.done;
+    return { imported, skipped, errors };
 }
