@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Certificate } from '@/lib/types';
 import { getAllCertificates, initializeDb } from '@/lib/db';
@@ -44,6 +44,8 @@ function HomePageContent() {
   const [sortBy, setSortBy] = useState<'default' | 'title' | 'expiryDate'>('default');
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [sharedImage, setSharedImage] = useState<string | null>(null);
+  
+  const hasRestoredScroll = useRef(false);
 
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -69,26 +71,40 @@ function HomePageContent() {
     fetchCertificates();
   }, [fetchCertificates]);
 
+  // Disable native scroll restoration to let our custom logic handle it
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
   // Scroll Restoration Logic
   useEffect(() => {
-    if (!isLoading && certificates.length > 0) {
+    if (!isLoading && certificates.length > 0 && !hasRestoredScroll.current) {
         const savedScroll = sessionStorage.getItem('dashboard-scroll-pos');
         if (savedScroll) {
-            // Use a small timeout to ensure DOM has settled
-            setTimeout(() => {
+            // Use a timeout to ensure React has finished rendering the list
+            const timeoutId = setTimeout(() => {
                 window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
-            }, 50);
+                hasRestoredScroll.current = true;
+            }, 100);
+            return () => clearTimeout(timeoutId);
+        } else {
+            hasRestoredScroll.current = true;
         }
     }
   }, [isLoading, certificates.length]);
 
   useEffect(() => {
     const handleScroll = () => {
-      sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
+      // Only save if we are not currently loading
+      if (!isLoading) {
+        sessionStorage.setItem('dashboard-scroll-pos', window.scrollY.toString());
+      }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isLoading]);
 
   useEffect(() => {
       const timer = setTimeout(() => {

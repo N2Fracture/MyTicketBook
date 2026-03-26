@@ -50,8 +50,11 @@ export default function CertificateDetailsPage() {
             if (!id || id === 'undefined') return;
             
             try {
-                // Ensure IndexedDB is initialized before fetching
+                // Ensure IndexedDB is initialized and "warm" before fetching
                 await initializeDb();
+                // Brief delay to ensure database handles are ready (helps with offline app-shell hydration)
+                await new Promise(r => setTimeout(r, 50));
+                
                 const found = await getCertificate(id);
                 
                 if (!isCurrent) return;

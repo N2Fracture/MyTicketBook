@@ -1,14 +1,22 @@
-const CACHE_NAME = 'ticket-book-v2';
+/**
+ * Service Worker for My Ticket Book
+ * Implements a Cache-First App Shell strategy for offline-first usage.
+ */
+
+const CACHE_NAME = 'ticket-book-shell-v1';
+const OFFLINE_URL = '/offline';
+
 const APP_SHELL = [
   '/',
-  '/offline',
+  OFFLINE_URL,
   '/manifest.webmanifest',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
+  '/favicon.ico',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
+      console.log('Opened cache');
       return cache.addAll(APP_SHELL);
     })
   );
@@ -17,9 +25,14 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
+    caches.keys().then((cacheNames) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            console.log('Deleting old cache:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
       );
     })
   );
@@ -28,52 +41,44 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  const url = new URL(request.url);
 
-  // Handle Navigation requests for App Shell fallback
+  // 1. Navigation Fallback: Handle /certificate/* and other routes by serving the root shell
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
-        return caches.match('/') || caches.match('/offline');
+        // Return the root shell for any navigation request while offline.
+        // Next.js will then handle the route on the client side using local IndexedDB data.
+        return caches.match('/') || caches.match(OFFLINE_URL);
       })
     );
     return;
   }
 
-  // Cache-First strategy for static assets and font files
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-
-      return fetch(request).then((response) => {
-        // Only cache valid GET responses
-        if (!response || response.status !== 200 || response.type !== 'basic' || request.method !== 'GET') {
-          return response;
-        }
-
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(request, responseToCache);
+  // 2. Strategy: Cache-First for static assets (Next.js chunks, fonts, local images)
+  if (
+    url.origin === self.origin && 
+    (url.pathname.startsWith('/_next/static/') || 
+     url.pathname.startsWith('/static/') ||
+     url.pathname.endsWith('.woff2') ||
+     url.pathname.endsWith('.js') ||
+     url.pathname.endsWith('.css'))
+  ) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(request).then((networkResponse) => {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
+          return networkResponse;
         });
+      })
+    );
+    return;
+  }
 
-        return response;
-      }).catch(() => {
-        // Fallback for images if needed
-        if (request.destination === 'image') {
-          return caches.match('https://placehold.co/600x400?text=Offline');
-        }
-      });
-    })
+  // 3. Strategy: Network-First fallback to cache for everything else
+  event.respondWith(
+    fetch(request).catch(() => caches.match(request))
   );
 });
-
-// Periodic background sync for notifications (mockup)
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'check-expirations') {
-    event.waitUntil(checkExpirationsAndNotify());
-  }
-});
-
-async function checkExpirationsAndNotify() {
-  // This would typically involve checking IndexedDB and showing a notification
-  console.log('Periodic sync check for certificate expirations...');
-}
