@@ -7,17 +7,17 @@ export function GET(): Response {
     description: 'A professional offline digital book for job site certificates and orientations.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0a101f',
-    theme_color: '#065F46',
+    background_color: '#E3F2FD',
+    theme_color: '#2979FF',
     icons: [
       {
-        src: 'https://placehold.co/192x192/065F46/FFFFFF?text=TB',
+        src: 'https://placehold.co/192x192/2979FF/FFFFFF?text=TB',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any maskable',
       },
       {
-        src: 'https://placehold.co/512x512/065F46/FFFFFF?text=TB',
+        src: 'https://placehold.co/512x512/2979FF/FFFFFF?text=TB',
         sizes: '512x512',
         type: 'image/png',
       },
