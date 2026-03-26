@@ -23,16 +23,16 @@ function CertificateCardSkeleton() {
   return (
     <Card className="overflow-hidden h-full flex flex-col border-white/5 bg-card/50">
       <CardHeader className="p-0">
-        <div className="aspect-[3/2] w-full relative">
+        <div className="aspect-[1.6/1] w-full relative">
           <Skeleton className="w-full h-full rounded-none" />
         </div>
       </CardHeader>
       <CardContent className="p-4 flex-grow flex flex-col justify-between">
-        <div>
-          <Skeleton className="h-5 w-24 mb-3" />
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-24" />
           <Skeleton className="h-6 w-full" />
         </div>
-        <div className="h-5" />
+        <div className="h-5 mt-4" />
       </CardContent>
     </Card>
   );

@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import type { Certificate } from '@/lib/types';
-import { getCertificate, updateCertificate, deleteCertificate } from '@/lib/db';
+import { getCertificate, updateCertificate, deleteCertificate, initializeDb } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Edit, Trash2, Pin, PinOff, FileText, Loader2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -50,6 +50,8 @@ export default function CertificateDetailsPage() {
             if (!id || id === 'undefined') return;
             
             try {
+                // Ensure IndexedDB is initialized before fetching
+                await initializeDb();
                 const found = await getCertificate(id);
                 
                 if (!isCurrent) return;
@@ -57,7 +59,6 @@ export default function CertificateDetailsPage() {
                 if (found) {
                     setCertificate(found);
                 } else {
-                    // Only redirect if we're sure it's missing
                     toast({ 
                         variant: 'destructive', 
                         title: 'Not Found', 
